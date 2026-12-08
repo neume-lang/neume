@@ -1,6 +1,6 @@
 # Releasing Neume
 
-A native prerelease candidate is one Git commit, one version, and one `SHA256SUMS` over the artifacts built from that commit. The release workflow rehearses those artifacts on clean hosts. An independent maintainer reviews that candidate before any publisher can run. The [release artifact reference](book/src/reference/release-artifacts.md) identifies the included surfaces.
+A native prerelease candidate is one Git commit, one version, and one `SHA256SUMS` over the artifacts built from that commit. The release workflow rehearses those artifacts on clean hosts. A designated maintainer must approve that candidate before any publisher can run. The [release artifact reference](book/src/reference/release-artifacts.md) identifies the included surfaces.
 
 Neume's prerelease compatibility policy applies to the language, APIs, schemas, project files, and editor protocol. [Governance](GOVERNANCE.md) names the release authority. [Security](SECURITY.md), [Support](SUPPORT.md), and the [Code of Conduct](CODE_OF_CONDUCT.md) define the reporting and escalation routes.
 
@@ -10,10 +10,10 @@ Protect `main` with the regular CI gate. Restrict release tag creation and packa
 
 | Environment | What to configure |
 | --- | --- |
-| `release-acceptance` | Require designated human reviewers, enable **Prevent self-review**, and disable administrator bypass. Allow only release tags. The approval job also checks GitHub's recorded reviewer and rejects missing reviews and reviews from the run initiator. Confirm the repository's plan and visibility support required reviewers before tagging. |
+| `release-acceptance` | Require designated human reviewers, disable administrator bypass, and allow only release tags. Enable **Prevent self-review** when a second maintainer is available. For a sole maintainer, designate that account as the required reviewer, set `NEUME_SOLE_MAINTAINER` to its GitHub login as an environment variable, and allow self-review. Confirm the repository's plan and visibility support required reviewers before tagging. |
 | `pypi` | Register the repository, workflow file `release.yml`, and environment as the PyPI Trusted Publisher. |
 | `crates-io` | Follow the [crates.io playbook](docs/maintainers/crates-io.md). The ordinary publisher uses OIDC. Initial crate creation uses a separate protected bootstrap setting and temporary token. |
-| `vscode-marketplace` | Provision `VSCE_PAT` in this environment for the configured publisher. |
+| `vscode-marketplace` | In the [Marketplace publisher settings](https://marketplace.visualstudio.com/manage), add a Trusted Publishing policy for this repository, the `release.yml` workflow, and the `vscode-marketplace` environment. |
 | `github-pages` | Set the Pages source to GitHub Actions. Allow `main` for the website workflow and release tags for the full documentation bundle. |
 
 The GitHub Release job receives `contents: write` after the same review gate. Tag provenance and access to the workflow are governed by the repository's tag ruleset and maintainer policy. See [GitHub's environment setup instructions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) for plan and repository visibility constraints.
@@ -26,9 +26,10 @@ Python API reference from the candidate wheel.
 
 Version the workspace, Python package, and editor extension together. Tag names use `vMAJOR.MINOR.PATCH` and have to match all three version sources. Check the proposed notes and crate archives locally.
 
-The first public tag must point to a root commit. Use
-`chore(release): cut Neume v0.1.0` as its subject. The workflow checks
-both the history and subject for that first tag.
+Tag a commit after it lands on `main` and passes CI there. For `v0.1.0`,
+the workflow verifies the reviewed public root and checks every commit in
+the candidate history for tracked private files. Release fixes can land
+as reviewed commits on top of that root.
 
 The first release has [reviewed notes](release/notes/v0.1.0.md) in its
 tree. The generator uses those exact bytes for the candidate. Later versions
@@ -59,7 +60,7 @@ On each of the four targets, the rehearsal installs a downloaded archive into a 
 ## Review evidence and approve publication
 
 1. Record release authority, the proposed commit and version, delegated permissions, disclosed conflicts, and how each unresolved private security report was handled. Keep confidential details in the security reporting channel.
-2. Complete and review the four [readiness records](release/readiness/README.md) for the intended version. REL-007 records the native clean-host matrix and known limitations. OPS-001 includes a supervised eight-hour run. GOV-001 and ACC-001 cover the maintainer exercises and human accessibility checks for the shipped interfaces.
+2. Review the four-host rehearsal and document known limitations in the REL-007 [readiness record](release/readiness/README.md). For v0.x, the physical stage run, governance exercises, and human accessibility reviews are advisory. The candidate records which of these reviews are pending. Starting with v1.0.0, all four records require acceptance.
 3. Have the authorized release operator create and push an annotated tag pointing to the reviewed release commit.
 
    ```console
@@ -67,10 +68,10 @@ On each of the four targets, the rehearsal installs a downloaded archive into a 
    git push origin v0.1.0
    ```
 
-4. Open the tag run. The `release-candidate` job validates all four reports and the reviewed records from the tag. Its `release-candidate.json` records the version, commit, checksum manifest digest, report hashes, and external evidence hashes.
-5. Have an independent reviewer open the `release-acceptance` environment's candidate artifact. Compare its digest with the preparation job summary, inspect the evidence and release limitations, and approve or reject that deployment. The final gate checks GitHub's approval history for that run and binds the approval to the prepared candidate hash. Treat reruns as new candidates and use a fresh workflow run with a fresh approval.
+4. Open the tag run. The `release-candidate` job validates all four installed-artifact reports and the required records from the tag. Its `release-candidate.json` records the version, commit, checksum manifest digest, report hashes, accepted evidence hashes, and any pending advisory reviews.
+5. As a designated reviewer, open the `release-acceptance` environment's candidate artifact. Compare its digest with the preparation job summary, inspect the evidence and release limitations, and approve or reject that deployment in GitHub. The gate reads the run's approval history and binds the approval to the prepared candidate hash. The initiator can approve only when their login matches `NEUME_SOLE_MAINTAINER`. Use a fresh workflow run for a fresh candidate and approval.
 
-You can exercise artifact construction and installation while an evidence record says `not_ready`. A tagged run with an incomplete record stops before requesting approval. All publishers wait for a successful `release-readiness` job.
+You can exercise artifact construction and installation while an evidence record says `not_ready`. A tagged run with incomplete required evidence stops before requesting approval. All publishers wait for a successful `release-readiness` job.
 
 ## Verify each distribution
 

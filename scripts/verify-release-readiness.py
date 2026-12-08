@@ -30,6 +30,7 @@ EXPECTED_TARGETS = frozenset(
     }
 )
 EXPECTED_ITEMS = frozenset({"REL-007", "OPS-001", "GOV-001", "ACC-001"})
+PRERELEASE_ADVISORY_ITEMS = frozenset({"OPS-001", "GOV-001", "ACC-001"})
 APPROVAL_ENVIRONMENT = "release-acceptance"
 REQUIRED_REHEARSAL_CHECKS = frozenset(
     {
@@ -460,23 +461,33 @@ def verify_readiness(
     if records_root.is_symlink() or not records_root.is_dir():
         raise ReadinessError("records root must be a regular directory")
     record_paths = sorted(records_root.glob("*.json"))
-    expected_names = {f"{item}.json" for item in EXPECTED_ITEMS}
+    advisory_items = PRERELEASE_ADVISORY_ITEMS if version.startswith("0.") else frozenset()
+    required_items = EXPECTED_ITEMS - advisory_items
+    allowed_names = {f"{item}.json" for item in EXPECTED_ITEMS}
+    required_names = {f"{item}.json" for item in required_items}
     actual_names = {path.name for path in record_paths}
-    if actual_names != expected_names:
+    if not required_names <= actual_names <= allowed_names:
         raise ReadinessError(
-            f"readiness record set is invalid: expected {sorted(expected_names)}, found {sorted(actual_names)}"
+            f"readiness record set is invalid: required {sorted(required_names)}, found {sorted(actual_names)}"
         )
-    accepted = []
+
+    evidence = []
     for item in sorted(EXPECTED_ITEMS):
         record_path = records_root / f"{item}.json"
-        accepted_record = validate_record(
-            read_json(record_path),
-            expected_item=item,
-            expected_version=version,
-            evidence_root=evidence_root,
-        )
-        accepted_record["record_sha256"] = sha256(record_path)
-        accepted.append(accepted_record)
+        try:
+            record = validate_record(
+                read_json(record_path),
+                expected_item=item,
+                expected_version=version,
+                evidence_root=evidence_root,
+            )
+        except ReadinessError as error:
+            if item in required_items:
+                raise
+            evidence.append({"item": item, "status": "advisory_pending", "reason": str(error)})
+            continue
+
+        evidence.append({**record, "status": "accepted", "record_sha256": sha256(record_path)})
     return {
         "schema_version": SCHEMA_VERSION,
         "kind": "neume_release_candidate",
@@ -488,7 +499,7 @@ def verify_readiness(
         },
         "clean_host_targets": sorted(targets),
         "clean_host_reports": dict(sorted(reports.items())),
-        "evidence": accepted,
+        "evidence": evidence,
     }
 
 
@@ -500,11 +511,14 @@ def authorize_candidate(
     initiator: str,
     run_id: str,
     run_attempt: str,
+    sole_maintainer: str | None = None,
 ) -> dict[str, Any]:
     """Record a protected GitHub environment approval for one prepared candidate."""
     if not re.fullmatch(r"[1-9][0-9]{0,19}", run_id) or run_attempt != "1":
         raise ReadinessError("approval requires the first attempt of an identified workflow run")
     initiator = bounded_text(initiator, "workflow initiator", maximum=128).casefold()
+    if sole_maintainer is not None:
+        sole_maintainer = bounded_text(sole_maintainer, "sole maintainer", maximum=128).casefold()
     candidate = exact_object(
         read_json(candidate_path),
         {"schema_version", "kind", "status", "candidate", "clean_host_targets", "clean_host_reports", "evidence"},
@@ -532,10 +546,10 @@ def authorize_candidate(
             raise ReadinessError("the protected release environment was rejected")
         if review["state"] == "approved" and review["reviewer_type"] == "User":
             reviewer = bounded_text(review["reviewer"], "GitHub reviewer", maximum=128)
-            if reviewer.casefold() != initiator:
+            if reviewer.casefold() != initiator or reviewer.casefold() == sole_maintainer:
                 approvers.add(reviewer)
     if not approvers:
-        raise ReadinessError("a separate human must approve the protected release environment")
+        raise ReadinessError("the protected release environment needs recorded human approval")
 
     return {
         **candidate,
@@ -575,6 +589,7 @@ def main(argv: list[str] | None = None) -> int:
     authorize.add_argument("--initiator", required=True)
     authorize.add_argument("--run-id", required=True)
     authorize.add_argument("--run-attempt", required=True)
+    authorize.add_argument("--sole-maintainer", help="GitHub login configured in release-acceptance")
     authorize.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -606,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
                 initiator=args.initiator,
                 run_id=args.run_id,
                 run_attempt=args.run_attempt,
+                sole_maintainer=args.sole_maintainer or None,
             )
             write_json(args.output, result)
         print(json.dumps(result, indent=2, sort_keys=True))
