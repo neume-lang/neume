@@ -2425,6 +2425,7 @@ members = [
     "crates/neume-realize",
     "crates/neume-synth",
     "crates/neume-tui",
+    "crates/neume-web",
 ]
 
 [cli]

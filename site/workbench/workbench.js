@@ -1,0 +1,277 @@
+import { openRepository } from "./repository.js";
+
+const byId = id => document.getElementById(id);
+const score = byId("score");
+const status = byId("status");
+const diagnostic = byId("diagnostic");
+const transport = byId("transport");
+const guide = byId("guide");
+const suggestions = byId("suggestions");
+const skipGuide = byId("skip-guide");
+const storage = byId("storage");
+const project = "score";
+
+let repository;
+let storedRevision = null;
+let storedSource;
+let saved = Promise.resolve();
+let saveTimer;
+let editCount = 0;
+let revision;
+let checked;
+let client;
+let requestId = 0;
+let work = Promise.resolve();
+let audio;
+let playing;
+let generation = 0;
+
+function compiler() {
+  if (client) return client;
+  const worker = new Worker(new URL("./compiler.js", import.meta.url), { type: "module" });
+  const pending = new Map();
+  worker.onmessage = ({ data: { id, result } }) => {
+    const waiter = pending.get(id);
+    if (!waiter) return;
+    pending.delete(id);
+    if (result.status === "error") waiter.reject(new Error(result.message));
+    else waiter.resolve(result);
+  };
+  worker.onerror = () => {
+    for (const waiter of pending.values()) waiter.reject(new Error("The compiler worker stopped. Check the score again."));
+    pending.clear();
+    worker.terminate();
+    client = undefined;
+    checked = undefined;
+    revision = undefined;
+  };
+  client = command => new Promise((resolve, reject) => {
+    const id = ++requestId;
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ id, command });
+  });
+  return client;
+}
+
+function show(state, message = "") {
+  status.textContent = state;
+  diagnostic.hidden = message.length === 0;
+  diagnostic.textContent = message;
+}
+
+function enqueue(task) {
+  const step = work.then(task);
+  work = step.catch(error => show("Couldn't complete that action", error.message));
+  return work;
+}
+
+function position() {
+  const before = score.value.slice(0, score.selectionStart);
+  const row = before.split("\n").length;
+  byId("position").textContent = `${row}:${before.length - before.lastIndexOf("\n")}`;
+}
+
+async function initialize() {
+  try {
+    const example = await fetch("./first-loop.neu");
+    if (!example.ok) throw new Error("The first loop could not load.");
+    const source = await example.text();
+    if (editCount === 0) score.value = source;
+    position();
+    show("Ready to check");
+  } catch (error) {
+    show("Open a score by pasting its source", error.message);
+  }
+  try {
+    repository = await openRepository("neume-workbench");
+    const draft = await repository.load(project);
+    storedRevision = draft?.revision ?? null;
+    storedSource = draft?.source;
+    if (draft && editCount === 0) score.value = draft.source;
+    storage.textContent = draft ? "Draft restored" : "Edits save in this browser";
+    position();
+    if (editCount > 0) saveDraft();
+  } catch (error) {
+    storage.textContent = `Draft storage unavailable. ${error.message}`;
+  }
+}
+
+function saveDraft() {
+  clearTimeout(saveTimer);
+  if (!repository) return;
+  const source = score.value;
+  saved = saved.then(async () => {
+    if (storedSource === source) return;
+    const result = await repository.commit(project, storedRevision, { source, assets: [] });
+    storedRevision = result.revision;
+    storedSource = source;
+    storage.textContent = "Draft saved";
+  }).catch(error => {
+    storage.textContent = error.code === "conflict"
+      ? "The saved draft changed in another tab. Download this draft to keep it."
+      : `Draft could not be saved. ${error.message}`;
+  });
+}
+
+function edited() {
+  editCount += 1;
+  position();
+  show("Draft edited");
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveDraft, 200);
+}
+
+async function checkDraft(source) {
+  if (checked?.source === source) return checked.result;
+  show("Checking…");
+  const command = revision === undefined
+    ? { operation: "open", label: "score.neu", source }
+    : { operation: "replace", expected_document_revision: revision, source };
+  const result = await compiler()({ operation: "compile", command });
+  revision = result.document.draft.document_revision;
+  checked = { source, result };
+  if (result.status === "rejected") show(`Draft ${revision} needs a change`, result.message);
+  else show(`Draft ${revision} checks · ${result.voices} ${result.voices === 1 ? "voice" : "voices"}`);
+  return result;
+}
+
+function play() {
+  const source = score.value;
+  const issued = ++generation;
+  let unlocked;
+  try {
+    audio ??= new AudioContext();
+    unlocked = audio.resume();
+  } catch (error) {
+    show("Audio unavailable", error.message);
+    return;
+  }
+  unlocked.catch(() => {}); // Report the failure when this action reaches the queue.
+  enqueue(async () => {
+    await unlocked;
+    if (issued !== generation) return;
+    const result = await checkDraft(source);
+    if (result.status !== "compiled" || issued !== generation) return;
+    show("Preparing the stereo loop…");
+    const pcm = await compiler()({ operation: "render", sample_rate: audio.sampleRate });
+    if (issued !== generation) return;
+    const buffer = audio.createBuffer(2, pcm.frames, pcm.sample_rate);
+    const left = buffer.getChannelData(0);
+    const right = buffer.getChannelData(1);
+    for (let frame = 0; frame < pcm.frames; frame += 1) {
+      left[frame] = pcm.samples[2 * frame];
+      right[frame] = pcm.samples[2 * frame + 1];
+    }
+    const node = audio.createBufferSource();
+    node.buffer = buffer;
+    node.loop = true;
+    const gain = audio.createGain();
+    gain.gain.value = 0.55;
+    node.connect(gain).connect(audio.destination);
+    node.addEventListener("ended", () => {
+      node.disconnect();
+      gain.disconnect();
+    }, { once: true });
+    const old = playing;
+    node.start();
+    playing = node;
+    old?.stop();
+    transport.textContent = `Looping revision ${pcm.revision}`;
+    show(`Draft ${pcm.revision} checks`);
+    await compiler()({ operation: "sounding", revision: pcm.revision });
+  });
+}
+
+function stop() {
+  generation += 1;
+  playing?.stop();
+  playing = undefined;
+  transport.textContent = "Stopped";
+}
+
+function complete() {
+  const source = score.value;
+  const end = score.selectionStart;
+  const prefix = source.slice(0, end).match(/[a-zA-Z_][\w]*$/)?.[0] ?? "";
+  enqueue(async () => {
+    const result = await compiler()({ operation: "complete", prefix });
+    if (source !== score.value || end !== score.selectionStart) return;
+    const list = byId("completion-list");
+    list.replaceChildren();
+    for (const item of result.items) {
+      const name = item.key.split(".").at(-1);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "completion";
+      button.textContent = name;
+      const detail = document.createElement("span");
+      detail.textContent = item.summary;
+      button.append(detail);
+      button.addEventListener("click", () => {
+        score.setRangeText(name, end - prefix.length, end, "end");
+        suggestions.close();
+        edited();
+      });
+      list.append(button);
+    }
+    if (result.items.length === 0) list.textContent = "No package suggestions at this cursor.";
+    suggestions.showModal();
+    list.querySelector("button")?.focus();
+  });
+}
+
+function download() {
+  const url = URL.createObjectURL(new Blob([score.value], { type: "text/plain;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.download = "score.neu";
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function guidePreference() {
+  try { return localStorage.getItem("neume.skipGuide") === "yes"; }
+  catch { return false; }
+}
+
+byId("play").addEventListener("click", play);
+byId("stop").addEventListener("click", stop);
+byId("check").addEventListener("click", () => {
+  const source = score.value;
+  enqueue(() => checkDraft(source));
+});
+byId("complete").addEventListener("click", complete);
+byId("download").addEventListener("click", download);
+byId("help").addEventListener("click", () => guide.showModal());
+score.addEventListener("input", edited);
+score.addEventListener("blur", saveDraft);
+document.addEventListener("selectionchange", () => {
+  if (document.activeElement === score) position();
+});
+guide.addEventListener("close", () => {
+  try { localStorage.setItem("neume.skipGuide", skipGuide.checked ? "yes" : "no"); }
+  catch { /* Guide preferences are optional. */ }
+  score.focus();
+});
+suggestions.addEventListener("close", () => score.focus());
+document.addEventListener("keydown", event => {
+  if (guide.open || suggestions.open || event.repeat || event.isComposing) return;
+  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    play();
+  } else if (event.key === "Escape") {
+    stop();
+  } else if (event.key === "/" && event.altKey && document.activeElement === score) {
+    event.preventDefault();
+    complete();
+  }
+});
+
+skipGuide.checked = guidePreference();
+if (!skipGuide.checked) guide.showModal();
+initialize();
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./offline.js").catch(() => {
+    storage.title = "Offline startup is unavailable for this page.";
+  });
+}

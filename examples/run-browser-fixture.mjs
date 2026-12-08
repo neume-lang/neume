@@ -7,7 +7,7 @@ import { join } from "node:path";
 
 const MAX_REPORT_BYTES = 16 * 1024;
 
-export async function runBrowserFixture(browserPath, pages) {
+export async function runBrowserFixture(browserPath, pages, browserFlags = []) {
   const { promise: result, resolve: finish, reject: fail } = Promise.withResolvers();
   const server = createServer(async (request, response) => {
     if (request.method === "POST" && request.url === "/result") {
@@ -45,7 +45,7 @@ export async function runBrowserFixture(browserPath, pages) {
     const url = `http://127.0.0.1:${server.address().port}/`;
     browser = spawn(browserPath, [
       "--headless", "--disable-gpu", "--disable-background-networking", "--disable-component-update",
-      "--no-first-run", `--user-data-dir=${profile}`, url,
+      "--no-first-run", `--user-data-dir=${profile}`, ...browserFlags, url,
     ], { stdio: ["ignore", "ignore", "inherit"] });
     browser.once("error", fail);
     browser.once("exit", (code, signal) => {

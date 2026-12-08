@@ -52,8 +52,9 @@ Arduino examples are source builds under hardware evaluation.
 [Daisy Seed](https://github.com/neume-lang/neume/issues/35) ·
 [Arduino](https://github.com/neume-lang/neume/issues/36)
 
-For a browser host, the available components are the WebAssembly runtime,
-an AudioWorklet example, and a project storage fixture.
+For a browser host, try the local workbench preview for source editing and
+built-in synth loops. The runtime also includes an AudioWorklet example and
+a project storage fixture.
 [Browser runtime](browser-runtime.md)
 
 ## Performance and release verification

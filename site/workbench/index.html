@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Write and play Neume scores in your browser.">
+  <title>Neume Workbench</title>
+  <link rel="stylesheet" href="./workbench.css">
+  <script type="module" src="./workbench.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <h1><span>neume</span> / workbench</h1>
+    <nav aria-label="Workbench help">
+      <a href="https://neumelang.org/book/">Book</a>
+      <button type="button" id="help">Help</button>
+    </nav>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Score and transport">
+      <div class="toolbar">
+        <div class="transport" role="group" aria-label="Playback">
+          <button id="play" class="primary" type="button" title="Control or Command + Enter">Play</button>
+          <button id="stop" type="button" title="Escape">Stop</button>
+        </div>
+        <div class="tools" role="group" aria-label="Score actions">
+          <button id="check" type="button">Check</button>
+          <button id="complete" type="button" title="Alt + /">Complete</button>
+          <button id="download" type="button">Download .neu</button>
+        </div>
+      </div>
+      <div class="panes">
+        <div class="editor">
+          <div class="pane-title">
+            <label for="score">score.neu</label>
+            <span id="position" aria-hidden="true">1:1</span>
+          </div>
+          <textarea id="score" spellcheck="false" autocapitalize="off"
+            autocomplete="off" autocorrect="off" wrap="off"></textarea>
+        </div>
+        <section class="output" aria-label="Score status">
+          <div class="pane-title">Transport</div>
+          <p id="transport" role="status">Stopped</p>
+          <div class="pane-title">Compiler</div>
+          <p id="status" role="status">Loading the workbench…</p>
+          <pre id="diagnostic" hidden></pre>
+          <p id="storage" class="storage" role="status"></p>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog">
+      <h2 id="guide-title">Your first loop</h2>
+      <ol>
+        <li>Press <strong>Play</strong> to hear the score.</li>
+        <li>Change an interval or pulse in <strong>score.neu</strong>. Press <strong>Check</strong> to see whether it compiles, then <strong>Play</strong> to hear the change.</li>
+        <li>Press <strong>Complete</strong> for package suggestions with the cursor on a word.</li>
+      </ol>
+      <p><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> plays. <kbd>Esc</kbd> stops. <kbd>Alt</kbd> + <kbd>/</kbd> opens completions.</p>
+      <p><label><input type="checkbox" id="skip-guide"> Skip this walkthrough on startup</label></p>
+      <button class="primary" value="edit" autofocus>Start editing</button>
+    </form>
+  </dialog>
+  <dialog id="suggestions" aria-labelledby="suggestions-title">
+    <form method="dialog">
+      <div class="dialog-header">
+        <h2 id="suggestions-title">Package suggestions</h2>
+        <button value="close">Close</button>
+      </div>
+      <div id="completion-list"></div>
+    </form>
+  </dialog>
+</body>
+</html>

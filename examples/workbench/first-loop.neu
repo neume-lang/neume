@@ -1,0 +1,8 @@
+@bpm 100
+@root 'D4'
+@scale :yaman
+@tuning :sruti_22
+
+# One phrase answers the other. The pitches are degrees of the raga.
+voice question with synth :soft_lead = "^7 [^9 ^10] ^11 ~"
+voice answer with synth :micro_pluck = "~ ~ [^10 ^9] ^7"

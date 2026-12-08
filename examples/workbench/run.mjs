@@ -1,0 +1,41 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { runBrowserFixture } from "../run-browser-fixture.mjs";
+
+const [, , browser, directory] = process.argv;
+if (!browser || !directory) {
+  console.error("usage: node examples/workbench/run.mjs CHROMIUM STAGED_WORKBENCH");
+  process.exit(2);
+}
+const mime = {
+  "index.html": "text/html",
+  "first-loop.neu": "text/plain",
+  "workbench.css": "text/css",
+  "neume_web.wasm": "application/wasm",
+};
+const pages = new Map();
+const shell = '<!doctype html><meta charset="utf-8"><title>Workbench fixture</title>'
+  + '<iframe id="workbench" src="/workbench/" allow="autoplay"></iframe>'
+  + '<script type="module" src="/check.js"></script>';
+pages.set("/", { type: "text/html", content: shell });
+pages.set("/check.js", { type: "text/javascript", content: await readFile(new URL("./check.js", import.meta.url)) });
+for (const file of ["index.html", "first-loop.neu", "workbench.css", "workbench.js",
+  "compiler.js", "neume_web.wasm", "repository.js", "offline.js"]) {
+  pages.set(`/workbench/${file}`, {
+    type: mime[file] ?? "text/javascript",
+    content: await readFile(join(directory, file)),
+  });
+}
+pages.set("/workbench/", pages.get("/workbench/index.html"));
+
+let offline = false;
+const report = await runBrowserFixture(browser, {
+  get(path) {
+    if (path === "/disable-workbench-network") {
+      offline = true;
+      return { type: "text/plain", content: "offline" };
+    }
+    return offline && path.startsWith("/workbench/") ? undefined : pages.get(path);
+  },
+}, ["--mute-audio", "--autoplay-policy=no-user-gesture-required"]);
+console.log(JSON.stringify(report));

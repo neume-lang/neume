@@ -1,0 +1,60 @@
+# The first browser loop
+
+Open the workbench and press **Play**. The first line of notes asks a
+question. The second answers after two rests. The pitches use degrees and the
+score declares its tuning near the top. Edit the last degree of the answer,
+then press **Check** and **Play** to hear where it lands.
+
+Delete the closing quote from the answer and check again. Read the diagnostic
+and listen for the same loop. Restore the quote and play the corrected draft.
+Press **Stop** or Escape to stop the loop. The app saves the draft, including
+unfinished edits, in this browser. Download a `.neu` copy to take it to
+another machine. [First loop](first-loop.neu)
+
+## Run locally
+
+Install the pinned Rust toolchain, its `wasm32-unknown-unknown` target,
+a Clang and LLVM archiver with WebAssembly support, and Python 3. From the
+repository root, run:
+
+```sh
+rustup target add wasm32-unknown-unknown
+CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar \
+  bash scripts/build-workbench.sh /tmp/neume-workbench
+python3 -m http.server --bind 127.0.0.1 --directory /tmp/neume-workbench 8080
+```
+
+Open [the local workbench](http://127.0.0.1:8080/). The app loads the compiler
+when you ask for a check, playback, or completions. The service worker caches
+the compiled application for offline reloads on this origin.
+
+## Playback in this preview
+
+The preview renders a bounded stereo loop in the compiler worker using
+Neume's built-in instruments. It reads the score's tuning and tempo
+points, then loops the rendered samples in Web Audio. The current preview
+supports note patterns with built-in synths. For a score with sends,
+arrangement, hardware routes, or live controls, the compiler can still
+check the source and the transport explains which playback feature it
+needs.
+
+Use **Complete** for the package operations available from the active
+imports of the most recently checked score. Press **Help** to reopen the
+walkthrough at any time.
+
+## Check a build
+
+The browser fixture verifies the walkthrough, package suggestions, playback
+through an invalid draft, and an offline reload. It reports the frames from
+the same synthesizer at 44.1 kHz. It uses a disposable browser profile and
+mutes the device output.
+
+```sh
+cargo test --locked -p neume-web
+node examples/workbench/run.mjs /path/to/chromium /tmp/neume-workbench
+```
+
+The first stripped WebAssembly build measured 10.10 MB on disk, 2.62 MB
+with gzip, and 1.70 MB with Brotli. These figures describe the compiler and
+preview synth module. The editor shell and worked score are separate
+resources.

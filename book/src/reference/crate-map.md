@@ -116,6 +116,7 @@ The application and editor-facing binaries.
 | [`neume-cli`](https://github.com/neume-lang/neume/tree/main/crates/neume-cli) | The `neume` command-line binary: source checking and formatting, expansion and linting, playback and export, package discovery, structural inspection, grouped project/plugin/history operations, olog queries, MIDI helpers, completion scripts, and manual generation. |
 | [`neume-lsp`](https://github.com/neume-lang/neume/tree/main/crates/neume-lsp) | The `neume-lsp` editor service: compiler diagnostics, stable-identity hover, package and local completion, navigation, rename, canonical formatting, semantic tokens, and package contract help over standard Language Server Protocol framing. |
 | [`neume-tui`](https://github.com/neume-lang/neume/tree/main/crates/neume-tui) | The `neume-tui` terminal user interface binary: composition mode + improv mode, source pane with playback highlighting, ex-style command registry, language-view picker, instrument / effect / preset pickers, scope / spectrum / LUFS / MIDI-monitor inspectors. |
+| [`neume-web`](https://github.com/neume-lang/neume/tree/main/crates/neume-web) | The WebAssembly worker bridge for the browser workbench's revisioned source, completions, and built-in synth preview. |
 | [`neume-py`](https://github.com/neume-lang/neume/tree/main/crates/neume-py) | Python bindings for composition, parsing, and analysis workflows. |
 
 ## Documentation support

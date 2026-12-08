@@ -10,7 +10,7 @@ needed for each capability.
 | Release | Branch | Scope |
 | --- | --- | --- |
 | [v0.3.0](https://github.com/neume-lang/neume/milestone/3) | `feat/browser-foundation` | Shared editing, the portable runtime, and a browser rehearsal |
-| [v0.4.0](https://github.com/neume-lang/neume/milestone/4) | `feat/browser-workbench` | Composition and performance on the public site |
+| [v0.4.0](https://github.com/neume-lang/neume/milestone/4) | `feat/client-workbench` | Composition and performance on the public site |
 | [v0.5.0](https://github.com/neume-lang/neume/milestone/6) | `feat/live-interchange` | A common host contract and the first live and file handoffs |
 | [v0.6.0](https://github.com/neume-lang/neume/milestone/5) | `feat/device-hosts` | Embedded boards and in-process host adapters |
 | [v0.7.0](https://github.com/neume-lang/neume/milestone/2) | `feat/stage-integrations` | Ableton Live integration and physical stage verification |

@@ -4,6 +4,15 @@ The WebAssembly compiler parses and schedules a Neume score in the browser.
 The renderer reads event batches, and the storage fixture shows how to
 restore the project revision that produced those events after a reload.
 
+## Try a local workbench
+
+The workbench preview compiles your draft in a worker and can play a short
+built-in synth loop. Delete a quote in the example and check again while it
+plays. The editor shows the syntax error and holds the prior loop until you
+play a valid revision or press Stop. Your draft lives in this browser, and
+you can download a copy as a score file.
+[Build and try the first browser loop](https://github.com/neume-lang/neume/tree/main/examples/workbench)
+
 ## Check the standard scores
 
 The portable score fixture uses the standard package assembly in native

@@ -1,0 +1,28 @@
+[package]
+name = "neume-web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Portable compiler and audio preview for the Neume workbench."
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+neume-app = { path = "../neume-app" }
+neume-bus = { path = "../neume-bus" }
+neume-core = { path = "../neume-core" }
+neume-dsl = { path = "../neume-dsl" }
+neume-engine = { path = "../neume-engine" }
+neume-standard = { path = "../neume-standard" }
+neume-synth = { path = "../neume-synth" }
+serde = { workspace = true }
+serde_json = { workspace = true }

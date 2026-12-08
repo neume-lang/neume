@@ -1,0 +1,84 @@
+//! Exercise the same JSON commands used by the browser compiler worker.
+
+use neume_web::Workbench;
+use serde_json::{Value, json};
+
+const FIRST_LOOP: &str = include_str!("../../../examples/workbench/first-loop.neu");
+
+fn request(engine: &mut Workbench, command: &Value) -> Value {
+    serde_json::from_slice(&engine.dispatch(&serde_json::to_vec(command).unwrap())).unwrap()
+}
+
+#[test]
+fn an_invalid_edit_preserves_the_playing_score_and_its_render() {
+    let mut engine = Workbench::default();
+    let doc = request(
+        &mut engine,
+        &json!({
+            "operation": "compile",
+            "command": { "operation": "open", "label": "first-loop.neu", "source": FIRST_LOOP },
+        }),
+    );
+    assert_eq!(doc["status"], "compiled", "{doc}");
+    let rendered = request(
+        &mut engine,
+        &json!({ "operation": "render", "sample_rate": 48000 }),
+    );
+    assert_eq!(rendered["status"], "rendered", "{rendered}");
+    let pcm = engine.audio().to_vec();
+    assert_eq!(pcm.len(), 2 * rendered["frames"].as_u64().unwrap() as usize);
+    assert!(pcm.iter().all(|sample| sample.is_finite()));
+    assert!(pcm.iter().any(|sample| sample.abs() > 1.0e-5));
+    let receipt = request(
+        &mut engine,
+        &json!({ "operation": "sounding", "revision": 1 }),
+    );
+    assert_eq!(receipt["status"], "sounding");
+
+    let rejected = request(
+        &mut engine,
+        &json!({
+            "operation": "compile",
+            "command": { "operation": "replace", "expected_document_revision": 1, "source": "voice broken =" },
+        }),
+    );
+    assert_eq!(rejected["status"], "rejected");
+    assert_eq!(rejected["document"]["draft"]["document_revision"], 2);
+    assert_eq!(rejected["document"]["compiled"]["document_revision"], 1);
+    assert_eq!(rejected["document"]["sounding"]["document_revision"], 1);
+    assert!(rejected["message"].as_str().unwrap().contains("E_PARSE"));
+    let rerendered = request(
+        &mut engine,
+        &json!({ "operation": "render", "sample_rate": 48000 }),
+    );
+    assert_eq!(rerendered, rendered);
+    assert_eq!(engine.audio(), pcm);
+}
+
+#[test]
+fn preview_reports_a_native_route_without_rendering_it() {
+    let mut engine = Workbench::default();
+    let doc = request(
+        &mut engine,
+        &json!({
+            "operation": "compile",
+            "command": {
+                "operation": "open", "label": "external.neu",
+                "source": "bus external : midi 'keyboard'\nvoice lead on external = \"60\"\n",
+            },
+        }),
+    );
+    assert_eq!(doc["status"], "compiled", "{doc}");
+    let response = request(
+        &mut engine,
+        &json!({ "operation": "render", "sample_rate": 48000 }),
+    );
+    assert_eq!(response["status"], "error");
+    assert!(
+        response["message"]
+            .as_str()
+            .unwrap()
+            .contains("built-in synth")
+    );
+    assert!(engine.audio().is_empty());
+}

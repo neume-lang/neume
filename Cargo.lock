@@ -2759,6 +2759,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "neume-web"
+version = "0.3.0"
+dependencies = [
+ "neume-app",
+ "neume-bus",
+ "neume-core",
+ "neume-dsl",
+ "neume-engine",
+ "neume-standard",
+ "neume-synth",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "nix"
 version = "0.31.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

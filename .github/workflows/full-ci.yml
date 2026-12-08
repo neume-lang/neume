@@ -48,7 +48,7 @@ jobs:
           CC_wasm32_unknown_unknown: clang
           AR_wasm32_unknown_unknown: llvm-ar
         run: |
-          cargo tree --locked -p neume-engine -p neume-app -p neume-standard --target wasm32-unknown-unknown \
+          cargo tree --locked -p neume-engine -p neume-app -p neume-standard -p neume-web --target wasm32-unknown-unknown \
             --edges normal,build --prefix none > "$RUNNER_TEMP/portable-dependencies"
           if grep -E '^(neume-(rt|live)|cpal|midir|alsa|rosc|mdns-sd|libloading|vst3|clack-host|getrandom) v' \
             "$RUNNER_TEMP/portable-dependencies"; then
@@ -96,6 +96,13 @@ jobs:
           node examples/audio-worklet/run.mjs "$(command -v google-chrome)" \
             target/wasm32-unknown-unknown/debug/examples/audio_worklet.wasm
           node examples/browser-storage/run.mjs "$(command -v google-chrome)"
+      - name: Rehearse the built workbench offline
+        env:
+          CC_wasm32_unknown_unknown: clang
+          AR_wasm32_unknown_unknown: llvm-ar
+        run: |
+          bash scripts/build-workbench.sh "$RUNNER_TEMP/neume-workbench"
+          node examples/workbench/run.mjs "$(command -v google-chrome)" "$RUNNER_TEMP/neume-workbench"
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
         with:
           tool: cargo-machete@0.9.2
