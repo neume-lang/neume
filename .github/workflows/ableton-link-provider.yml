@@ -34,7 +34,7 @@ jobs:
       - name: Install native build requirements
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake libclang-dev
+          sudo apt-get install -y --no-install-recommends build-essential cmake libasound2-dev libclang-dev pkg-config
       - name: Verify license and SBOM boundary
         run: ./scripts/ableton-link-provider.sh boundary
       - name: Check formatting
