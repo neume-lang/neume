@@ -504,6 +504,8 @@ class ReleaseReadinessTests(unittest.TestCase):
             )
             return workflow[start:match]
 
+        self.assertIn('--repo "$GITHUB_REPOSITORY"', job("publish-release"))
+
         preparation = job("release-candidate")
         self.assertIn("pattern: release-rehearsal-*", preparation)
         self.assertIn("verify-release-readiness.py verify", preparation)
