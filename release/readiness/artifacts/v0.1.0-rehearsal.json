@@ -1,0 +1,68 @@
+{
+  "checksum_manifest_sha256": "891dcdef7e6e1b5c8c4fa09742e773206e1c28c01b1ba9677e576da17c937d24",
+  "hosts": {
+    "aarch64-apple-darwin": {
+      "bound_report_sha256": "b9df8d2d70dbc1e6978a6de9a523e96efac32e3f90bfaf368c2f82358a4b8a2b",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-apple-darwin": {
+      "bound_report_sha256": "f994601589a6964cf3f8ad4c4a6bc61e73b29876f9af7352bbb680f05ea1729b",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-pc-windows-msvc": {
+      "bound_report_sha256": "d85be6cfd1ffbee066677cf51fff009627b686f6237930b69831c978127a9866",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-unknown-linux-gnu": {
+      "bound_report_sha256": "94655821185f8f769923ec00d0dbd12ab2faf7b1e8ea4560b7a5b2b2312829e2",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile",
+        "rust_crates",
+        "documentation",
+        "checksums",
+        "csound_open_engine"
+      ]
+    }
+  },
+  "limitations": [
+    "The physical stage soak, governance exercises, and human accessibility reviews are pending.",
+    "Review the installed-artifact reports and SHA256SUMS from the tag run before approving publication."
+  ],
+  "rehearsal_commit": "8ca9eef9df3041cdcb1b449d74cf3d8465b071e4",
+  "rehearsal_run": "https://github.com/neume-lang/neume/actions/runs/47970033445",
+  "version": "0.1.0"
+}

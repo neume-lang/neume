@@ -17,7 +17,7 @@ readiness = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = readiness
 SPEC.loader.exec_module(readiness)
 
-VERSION = "0.1.0"
+VERSION = "1.0.0"
 COMMIT = "a" * 40
 
 
@@ -27,7 +27,8 @@ def write_json(path: Path, value: dict) -> None:
 
 
 class AcceptedFixture:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, version: str = VERSION):
+        self.version = version
         self.root = root
         self.reports = root / "reports"
         self.records = root / "records"
@@ -57,7 +58,7 @@ class AcceptedFixture:
                 source,
                 {
                     "schema_version": 1,
-                    "version": VERSION,
+                    "version": self.version,
                     "target": target,
                     "status": "repository_ready_checks_passed",
                     "release_signoff": False,
@@ -72,7 +73,7 @@ class AcceptedFixture:
             readiness.bind_rehearsal(
                 source,
                 destination,
-                version=VERSION,
+                version=self.version,
                 commit=COMMIT,
                 checksums_path=self.checksums,
                 target=target,
@@ -94,7 +95,7 @@ class AcceptedFixture:
                 "item": item,
                 "status": "accepted",
                 "candidate": {
-                    "version": VERSION,
+                    "version": self.version,
                 },
                 "evidence": {
                     "path": f"artifacts/{item}.json",
@@ -116,7 +117,7 @@ class AcceptedFixture:
             self.records,
             self.evidence,
             self.checksums,
-            version=VERSION,
+            version=self.version,
             commit=COMMIT,
         )
 
@@ -353,30 +354,59 @@ class ReleaseReadinessTests(unittest.TestCase):
             with self.assertRaises(readiness.ReadinessError):
                 readiness.read_json(oversized)
 
-    def test_checked_records_are_honestly_not_ready(self) -> None:
-        records = ROOT / "release/readiness/evidence"
+    def test_checked_readiness_records_match_their_review_state(self) -> None:
+        evidence_root = ROOT / "release/readiness"
+        records = evidence_root / "evidence"
         self.assertEqual(
             {path.name for path in records.glob("*.json")},
             {f"{item}.json" for item in readiness.EXPECTED_ITEMS},
         )
         for path in records.glob("*.json"):
             record = readiness.read_json(path)
-            self.assertEqual(record["status"], "not_ready")
-            self.assertEqual(record["review"]["status"], "not_reviewed")
-            self.assertIsNone(record["candidate"]["version"])
+            self.assertEqual(record["item"], path.stem)
+            if record["status"] == "accepted":
+                version = readiness.exact_version(record["candidate"]["version"], "record version")
+                readiness.validate_record(
+                    record,
+                    expected_item=path.stem,
+                    expected_version=version,
+                    evidence_root=evidence_root,
+                )
+            else:
+                self.assertEqual(record["status"], "not_ready")
+                self.assertEqual(record["review"]["status"], "not_reviewed")
+                self.assertIsNone(record["candidate"]["version"])
 
-    def test_checked_not_ready_records_reject_an_otherwise_valid_candidate(self) -> None:
+    def test_unreviewed_stable_record_rejects_an_otherwise_valid_candidate(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             fixture = AcceptedFixture(Path(temporary))
-            with self.assertRaisesRegex(readiness.ReadinessError, "status must be accepted"):
-                readiness.verify_readiness(
-                    fixture.reports,
-                    ROOT / "release/readiness/evidence",
-                    ROOT / "release/readiness",
-                    fixture.checksums,
-                    version=VERSION,
-                    commit=COMMIT,
-                )
+            path, record = fixture.read_record("OPS-001")
+            write_json(path, {**record, "status": "not_ready"})
+            with self.assertRaisesRegex(readiness.ReadinessError, "OPS-001 status must be accepted"):
+                fixture.verify()
+
+    def test_prerelease_keeps_unverified_evidence_visible_without_blocking(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = AcceptedFixture(Path(temporary), version="0.1.0")
+            path, record = fixture.read_record("OPS-001")
+            write_json(path, {**record, "status": "not_ready"})
+            (fixture.records / "ACC-001.json").unlink()
+            path, record = fixture.read_record("GOV-001")
+            write_json(path, {**record, "candidate": {"version": "0.0.1"}})
+
+            result = fixture.verify()
+            states = {entry["item"]: entry["status"] for entry in result["evidence"]}
+            self.assertEqual(states, {
+                "ACC-001": "advisory_pending",
+                "GOV-001": "advisory_pending",
+                "OPS-001": "advisory_pending",
+                "REL-007": "accepted",
+            })
+
+            path, record = fixture.read_record("REL-007")
+            write_json(path, {**record, "status": "not_ready"})
+            with self.assertRaisesRegex(readiness.ReadinessError, "REL-007 status must be accepted"):
+                fixture.verify()
 
     def test_approval_binds_exact_candidate_and_run(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -419,6 +449,42 @@ class ReleaseReadinessTests(unittest.TestCase):
                     with self.assertRaises(readiness.ReadinessError):
                         readiness.authorize_candidate(
                             candidate, candidate_digest, reviews, initiator="operator", run_id="123", run_attempt=attempt
+                        )
+
+    def test_sole_maintainer_still_needs_recorded_human_approval(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = AcceptedFixture(Path(temporary))
+            candidate = fixture.root / "release-candidate.json"
+            reviews = fixture.root / "reviews.json"
+            write_json(candidate, fixture.verify())
+            digest = readiness.sha256(candidate)
+            approval = {
+                "state": "approved",
+                "environments": [readiness.APPROVAL_ENVIRONMENT],
+                "reviewer": "Operator",
+                "reviewer_type": "User",
+            }
+            write_json(reviews, {"reviews": [approval]})
+            result = readiness.authorize_candidate(
+                candidate, digest, reviews,
+                initiator="operator", run_id="123", run_attempt="1", sole_maintainer="OPERATOR",
+            )
+            self.assertEqual(result["approval"]["reviewers"], ["Operator"])
+            self.assertEqual(result["approval"]["prepared_candidate_sha256"], digest)
+
+            for history, maintainer in (
+                ([approval], "different-maintainer"),
+                ([{**approval, "reviewer_type": "Bot"}], "operator"),
+                ([{**approval, "environments": ["other"]}], "operator"),
+                ([approval, {**approval, "state": "rejected"}], "operator"),
+                ([], "operator"),
+            ):
+                with self.subTest(history=history, maintainer=maintainer):
+                    write_json(reviews, {"reviews": history})
+                    with self.assertRaises(readiness.ReadinessError):
+                        readiness.authorize_candidate(
+                            candidate, digest, reviews,
+                            initiator="operator", run_id="123", run_attempt="1", sole_maintainer=maintainer,
                         )
 
     def test_workflow_has_one_tag_gate_for_every_publisher(self) -> None:
