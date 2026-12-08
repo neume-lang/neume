@@ -236,7 +236,7 @@ fn governance_policy_entry_points_cover_the_repository_contract() {
 
 #[test]
 fn root_readme_links_to_a_complete_workspace_crate_map() {
-    assert!(ROOT_README.contains("](book/src/reference/crate-map.md)"));
+    assert!(ROOT_README.contains("](https://neumelang.org/book/reference/crate-map.html)"));
     for (crate_name, _) in workspace_crates() {
         let marker = format!(
             "| [`{crate_name}`](https://github.com/neume-lang/neume/tree/main/crates/{crate_name})"
@@ -869,7 +869,10 @@ fn release_documentation_matches_distribution_metadata_and_workflow() {
     }
 
     for (source, install_path) in [
-        (ROOT_README, "book/src/how-to/install.md"),
+        (
+            ROOT_README,
+            "https://neumelang.org/book/how-to/install.html",
+        ),
         (RELEASE_ARTIFACTS, "../how-to/install.md"),
     ] {
         assert!(
