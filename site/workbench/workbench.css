@@ -79,7 +79,7 @@ textarea {
 textarea:focus-visible { outline-offset: -3px; }
 .output { min-width: 0; }
 .output p, .output pre { margin: .7rem 1rem; overflow-wrap: anywhere; }
-#show-error { margin: 0 1rem; }
+#show-error, #restore-draft { margin: 0 1rem .6rem; }
 .output pre { white-space: pre-wrap; color: var(--error); font: inherit; font-size: .875rem; }
 #transport { color: var(--good); }
 .storage { font-size: .875rem; color: var(--muted); }

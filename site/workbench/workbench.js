@@ -10,11 +10,14 @@ const suggestions = byId("suggestions");
 const skipGuide = byId("skip-guide");
 const storage = byId("storage");
 const showError = byId("show-error");
+const fileInput = byId("open-file");
+const restoreDraft = byId("restore-draft");
 const project = "score";
 
 let repository;
 let storedRevision = null;
 let storedSource;
+let previousDraft;
 let saved = Promise.resolve();
 let saveTimer;
 let editCount = 0;
@@ -259,6 +262,39 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function openFile() {
+  const file = fileInput.files?.[0];
+  fileInput.value = "";
+  if (!file) return;
+  const current = score.value;
+  try {
+    if (file.size > 4 * 1024 * 1024) throw new Error("The score exceeds the compiler's 4 MiB source limit.");
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    if (text.length > 1024 * 1024) throw new Error("The score exceeds this browser repository's source limit.");
+    if (score.value !== current) throw new Error("The draft changed while the file was loading. Open it again to replace the draft.");
+    saveDraft();
+    previousDraft = current;
+    score.value = text;
+    score.setSelectionRange(0, 0);
+    score.focus();
+    restoreDraft.hidden = false;
+    edited();
+    show(`Opened ${file.name}`);
+  } catch (error) {
+    show("Couldn't open the score", error.message);
+  }
+}
+
+function restorePreviousDraft() {
+  if (previousDraft === undefined) return;
+  const current = score.value;
+  score.value = previousDraft;
+  previousDraft = current;
+  score.focus();
+  edited();
+  show("Previous draft restored");
+}
+
 function guidePreference() {
   try { return localStorage.getItem("neume.skipGuide") === "yes"; }
   catch { return false; }
@@ -272,6 +308,9 @@ byId("check").addEventListener("click", () => {
 });
 byId("complete").addEventListener("click", complete);
 showError.addEventListener("click", focusDiagnostic);
+byId("open").addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", openFile);
+restoreDraft.addEventListener("click", restorePreviousDraft);
 byId("download").addEventListener("click", download);
 byId("help").addEventListener("click", () => guide.showModal());
 score.addEventListener("input", edited);

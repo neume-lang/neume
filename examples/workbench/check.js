@@ -55,6 +55,16 @@ async function test() {
   expect(get("guide").open, "Help reopens the walkthrough");
   get("guide").close();
 
+  const original = get("score").value;
+  const localDraft = '# Opened from disk\nvoice test with synth :soft_lead = "^1"\n';
+  const files = new DataTransfer();
+  files.items.add(new File([localDraft], "new-score.neu", { type: "text/plain" }));
+  get("open-file").files = files.files;
+  get("open-file").dispatchEvent(new Event("change"));
+  await until(() => get("score").value === localDraft, () => "the local score did not open");
+  get("restore-draft").click();
+  expect(get("score").value === original, "the previous draft can be restored after opening a score");
+
   const frames = await verifyWorker();
   get("play").click();
   await until(

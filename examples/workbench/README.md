@@ -10,7 +10,8 @@ and listen for the same loop. **Go to line** takes you back to the place the
 compiler marked. Restore the quote and play the corrected draft.
 Press **Stop** or Escape to stop the loop. The app saves the draft, including
 unfinished edits, in this browser. Download a `.neu` copy to take it to
-another machine. [First loop](first-loop.neu)
+another machine. **Open .neu** reads a score from your device. Use **Restore
+previous draft** to return to the text you had open. [First loop](first-loop.neu)
 
 ## Run locally
 

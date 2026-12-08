@@ -27,6 +27,8 @@
         <div class="tools" role="group" aria-label="Score actions">
           <button id="check" type="button">Check</button>
           <button id="complete" type="button" aria-keyshortcuts="Alt+/" title="Alt + /">Complete</button>
+          <button id="open" type="button">Open .neu</button>
+          <input id="open-file" type="file" accept=".neu" hidden>
           <button id="download" type="button">Download .neu</button>
         </div>
       </div>
@@ -47,6 +49,7 @@
           <button id="show-error" type="button" hidden>Go to error</button>
           <pre id="diagnostic" hidden></pre>
           <p id="storage" class="storage" role="status"></p>
+          <button id="restore-draft" type="button" hidden>Restore previous draft</button>
         </section>
       </div>
     </section>
