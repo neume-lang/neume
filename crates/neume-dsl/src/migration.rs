@@ -10,6 +10,8 @@ use tree_sitter::{Language, Node, Parser, Tree};
 pub enum Revision {
     /// Grammar published with Neume 0.1.0.
     V0_1_0,
+    /// Grammar published with Neume 0.2.0.
+    V0_2_0,
     /// The grammar in this checkout, pending its first release.
     Head,
 }
@@ -21,6 +23,7 @@ impl Revision {
     fn language(self) -> Language {
         match self {
             Self::V0_1_0 => neume_grammar::V0_1_0.into(),
+            Self::V0_2_0 => neume_grammar::V0_2_0.into(),
             Self::Head => neume_grammar::LANGUAGE.into(),
         }
     }
@@ -30,6 +33,7 @@ impl fmt::Display for Revision {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::V0_1_0 => "v0.1.0",
+            Self::V0_2_0 => "v0.2.0",
             Self::Head => "HEAD",
         })
     }
@@ -41,6 +45,7 @@ impl FromStr for Revision {
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         match text {
             "v0.1.0" | "0.1.0" => Ok(Self::V0_1_0),
+            "v0.2.0" | "0.2.0" => Ok(Self::V0_2_0),
             "HEAD" => Ok(Self::Head),
             _ => Err(MigrationError::UnknownRevision(text.to_owned())),
         }
@@ -51,7 +56,7 @@ impl FromStr for Revision {
 #[derive(Debug, thiserror::Error)]
 pub enum MigrationError {
     /// Revision is absent from this build.
-    #[error("unknown grammar revision `{0}` (known revisions: v0.1.0, HEAD)")]
+    #[error("unknown grammar revision `{0}` (known revisions: v0.1.0, v0.2.0, HEAD)")]
     UnknownRevision(String),
     /// This tool only migrates toward newer revisions.
     #[error("no forward migration from {from} to {to}")]
@@ -137,16 +142,19 @@ struct Hop {
     features: &'static [Feature],
 }
 
-const HOPS: &[Hop] = &[Hop {
-    from: Revision::V0_1_0,
-    to: Revision::Head,
-    // Typed score forms and scoped instances add syntax without editing released scores.
-    // Forwarding, instance parameters, composition, and masks reuse existing forms.
-    // The optional elaborator and computation types extend effect declarations.
-    // Foreign handlers use ordinary calls and introduce no syntax changes.
-    // The identity tests exercise both forms that predate the change.
-    features: &[],
-}];
+const HOPS: &[Hop] = &[
+    Hop {
+        from: Revision::V0_1_0,
+        to: Revision::V0_2_0,
+        // The typed score forms extend the grammar and preserve released sources.
+        features: &[],
+    },
+    Hop {
+        from: Revision::V0_2_0,
+        to: Revision::Head,
+        features: &[],
+    },
+];
 
 /// A Panproto schema comparison for one adjacent pair.
 #[derive(Debug)]
@@ -293,7 +301,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn head_keeps_checked_handler_sources_byte_for_byte() {
+    fn next_revision_keeps_released_handler_sources_byte_for_byte() {
         for source in [
             include_str!("../../../examples/small/effects/stateful_delay.neu"),
             include_str!("../../../examples/small/effects/branching_phrase.neu"),
@@ -309,7 +317,7 @@ mod tests {
             include_str!("../../../examples/small/performance/downbeat_reply.neu"),
         ] {
             assert_eq!(
-                migrate(source, Revision::Head, Revision::Head).unwrap(),
+                migrate(source, Revision::V0_2_0, Revision::Head).unwrap(),
                 source
             );
         }
@@ -370,6 +378,10 @@ mod tests {
             source
         );
         let report = check_chain().unwrap();
+        let release_hop = report
+            .iter()
+            .find(|hop| hop.from == Revision::V0_1_0 && hop.to == Revision::V0_2_0)
+            .unwrap();
         for rule in [
             "match_guard",
             "hole_expr",
@@ -384,9 +396,12 @@ mod tests {
             "instance_expr",
             "variant_pattern",
         ] {
-            assert!(report[0].added.iter().any(|added| added == rule), "{rule}");
+            assert!(
+                release_hop.added.iter().any(|added| added == rule),
+                "{rule}"
+            );
         }
-        assert!(report[0].removed.is_empty());
+        assert!(release_hop.removed.is_empty());
     }
 
     #[test]

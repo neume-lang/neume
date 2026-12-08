@@ -5,7 +5,7 @@
 //! `neume-foreign::pattern_to_lilypond` (grammar-driven AST emission via
 //! panproto-parse).
 
-#![doc(html_root_url = "https://docs.rs/neume-output/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-output/0.2.0")]
 
 pub mod control;
 pub mod midi;

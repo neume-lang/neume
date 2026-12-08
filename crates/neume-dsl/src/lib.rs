@@ -9,7 +9,7 @@
 //! enum, tagged through serde's `#[serde(tag = ...)]` so JSON
 //! round-trips carry the discriminator tag inline.
 
-#![doc(html_root_url = "https://docs.rs/neume-dsl/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-dsl/0.2.0")]
 
 pub mod ast;
 pub mod bridge;

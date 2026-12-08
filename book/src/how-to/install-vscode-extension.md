@@ -27,11 +27,11 @@ If the version you want is on the VS Code Marketplace, search for
 also run `code --install-extension aaronstevenwhite.neume` in a terminal.
 
 To install a specific release by hand, download its VSIX and `SHA256SUMS`.
-The commands below use the `0.1.0` Apple silicon VSIX. Substitute the
+The commands below use the `0.2.0` Apple silicon VSIX. Substitute the
 version and platform suffix from your download.
 
 ```console
-grep '  neume-0.1.0-darwin-arm64.vsix$' SHA256SUMS |
+grep '  neume-0.2.0-darwin-arm64.vsix$' SHA256SUMS |
   shasum -a 256 -c -
 ```
 
@@ -40,7 +40,7 @@ On Linux, use `sha256sum --check -` after the pipe. On Windows, run
 the manifest line. When the checksum matches, install the file.
 
 ```console
-code --install-extension neume-0.1.0-darwin-arm64.vsix
+code --install-extension neume-0.2.0-darwin-arm64.vsix
 ```
 
 If you prefer the editor, use `Extensions: Install from VSIX...` in the
@@ -60,8 +60,8 @@ cp target/release/neume-lsp editors/vscode/server/neume-lsp
 cd editors/vscode
 npm ci
 npm test
-npm run package -- --target darwin-arm64 --out dist/neume-0.1.0-darwin-arm64.vsix
-code --install-extension dist/neume-0.1.0-darwin-arm64.vsix
+npm run package -- --target darwin-arm64 --out dist/neume-0.2.0-darwin-arm64.vsix
+code --install-extension dist/neume-0.2.0-darwin-arm64.vsix
 ```
 
 On Windows, put `target\release\neume-lsp.exe` at
@@ -109,7 +109,7 @@ VS Code and check `Neume: Ready` again. With the default server path, the
 extension and server update together.
 
 ```console
-code --install-extension neume-0.1.0-darwin-arm64.vsix --force
+code --install-extension neume-0.2.0-darwin-arm64.vsix --force
 ```
 
 [Upgrade a prerelease installation](upgrade-prerelease.md)

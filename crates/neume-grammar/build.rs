@@ -30,29 +30,32 @@ fn main() {
     build.compile("tree-sitter-neume");
 
     if std::env::var_os("CARGO_FEATURE_MIGRATION").is_some() && !wasm {
-        let snapshot = std::path::Path::new("revisions/v0.1.0");
-        let parser = snapshot.join("parser.c");
-        let scanner = snapshot.join("scanner.c");
-        println!("cargo:rerun-if-changed={}", snapshot.display());
-        let mut legacy = cc::Build::new();
-        legacy
-            .include(snapshot)
-            .file(parser)
-            .file(scanner)
-            .std("c11");
-        for suffix in [
-            "",
-            "_external_scanner_create",
-            "_external_scanner_destroy",
-            "_external_scanner_serialize",
-            "_external_scanner_deserialize",
-            "_external_scanner_scan",
-        ] {
-            legacy.define(
-                &format!("tree_sitter_neume{suffix}"),
-                Some(format!("tree_sitter_neume_v0_1_0{suffix}").as_str()),
-            );
-        }
-        legacy.compile("tree-sitter-neume-v0-1-0");
+        compile_snapshot("v0.1.0", "v0_1_0");
+        compile_snapshot("v0.2.0", "v0_2_0");
     }
+}
+
+fn compile_snapshot(revision: &str, symbol: &str) {
+    let snapshot = std::path::Path::new("revisions").join(revision);
+    println!("cargo:rerun-if-changed={}", snapshot.display());
+    let mut build = cc::Build::new();
+    build
+        .include(&snapshot)
+        .file(snapshot.join("parser.c"))
+        .file(snapshot.join("scanner.c"))
+        .std("c11");
+    for suffix in [
+        "",
+        "_external_scanner_create",
+        "_external_scanner_destroy",
+        "_external_scanner_serialize",
+        "_external_scanner_deserialize",
+        "_external_scanner_scan",
+    ] {
+        build.define(
+            &format!("tree_sitter_neume{suffix}"),
+            Some(format!("tree_sitter_neume_{symbol}{suffix}").as_str()),
+        );
+    }
+    build.compile(&format!("tree-sitter-neume-{symbol}"));
 }

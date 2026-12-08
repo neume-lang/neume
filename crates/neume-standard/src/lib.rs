@@ -5,7 +5,7 @@
 //! installs their existing realization adapters into `neume-app`'s single
 //! root type, and exposes one process-wide immutable assembly.
 
-#![doc(html_root_url = "https://docs.rs/neume-standard/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-standard/0.2.0")]
 
 mod midi_provider;
 

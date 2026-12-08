@@ -5,7 +5,7 @@ Start with a preview.
 
 ```console
 neume migrate --check
-neume migrate --from v0.1.0 --dry-run scores/
+neume migrate --from v0.1.0 --to v0.2.0 --dry-run scores/
 ```
 
 A grammar revision takes the name of the first release that published
@@ -23,9 +23,9 @@ neume parse upgraded/piece.neu
 neume play upgraded/piece.neu --output upgraded.wav --seconds 10
 ```
 
-To update files in place, omit `--output` and `--dry-run`. The first hop
-from `v0.1.0` adds grammar rules, so its existing scores keep their
-source bytes. Neume validates all inputs before writing. Each updated
+To update files in place, omit `--output` and `--dry-run`. The hop from
+`v0.1.0` to `v0.2.0` adds grammar rules and preserves the source bytes
+of existing scores. Neume validates all inputs before writing. Each updated
 file is replaced separately.
 
 You can pass Markdown files or a documentation directory alongside

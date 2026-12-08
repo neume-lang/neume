@@ -5,7 +5,7 @@
 //! selection with [`ApplicationCompositionRoot::assemble`]. The crate knows
 //! no concrete musical package and has no live, audio, protocol, or UI stack.
 
-#![doc(html_root_url = "https://docs.rs/neume-app/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-app/0.2.0")]
 
 pub mod actions;
 pub mod document;

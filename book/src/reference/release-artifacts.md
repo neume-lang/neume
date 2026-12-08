@@ -94,7 +94,7 @@ suite on Python 3.10 and Python 3.14 across all three operating systems.
 Wheel filenames follow Python's standard convention, for example:
 
 ```text
-neume-0.1.0-cp310-abi3-PLATFORM.whl
+neume-0.2.0-cp310-abi3-PLATFORM.whl
 ```
 
 Maturin and the wheel repair tooling generate the platform tag. Copy the
@@ -149,7 +149,7 @@ then extract it. Open `book/index.html` for the book or
 Use an adjacent checksum when downloading one native or documentation archive:
 
 ```console
-sha256sum --check neume-0.1.0-x86_64-unknown-linux-gnu.tar.gz.sha256
+sha256sum --check neume-0.2.0-x86_64-unknown-linux-gnu.tar.gz.sha256
 ```
 
 Use `SHA256SUMS` when mirroring all assets. If only some assets are present,

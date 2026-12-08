@@ -15,8 +15,8 @@ readme       = "README.md"
 workspace = true
 
 [dependencies]
-neume-cat       = { version = "0.1.0", path = "../neume-cat" }
-neume-core      = { version = "0.1.0", path = "../neume-core" }
+neume-cat       = { version = "0.2.0", path = "../neume-cat" }
+neume-core      = { version = "0.2.0", path = "../neume-core" }
 panproto-gat    = { workspace = true }
 panproto-schema = { workspace = true }
 serde           = { workspace = true }

@@ -46,6 +46,7 @@ preparation contracts. [Checked effects](../../book/src/reference/checked-effect
    the new revision and start the next hop there.
 
 The v0.1.0 parser is frozen at Neume commit `872bc581`, before guarded
-match syntax. Its current hop preserves bytes and checks the parse tree
-and typed definitions of representative released scores.
+match syntax. The v0.2.0 snapshot includes the typed forms and live routes
+listed above. The hop from v0.1.0 to v0.2.0 preserves bytes and checks the
+parse trees and typed definitions of representative scores.
 [Source migration](../../book/src/how-to/migrate-source.md)

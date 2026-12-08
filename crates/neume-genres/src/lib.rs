@@ -15,7 +15,7 @@
 //!   control, interaction) populating the named axis inhabitations
 //!   the recipe layer exposes.
 
-#![doc(html_root_url = "https://docs.rs/neume-genres/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-genres/0.2.0")]
 
 pub mod activation_views;
 pub mod bass_cells;

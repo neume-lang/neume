@@ -1,6 +1,6 @@
 //! Reproducible stochastic primitives for composition and performance.
 
-#![doc(html_root_url = "https://docs.rs/neume-stoch/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-stoch/0.2.0")]
 
 pub mod kernel;
 pub mod mass;

@@ -24,7 +24,7 @@ fn checks_grammar_and_copies_unmodified_files_after_preview() {
         .success()
         .stdout(predicate::str::contains("match_guard"));
     neume()
-        .args(["migrate", "--from", "v0.1.0", "--dry-run"])
+        .args(["migrate", "--from", "v0.1.0", "--to", "v0.2.0", "--dry-run"])
         .arg(&original)
         .assert()
         .success()
