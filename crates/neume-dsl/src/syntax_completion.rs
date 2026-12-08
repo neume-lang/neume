@@ -36,7 +36,7 @@ pub fn syntax_lookahead(source: &str, start: usize) -> SyntaxLookahead {
     let state = if before.len() < source.len()
         && source[before.len()..].starts_with(|character: char| !character.is_whitespace())
     {
-        state_at(&mut parser, source, start)
+        state_at(&mut parser, source, start, false)
     } else {
         None
     };
@@ -60,7 +60,7 @@ pub fn syntax_lookahead(source: &str, start: usize) -> SyntaxLookahead {
             ) {
                 classes.insert(name);
             }
-        } else if !name.starts_with('_') {
+        } else if name == "_" || !name.starts_with('_') {
             literals.insert(name);
         }
     }
@@ -76,28 +76,32 @@ fn recovery_state(parser: &mut Parser, before: &str) -> Option<u16> {
         return Some(1);
     }
     if line.trim().is_empty() {
-        // The probe makes the external scanner emit the block indent.
-        return [
-            "let completion_probe = 1",
-            "completion_probe",
-            "_ -> 1",
-            "\"~\"",
-        ]
-        .into_iter()
-        .find_map(|probe| probe_state(parser, before, probe));
+        // Completed probes let the external scanner emit the indent
+        // without falling back to an unrelated expression recovery.
+        let probes = ["\"~\"\n]\n", "_ -> 1\n", "let completion_probe = 1\n"];
+        return probes
+            .into_iter()
+            .find_map(|probe| probe_state(parser, before, probe, true))
+            .or_else(|| {
+                probes
+                    .into_iter()
+                    .find_map(|probe| probe_state(parser, before, probe, false))
+            });
     }
     prefix_state(parser, before).or_else(|| {
         ["completion_probe", "1", "\"~\""]
             .into_iter()
-            .find_map(|probe| probe_state(parser, before, probe))
+            .find_map(|probe| probe_state(parser, before, probe, false))
     })
 }
 
-fn state_at(parser: &mut Parser, source: &str, offset: usize) -> Option<u16> {
+fn state_at(parser: &mut Parser, source: &str, offset: usize, require_valid: bool) -> Option<u16> {
     let tree = parse_tree_with_work_limit(parser, source, MAX_COMPLETION_WORK).ok()?;
-    let node = tree
-        .root_node()
-        .descendant_for_byte_range(offset, offset + 1)?;
+    let root = tree.root_node();
+    if require_valid && root.has_error() {
+        return None;
+    }
+    let node = root.descendant_for_byte_range(offset, offset + 1)?;
     start_state(node, offset)
 }
 
@@ -122,14 +126,14 @@ fn prefix_state(parser: &mut Parser, before: &str) -> Option<u16> {
     }
 }
 
-fn probe_state(parser: &mut Parser, before: &str, token: &str) -> Option<u16> {
+fn probe_state(parser: &mut Parser, before: &str, token: &str, require_valid: bool) -> Option<u16> {
     // A failed parse can leave resumable work inside the parser. Each probe
     // uses distinct source, so reset before giving it a fresh budget.
     parser.reset();
     let mut source = before.to_owned();
     let offset = source.len();
     source.push_str(token);
-    state_at(parser, &source, offset)
+    state_at(parser, &source, offset, require_valid)
 }
 
 fn start_state(mut node: Node<'_>, offset: usize) -> Option<u16> {
@@ -167,10 +171,16 @@ mod tests {
             ("voice alto with synth :pluck = ", "pattern"),
             ("voice alto with synth :pluck = \"^1\" |> ", "solve"),
             ("module Palette where\n    ", "export"),
+            ("let line = match choice with\n    ", "_"),
+            ("let line = do\n    ", "yield"),
+            ("voice x with synth :pluck = pattern [\n    ", "\""),
         ] {
             let result = syntax_lookahead(source, source.len());
             assert!(result.literals.contains(&literal), "{source:?}: {result:?}");
         }
+        let source = "voice x with synth :pluck = pattern [\n    ";
+        let result = syntax_lookahead(source, source.len());
+        assert!(!result.literals.contains(&"if"), "{result:?}");
         let source = "voice alto with ";
         let result = syntax_lookahead(source, source.len());
         assert!(!result.literals.contains(&"@scale"));

@@ -12,6 +12,29 @@ pub(super) struct SyntaxSuggestions {
 
 pub(super) fn suggestions(source: &str, start: usize, prefix: &str) -> SyntaxSuggestions {
     let expected = syntax_lookahead(source, start);
+    let line = source
+        .get(..start)
+        .and_then(|source| source.rsplit('\n').next())
+        .unwrap_or_default()
+        .trim_start();
+    // Qualified identifiers reduce in many forms that share a parse
+    // state. Once a use path has closed, offer only its import clauses.
+    let words: Vec<_> = line.split_whitespace().collect();
+    let import_options: Option<&[_]> = match words.as_slice() {
+        ["use", _] => Some(&["as", "exposing"]),
+        ["use", _, "as", _] => Some(&["exposing"]),
+        _ => None,
+    };
+    if let Some(options) = import_options {
+        return SyntaxSuggestions {
+            items: options
+                .iter()
+                .filter(|token| token.starts_with(prefix))
+                .map(|token| Suggestion::named(token, "Syntax", meaning(token)))
+                .collect(),
+            expression: false,
+        };
+    }
     let expression = expected.literals.contains(&"if") && expected.classes.contains(&"identifier");
     let mut entries = Vec::new();
     if expression {
@@ -25,7 +48,8 @@ pub(super) fn suggestions(source: &str, start: usize, prefix: &str) -> SyntaxSug
             .map(|(name, summary)| Suggestion::named(name, "Value", summary)),
         );
     }
-    if expected.classes.contains(&"identifier")
+    if line.contains(':')
+        && expected.classes.contains(&"identifier")
         && expected.literals.contains(&"{")
         && expected.literals.contains(&"<")
         && !expected.literals.contains(&"if")
@@ -37,11 +61,6 @@ pub(super) fn suggestions(source: &str, start: usize, prefix: &str) -> SyntaxSug
                 .map(|(name, summary)| Suggestion::named(name, "Type", *summary)),
         );
     }
-    let line = source
-        .get(..start)
-        .and_then(|source| source.rsplit('\n').next())
-        .unwrap_or_default()
-        .trim_start();
     entries.extend(
         samples(line, &expected.classes)
             .iter()
