@@ -1,0 +1,69 @@
+{
+  "checksum_manifest_sha256": "e470ef438781dc33ba958ac6bacdbd71015f8fd577ddaae2580a27ec107c697a",
+  "hosts": {
+    "aarch64-apple-darwin": {
+      "bound_report_sha256": "a1037c6684bb2bd8e6bf7bdf335a194b030c19f6ec83c7a44470e05045fc0f0f",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-apple-darwin": {
+      "bound_report_sha256": "05e52ac1c5604c56bd860ca6ff4f9a950ed3b2abdd7765cdcad0c340397ac454",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-pc-windows-msvc": {
+      "bound_report_sha256": "45396ded4052a581fd1b3c91a460aa408ee896a620545e186bf24aa50d12bca3",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-unknown-linux-gnu": {
+      "bound_report_sha256": "4792bf01d0a84446a511b1128ee0ca1ff5dbb37ee72174034590946db656a4d6",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile",
+        "rust_crates",
+        "documentation",
+        "checksums",
+        "csound_open_engine"
+      ]
+    }
+  },
+  "limitations": [
+    "The physical stage soak, governance exercises, and human accessibility reviews are pending.",
+    "The browser runtime ships as portable components and developer fixtures.",
+    "Review the installed-artifact reports and SHA256SUMS from the tag run before approving publication."
+  ],
+  "rehearsal_commit": "a0cc98490ca4753e9e0a82ce81ca988a7a7ae212",
+  "rehearsal_run": "https://github.com/neume-lang/neume/actions/runs/48166237215",
+  "version": "0.3.0"
+}
