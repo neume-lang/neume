@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ApplicationDelta, ApplicationDiagnostic, ApplicationDocumentChunk, ApplicationDocumentRead,
-    ApplicationDocumentSnapshot, ApplicationSourceEdit,
+    ApplicationDocumentSnapshot, DocumentCommand,
 };
 
 /// The only supported application protocol generation.
@@ -211,33 +211,6 @@ pub enum ApplicationCommand {
     Transport(TransportCommand),
     /// Write a mapped endpoint through its owner.
     Endpoint(EndpointCommand),
-}
-
-/// Command payloads accepted by the source document owner.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
-pub enum DocumentCommand {
-    /// Open and compile a complete source document.
-    Open {
-        /// Source path or editor label used for diagnostics and imports.
-        label: String,
-        /// Complete UTF-8 source.
-        source: String,
-    },
-    /// Replace the current source draft and compile it.
-    Replace {
-        /// Exact draft revision that this replacement supersedes.
-        expected_document_revision: u64,
-        /// Complete UTF-8 source.
-        source: String,
-    },
-    /// Apply a nonoverlapping byte-edit list to one exact draft revision.
-    ApplyEdits {
-        /// Revision used to prepare every byte range.
-        expected_document_revision: u64,
-        /// Ranges relative to the unmodified draft.
-        edits: Vec<ApplicationSourceEdit>,
-    },
 }
 
 /// Runtime transport mutations accepting the envelope's application revision.

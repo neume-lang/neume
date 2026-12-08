@@ -306,7 +306,7 @@ impl DocumentSession {
         revision: DocumentRevision,
         succeeded: bool,
     ) -> Option<CompiledRevision> {
-        if self.pending_compile != Some(revision) || revision != self.revision {
+        if !self.is_compile_pending(revision) {
             return None;
         }
         self.pending_compile = None;
@@ -317,6 +317,10 @@ impl DocumentSession {
         self.compiled = Some(compiled);
         self.diagnostic = None;
         Some(compiled)
+    }
+
+    pub(crate) fn is_compile_pending(&self, revision: DocumentRevision) -> bool {
+        self.pending_compile == Some(revision) && self.revision == revision
     }
 
     /// Record a renderer commit once it reaches the sounding transport.

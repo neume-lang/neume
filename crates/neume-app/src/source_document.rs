@@ -2,14 +2,14 @@
 
 use std::sync::Arc;
 
-use neume_app::document::{
+use neume_dsl::diagnostic::Diagnostic;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+
+use crate::document::{
     CompiledRevision, DocumentEdit, DocumentError, DocumentRevision, DocumentSession,
     MAX_SOURCE_EDITS,
 };
-use neume_dsl::diagnostic::Diagnostic;
-use serde::{Deserialize, Serialize};
-
-use crate::application::{ApplicationError, sha256};
 
 /// Maximum source text returned by one document query.
 pub const MAX_DOCUMENT_READ_BYTES: usize = 64 * 1024;
@@ -118,81 +118,115 @@ pub struct ApplicationDocumentChunk {
     pub text: String,
 }
 
+/// Revisioned draft, compiled text, and callback-confirmed sounding text.
 #[derive(Debug, Default)]
-pub(crate) struct ApplicationDocument {
+pub struct ApplicationDocument {
     session: DocumentSession,
-    draft: Option<RetainedSource>,
-    compiled: Option<RetainedSource>,
-    sounding: Option<(RetainedSource, u64)>,
+    draft: Option<Arc<RetainedSource>>,
+    compiled: Option<Arc<RetainedSource>>,
+    sounding: Option<(Arc<RetainedSource>, u64)>,
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct RetainedSource {
-    pub(crate) label: Arc<str>,
-    pub(crate) text: Arc<str>,
-    pub(crate) digest: Arc<str>,
+/// The exact UTF-8 source submitted for compilation.
+#[derive(Debug)]
+pub struct RetainedSource {
+    label: Arc<str>,
+    text: Arc<str>,
+    digest: String,
     revision: DocumentRevision,
 }
 
 impl RetainedSource {
+    /// Source label used for diagnostics and imports.
+    #[must_use]
+    pub fn label(&self) -> &str {
+        &self.label
+    }
+
+    /// Exact source text of this revision.
+    #[must_use]
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// SHA-256 of the exact source bytes.
+    #[must_use]
+    pub fn digest(&self) -> &str {
+        &self.digest
+    }
+
     fn project(&self) -> ApplicationSourceVersion {
         ApplicationSourceVersion {
             document_revision: self.revision.get(),
             label: self.label.to_string(),
-            source_sha256: self.digest.to_string(),
+            source_sha256: self.digest.clone(),
             byte_len: self.text.len(),
         }
     }
 }
 
-pub(crate) enum SourceMutation {
-    Load {
+/// Command payloads accepted by the source document owner.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
+pub enum DocumentCommand {
+    /// Open and compile a complete source document.
+    Open {
+        /// Source path or editor label used for diagnostics and imports.
         label: String,
+        /// Complete UTF-8 source.
         source: String,
     },
+    /// Replace the current source draft and compile it.
     Replace {
-        document_revision: u64,
+        /// Exact draft revision that this replacement supersedes.
+        expected_document_revision: u64,
+        /// Complete UTF-8 source.
         source: String,
     },
-    Apply {
-        document_revision: u64,
+    /// Apply a nonoverlapping byte-edit list to one exact draft revision.
+    ApplyEdits {
+        /// Revision used to prepare every byte range.
+        expected_document_revision: u64,
+        /// Ranges relative to the unmodified draft.
         edits: Vec<ApplicationSourceEdit>,
     },
 }
 
 impl ApplicationDocument {
-    pub(crate) fn start_compile(
+    /// Apply a source command and start compilation of the resulting revision.
+    /// A batch with no changes returns no work.
+    pub fn start_compile(
         &mut self,
-        change: SourceMutation,
-    ) -> Result<Option<RetainedSource>, ApplicationError> {
+        change: DocumentCommand,
+    ) -> Result<Option<Arc<RetainedSource>>, ApplicationDocumentError> {
         let label = match change {
-            SourceMutation::Load { label, source } => {
+            DocumentCommand::Open { label, source } => {
                 if label.len() > MAX_SOURCE_LABEL_BYTES
                     || label.trim().is_empty()
                     || label.chars().any(char::is_control)
                 {
-                    return Err(ApplicationError::InvalidSourceLabel);
+                    return Err(ApplicationDocumentError::InvalidSourceLabel);
                 }
                 self.session.load(source, None)?;
                 Arc::from(label)
             }
-            SourceMutation::Replace {
-                document_revision,
+            DocumentCommand::Replace {
+                expected_document_revision,
                 source,
             } => {
                 let label = self.draft_label()?;
                 let base = self.session.revision();
-                check_document_revision(document_revision, base)?;
+                check_document_revision(expected_document_revision, base)?;
                 self.session.replace(base, source)?;
                 label
             }
-            SourceMutation::Apply {
-                document_revision,
+            DocumentCommand::ApplyEdits {
+                expected_document_revision,
                 edits,
             } => {
                 let label = self.draft_label()?;
                 let base = self.session.revision();
-                check_document_revision(document_revision, base)?;
+                check_document_revision(expected_document_revision, base)?;
                 if edits.len() > MAX_SOURCE_EDITS {
                     return Err(DocumentError::TooManyEdits.into());
                 }
@@ -211,66 +245,79 @@ impl ApplicationDocument {
         };
         let revision = self.session.request_compile();
         let text = self.session.source_handle();
-        let draft = RetainedSource {
+        let draft = Arc::new(RetainedSource {
             label,
-            digest: Arc::from(sha256(text.as_bytes())),
+            digest: sha256(text.as_bytes()),
             text,
             revision,
-        };
-        self.draft = Some(draft.clone());
+        });
+        self.draft = Some(Arc::clone(&draft));
         Ok(Some(draft))
     }
 
-    fn draft_label(&self) -> Result<Arc<str>, ApplicationError> {
+    fn draft_label(&self) -> Result<Arc<str>, ApplicationDocumentError> {
         self.draft
             .as_ref()
             .map(|draft| Arc::clone(&draft.label))
-            .ok_or(ApplicationError::NoLoadedComposition)
+            .ok_or(ApplicationDocumentError::NoLoadedComposition)
     }
 
-    pub(crate) fn reject_compile(
-        &mut self,
-        source: &RetainedSource,
-        diagnostic: Option<Diagnostic>,
-    ) {
-        self.session.finish_compile(source.revision, false);
-        self.session.set_diagnostic(source.revision, diagnostic);
+    /// Keep the last compiled and sounding revisions after a failed compilation.
+    pub fn reject_compile(&mut self, source: &Arc<RetainedSource>, diagnostic: Option<Diagnostic>) {
+        if self.is_current_compile(source) {
+            self.session.finish_compile(source.revision, false);
+            self.session.set_diagnostic(source.revision, diagnostic);
+        }
     }
 
-    pub(crate) fn retain_compiled(
+    /// Retain a successful compilation if it belongs to the pending draft.
+    pub fn retain_compiled(
         &mut self,
-        source: RetainedSource,
-    ) -> Result<CompiledRevision, ApplicationError> {
+        source: Arc<RetainedSource>,
+    ) -> Result<CompiledRevision, ApplicationDocumentError> {
+        if !self.is_current_compile(&source) {
+            return Err(ApplicationDocumentError::StateUnavailable);
+        }
         let compiled = self
             .session
             .finish_compile(source.revision, true)
-            .ok_or(ApplicationError::StateUnavailable)?;
+            .ok_or(ApplicationDocumentError::StateUnavailable)?;
         self.compiled = Some(source);
         Ok(compiled)
     }
 
-    pub(crate) fn mark_sounding(
+    fn is_current_compile(&self, source: &Arc<RetainedSource>) -> bool {
+        self.draft
+            .as_ref()
+            .is_some_and(|draft| Arc::ptr_eq(draft, source))
+            && self.session.is_compile_pending(source.revision)
+    }
+
+    /// Record the runtime receipt for the retained compiled source.
+    pub fn mark_sounding(
         &mut self,
         compiled: CompiledRevision,
         runtime_revision: u64,
-    ) -> Result<(), ApplicationError> {
+    ) -> Result<(), ApplicationDocumentError> {
         let source = self
             .compiled
             .as_ref()
             .filter(|source| source.revision == compiled.document())
-            .ok_or(ApplicationError::StateUnavailable)?;
+            .ok_or(ApplicationDocumentError::StateUnavailable)?;
         if !self.session.mark_sounding(compiled) {
-            return Err(ApplicationError::StateUnavailable);
+            return Err(ApplicationDocumentError::StateUnavailable);
         }
-        self.sounding = Some((source.clone(), runtime_revision));
+        self.sounding = Some((Arc::clone(source), runtime_revision));
         Ok(())
     }
 
-    pub(crate) fn snapshot(&self, revision: u64) -> ApplicationDocumentSnapshot {
+    /// Project the retained source identities and current draft diagnostic.
+    #[must_use]
+    pub fn snapshot(&self, revision: u64) -> ApplicationDocumentSnapshot {
         ApplicationDocumentSnapshot {
             revision,
-            draft: self.draft.as_ref().map(RetainedSource::project),
-            compiled: self.compiled.as_ref().map(RetainedSource::project),
+            draft: self.draft.as_deref().map(RetainedSource::project),
+            compiled: self.compiled.as_deref().map(RetainedSource::project),
             sounding: self.sounding.as_ref().map(|(source, _)| source.project()),
             sounding_runtime_revision: self.sounding.as_ref().map(|(_, runtime)| *runtime),
             modified: self.session.modified(),
@@ -286,23 +333,28 @@ impl ApplicationDocument {
         }
     }
 
-    pub(crate) fn sounding_revision(&self) -> Option<u64> {
+    /// Document revision confirmed by the runtime.
+    #[must_use]
+    pub fn sounding_revision(&self) -> Option<u64> {
         self.session.sounding_revision().map(DocumentRevision::get)
     }
 
-    pub(crate) fn read(
+    /// Read a bounded UTF-8 chunk pinned to one exact retained revision.
+    pub fn read(
         &self,
         request: ApplicationDocumentRead,
-    ) -> Result<ApplicationDocumentChunk, ApplicationError> {
+    ) -> Result<ApplicationDocumentChunk, ApplicationDocumentError> {
         if !(4..=MAX_DOCUMENT_READ_BYTES).contains(&request.limit_bytes) {
-            return Err(ApplicationError::InvalidDocumentReadSize);
+            return Err(ApplicationDocumentError::InvalidDocumentReadSize);
         }
         let source = match request.source {
             ApplicationSourceKind::Draft => self.draft.as_ref(),
             ApplicationSourceKind::Compiled => self.compiled.as_ref(),
             ApplicationSourceKind::Sounding => self.sounding.as_ref().map(|(source, _)| source),
         }
-        .ok_or(ApplicationError::SourceVersionUnavailable(request.source))?;
+        .ok_or(ApplicationDocumentError::SourceVersionUnavailable(
+            request.source,
+        ))?;
         check_document_revision(request.document_revision, source.revision)?;
         if !source.text.is_char_boundary(request.offset) {
             return Err(DocumentError::InvalidRange {
@@ -328,12 +380,55 @@ impl ApplicationDocument {
 fn check_document_revision(
     expected: u64,
     current: DocumentRevision,
-) -> Result<(), ApplicationError> {
+) -> Result<(), ApplicationDocumentError> {
     if current.get() != expected {
-        return Err(ApplicationError::StaleDocumentRevision {
+        return Err(ApplicationDocumentError::StaleDocumentRevision {
             expected,
             current: current.get(),
         });
     }
     Ok(())
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut encoded = String::with_capacity(digest.len() * 2);
+    for byte in digest {
+        use std::fmt::Write as _;
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    encoded
+}
+
+/// Failure to mutate, compile, or read the application document.
+#[derive(Debug, thiserror::Error)]
+pub enum ApplicationDocumentError {
+    /// Edit requires a source draft identity.
+    #[error("no composition is loaded")]
+    NoLoadedComposition,
+    /// Labels must be bounded and printable for diagnostic and import use.
+    #[error(
+        "source label must be nonempty, free of control characters, and at most {MAX_SOURCE_LABEL_BYTES} bytes"
+    )]
+    InvalidSourceLabel,
+    /// An edit or pinned text read refers to a different source revision.
+    #[error("stale document revision {expected}; retained document revision is {current}")]
+    StaleDocumentRevision {
+        /// Source revision supplied by the caller.
+        expected: u64,
+        /// Source revision currently retained for the requested view.
+        current: u64,
+    },
+    /// The shared source owner rejected a document mutation or range.
+    #[error(transparent)]
+    Document(#[from] DocumentError),
+    /// The requested source has not reached the selected lifecycle phase.
+    #[error("no source is retained for document view {0:?}")]
+    SourceVersionUnavailable(ApplicationSourceKind),
+    /// UTF-8 source text reads use a small bounded response.
+    #[error("document read limit must be within 4..={MAX_DOCUMENT_READ_BYTES} bytes")]
+    InvalidDocumentReadSize,
+    /// The requested compile or runtime receipt is no longer current.
+    #[error("application state is unavailable")]
+    StateUnavailable,
 }

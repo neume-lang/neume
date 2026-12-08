@@ -10,6 +10,7 @@
 pub mod actions;
 pub mod completion;
 pub mod document;
+pub mod source_document;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;

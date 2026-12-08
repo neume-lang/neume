@@ -31,7 +31,6 @@ use neume_realize::{
 use neume_rt::AudioDeviceCatalog;
 use neume_structure::{DiagramId, RealizationId};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 use crate::protocol::{
@@ -41,12 +40,12 @@ use crate::protocol::{
     ApplicationNegotiation, ApplicationPage, ApplicationPageRequest, ApplicationQuery,
     ApplicationQueryEnvelope, ApplicationQueryResult, ApplicationRealization,
     ApplicationSubscriptionRequest, ApplicationSubscriptionUpdate, ApplicationTransport,
-    DocumentCommand, EndpointCommand, MAX_APPLICATION_PAGE_BYTES, MAX_APPLICATION_PAGE_ITEMS,
-    MAX_PROTOCOL_OFFERS, ProtocolVersion, RealizationDetailKind, TransportCommand,
+    EndpointCommand, MAX_APPLICATION_PAGE_BYTES, MAX_APPLICATION_PAGE_ITEMS, MAX_PROTOCOL_OFFERS,
+    ProtocolVersion, RealizationDetailKind, TransportCommand,
 };
-use crate::source_document::{
-    ApplicationDocument, ApplicationSourceKind, MAX_DOCUMENT_READ_BYTES, MAX_SOURCE_LABEL_BYTES,
-    RetainedSource, SourceMutation,
+use neume_app::source_document::{
+    ApplicationDocument, ApplicationDocumentError, ApplicationSourceKind, DocumentCommand,
+    MAX_DOCUMENT_READ_BYTES, MAX_SOURCE_LABEL_BYTES, RetainedSource,
 };
 
 /// Maximum accepted in-memory source size.
@@ -515,28 +514,7 @@ impl<R: ApplicationRuntimeBoundary> LiveApplicationPort<R> {
         }
 
         let change = match envelope.command {
-            ApplicationCommand::Document(command) => {
-                let mutation = match command {
-                    DocumentCommand::Open { label, source } => {
-                        SourceMutation::Load { label, source }
-                    }
-                    DocumentCommand::Replace {
-                        expected_document_revision,
-                        source,
-                    } => SourceMutation::Replace {
-                        document_revision: expected_document_revision,
-                        source,
-                    },
-                    DocumentCommand::ApplyEdits {
-                        expected_document_revision,
-                        edits,
-                    } => SourceMutation::Apply {
-                        document_revision: expected_document_revision,
-                        edits,
-                    },
-                };
-                return self.admit_source(mutation);
-            }
+            ApplicationCommand::Document(command) => return self.admit_source(command),
             ApplicationCommand::Transport(TransportCommand::Play {}) => {
                 if !self.runtime.try_play() {
                     return Err(ApplicationError::RuntimeSaturated);
@@ -758,15 +736,19 @@ impl<R: ApplicationRuntimeBoundary> LiveApplicationPort<R> {
 
     fn admit_source(
         &self,
-        mutation: SourceMutation,
+        command: DocumentCommand,
     ) -> Result<ApplicationCommandOutcome, ApplicationError> {
-        let change = if matches!(&mutation, SourceMutation::Load { .. }) {
+        let change = if matches!(&command, DocumentCommand::Open { .. }) {
             SourceChangeKind::Load
         } else {
             SourceChangeKind::Edit
         };
-        let whole_source = !matches!(&mutation, SourceMutation::Apply { .. });
-        let draft = self.lock_state()?.document.start_compile(mutation);
+        let whole_source = !matches!(&command, DocumentCommand::ApplyEdits { .. });
+        let draft = self
+            .lock_state()?
+            .document
+            .start_compile(command)
+            .map_err(ApplicationError::from);
         let draft = match draft {
             Ok(Some(draft)) => draft,
             Ok(None) => {
@@ -864,8 +846,8 @@ impl<R: ApplicationRuntimeBoundary> LiveApplicationPort<R> {
         change: SourceChangeKind,
         draft: &RetainedSource,
     ) -> Result<CandidateComposition, CandidateError> {
-        let label = draft.label.as_ref();
-        let source = draft.text.as_ref();
+        let label = draft.label();
+        let source = draft.text();
         let parsed = neume_dsl::parse(source).map_err(|error| {
             CandidateError::diagnostic(Diagnostic::from_walk_error(&error, source, label))
         })?;
@@ -908,7 +890,7 @@ impl<R: ApplicationRuntimeBoundary> LiveApplicationPort<R> {
         let inspection = project_schedule(&schedule);
         Ok(CandidateComposition {
             change,
-            source_sha256: draft.digest.to_string(),
+            source_sha256: draft.digest().to_owned(),
             inspection,
             namespace,
             session,
@@ -1353,16 +1335,6 @@ fn next_revision(revision: u64) -> Result<u64, ApplicationError> {
         .ok_or(ApplicationError::RevisionExhausted)
 }
 
-pub(crate) fn sha256(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    let mut encoded = String::with_capacity(digest.len() * 2);
-    for byte in digest {
-        use std::fmt::Write as _;
-        let _ = write!(encoded, "{byte:02x}");
-    }
-    encoded
-}
-
 /// Application boundary failure.
 #[derive(Debug, Error)]
 pub enum ApplicationError {
@@ -1499,6 +1471,24 @@ pub enum ApplicationError {
     /// A control-side synchronization primitive was poisoned.
     #[error("live application state is unavailable")]
     StateUnavailable,
+}
+
+impl From<ApplicationDocumentError> for ApplicationError {
+    fn from(error: ApplicationDocumentError) -> Self {
+        match error {
+            ApplicationDocumentError::NoLoadedComposition => Self::NoLoadedComposition,
+            ApplicationDocumentError::InvalidSourceLabel => Self::InvalidSourceLabel,
+            ApplicationDocumentError::StaleDocumentRevision { expected, current } => {
+                Self::StaleDocumentRevision { expected, current }
+            }
+            ApplicationDocumentError::Document(error) => Self::Document(error),
+            ApplicationDocumentError::SourceVersionUnavailable(kind) => {
+                Self::SourceVersionUnavailable(kind)
+            }
+            ApplicationDocumentError::InvalidDocumentReadSize => Self::InvalidDocumentReadSize,
+            ApplicationDocumentError::StateUnavailable => Self::StateUnavailable,
+        }
+    }
 }
 
 impl ApplicationError {
