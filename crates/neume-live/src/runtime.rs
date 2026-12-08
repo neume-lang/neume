@@ -14795,7 +14795,9 @@ mod tests {
                         assert!(*fire_at > 20);
                         *scene
                     }
-                    _ => unreachable!("pending projection"),
+                    crate::launcher::ProjectedLaunchState::Playing { .. } => {
+                        unreachable!("pending projection")
+                    }
                 })
                 .collect::<Vec<_>>();
             pending.sort_unstable();

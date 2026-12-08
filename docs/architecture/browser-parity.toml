@@ -525,7 +525,7 @@ commands = [
 
 [workflows.host-stream-selection]
 parity = "companion"
-workflow = "Apply persistent physical profiles and exact recovery through the companion. Browser permission supplies a separate browser workflow."
+workflow = "Apply persistent physical profiles, calibrated CV gestures, and exact recovery through the native companion."
 owner = "crates/neume-rt/src/audio_profile.rs"
 concepts = [
     "audio-catalog",
@@ -535,6 +535,7 @@ concepts = [
     "audio-profile",
     "audio-recovery",
     "audio-reopen",
+    "downbeat-cv",
     "duplex-clock",
     "profile-resolution",
 ]
