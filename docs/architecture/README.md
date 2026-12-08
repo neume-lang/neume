@@ -14,6 +14,7 @@ schedule and see what the saved project can retain about its events.
 | The frame events sent to a renderer | [Render batch ABI in Rust, C, and WASM](browser-render-abi.md) |
 | Storage commits or revision recovery in a browser | [Browser storage fixtures](browser-storage.md) |
 | How a native capability maps to the browser or Strudel | [Browser capability inventory](browser-parity.md) · [Strudel comparison and source versions](strudel-parity.md) |
+| When browser, integration, and sharing work is planned | [Releases after v0.2](release-sequence.md) |
 
 ## Application boundaries
 
