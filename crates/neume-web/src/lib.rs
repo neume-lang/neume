@@ -1,6 +1,9 @@
 //! Shared Neume score compilation and bounded audio previews for the browser.
 
+mod operations;
 mod preview;
+mod score_names;
+mod syntax;
 
 use std::collections::BTreeMap;
 
@@ -36,6 +39,8 @@ enum Request {
         prefix: String,
         source: String,
         cursor: usize,
+        #[serde(default)]
+        start: Option<usize>,
         context: CompletionKind,
     },
 }
@@ -43,10 +48,13 @@ enum Request {
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum CompletionKind {
+    Syntax,
     Expression,
     Transform,
     Package,
     Preset,
+    Scale,
+    Cycle,
     Tuning,
     Bus,
 }
@@ -124,6 +132,10 @@ impl Phrase {
 #[derive(Serialize)]
 struct Suggestion {
     insert: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    #[serde(rename = "caretBack", skip_serializing_if = "Option::is_none")]
+    caret_back: Option<usize>,
     import: Option<String>,
     kind: String,
     summary: String,
@@ -134,10 +146,20 @@ impl Suggestion {
     fn named(insert: &str, kind: &str, summary: impl Into<String>) -> Self {
         Self {
             insert: insert.into(),
+            name: None,
+            caret_back: None,
             import: None,
             kind: kind.into(),
             summary: summary.into(),
             detail: String::new(),
+        }
+    }
+
+    fn call(name: &str, kind: &str, summary: impl Into<String>) -> Self {
+        Self {
+            name: Some(name.into()),
+            caret_back: Some(1),
+            ..Self::named(&format!("{name}()"), kind, summary)
         }
     }
 }
@@ -192,8 +214,9 @@ impl Workbench {
                 prefix,
                 source,
                 cursor,
+                start,
                 context,
-            } => self.complete(&prefix, &source, cursor, context),
+            } => self.complete(&prefix, &source, cursor, start, context),
         }
     }
 
@@ -296,6 +319,7 @@ impl Workbench {
         prefix: &str,
         source: &str,
         cursor: usize,
+        start: Option<usize>,
         context: CompletionKind,
     ) -> Response {
         if source.len() > MAX_SOURCE_BYTES || !source.is_char_boundary(cursor) {
@@ -306,23 +330,88 @@ impl Workbench {
                 neume_synth::presets::names()
                     .iter()
                     .filter(|name| name.starts_with(prefix))
-                    .take(12)
                     .map(|name| {
                         Suggestion::named(name, "Synth preset", preview::preset_summary(name))
                     })
                     .collect(),
             ),
+            CompletionKind::Scale => {
+                let mut frames: BTreeMap<_, _> = neume_genres::MODAL_FRAMES
+                    .iter()
+                    .map(|(&name, frame)| (name, frame))
+                    .collect();
+                frames.extend([("major", frames["ionian"]), ("minor", frames["aeolian"])]);
+                frames.extend(neume_genres::PITCH_RECIPES.keys().filter_map(|&recipe| {
+                    neume_genres::modal_frame_for_recipe(recipe).map(|frame| (recipe, frame))
+                }));
+                Some(
+                    frames
+                        .into_iter()
+                        .filter(|(name, _)| name.starts_with(prefix))
+                        .map(|(name, frame)| {
+                            let direction = if frame.ascent == frame.descent {
+                                format!("{} degrees", frame.ascent.len())
+                            } else {
+                                format!(
+                                    "{} degrees ascending and {} descending",
+                                    frame.ascent.len(), frame.descent.len()
+                                )
+                            };
+                            let mut suggestion = Suggestion::named(
+                                name,
+                                "Scale",
+                                format!("Resolve degree patterns through the {} modal frame with {direction}.", frame.name),
+                            );
+                            suggestion.detail = format!("Pitch table: {}", frame.tuning);
+                            suggestion
+                        })
+                        .collect(),
+                )
+            }
             CompletionKind::Tuning => Some(
                 neume_synth::BUILTIN_TUNING_NAMES
                     .iter()
                     .filter(|name| name.starts_with(prefix))
-                    .take(12)
                     .map(|name| {
+                        let table = neume_synth::TuningTable::named(name)
+                            .expect("built-in tuning keys resolve to tables");
                         Suggestion::named(
                             name,
                             "Tuning",
-                            format!("Use the built-in {name} pitch table for this score."),
+                            format!(
+                                "Play through the {name} tuning with {} pitches per period.",
+                                table.cents.len(),
+                            ),
                         )
+                    })
+                    .collect(),
+            ),
+            CompletionKind::Cycle => Some(
+                neume_genres::RHYTHM_RECIPES
+                    .keys()
+                    .copied()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .into_iter()
+                    .filter(|name| name.starts_with(prefix))
+                    .filter_map(|name| {
+                        let (cycle, unit) = neume_recipe::cycle_form_from_rhythm_recipe_at_ppq(
+                            name,
+                            neume_dsl::DEFAULT_PPQ,
+                        )
+                        .ok()?;
+                        let groups = cycle
+                            .groups()
+                            .iter()
+                            .map(u32::to_string)
+                            .collect::<Vec<_>>()
+                            .join("+");
+                        Some(Suggestion::named(
+                            name,
+                            "Rhythmic cycle",
+                            format!(
+                                "Group the pulses of each cycle as {groups} at 1/{unit} per pulse.",
+                            ),
+                        ))
                     })
                     .collect(),
             ),
@@ -330,6 +419,27 @@ impl Workbench {
         };
         if let Some(items) = names {
             return Response::Completions { items };
+        }
+        let syntax = start
+            .filter(|&start| start <= cursor)
+            .map_or_else(syntax::SyntaxSuggestions::default, |start| {
+                syntax::suggestions(source, start, prefix)
+            });
+        let mut syntax_items = syntax.items;
+        let context = if syntax.expression && matches!(context, CompletionKind::Syntax) {
+            CompletionKind::Expression
+        } else {
+            context
+        };
+        let line = start
+            .and_then(|start| source.get(..start))
+            .and_then(|text| text.rsplit('\n').next())
+            .unwrap_or_default();
+        let reference = score_names::reference(line);
+        if matches!(context, CompletionKind::Syntax) && reference.is_none() {
+            return Response::Completions {
+                items: syntax_items,
+            };
         }
         let root = match neume_standard::standard() {
             Ok(root) => root,
@@ -341,6 +451,34 @@ impl Workbench {
                 .map(|package| {
                     let summary = format!("Import {} public components, including its musical constructors and transforms.", package.components.len());
                     Suggestion::named(&package.id, "Package", summary)
+                })
+                .collect();
+            return Response::Completions { items };
+        }
+        if matches!(reference, Some(score_names::Reference::Expose)) {
+            let mut words = line.split_whitespace();
+            let package = words.nth(1).unwrap_or_default();
+            let already_listed = line.rsplit_once('[').map_or("", |(_, members)| members);
+            let items = root
+                .packages()
+                .projection()
+                .packages
+                .into_iter()
+                .find(|item| item.id == package)
+                .into_iter()
+                .flat_map(|item| item.components)
+                .filter_map(|component| {
+                    let name = component.key.rsplit(['.', '/']).next()?;
+                    if !name.starts_with(prefix)
+                        || already_listed
+                            .split(',')
+                            .any(|member| member.trim() == name)
+                    {
+                        return None;
+                    }
+                    let mut item = Suggestion::named(name, &component.kind, component.summary);
+                    item.detail = component.applicability;
+                    Some(item)
                 })
                 .collect();
             return Response::Completions { items };
@@ -358,6 +496,13 @@ impl Workbench {
         let program = program
             .as_ref()
             .or_else(|| self.prepared.as_ref().map(|score| &score.program));
+        if let Some(reference) = reference {
+            let mut items = program.map_or_else(Vec::new, |program| {
+                score_names::suggestions(program, reference, prefix)
+            });
+            items.append(&mut syntax_items);
+            return Response::Completions { items };
+        }
         let mut local_items: Vec<_> = program
             .into_iter()
             .flat_map(|program| &program.statements)
@@ -392,8 +537,46 @@ impl Workbench {
             .take(12)
             .map(|(name, kind, summary)| Suggestion::named(name, kind, summary))
             .collect();
+        if matches!(context, CompletionKind::Expression)
+            && let Some(program) = program
+        {
+            let mut parameters = score_names::parameters(program, cursor, prefix);
+            parameters.append(&mut local_items);
+            local_items = parameters;
+        }
         if matches!(context, CompletionKind::Bus) {
             return Response::Completions { items: local_items };
+        }
+        if matches!(context, CompletionKind::Expression) {
+            let top_level = !line.starts_with(char::is_whitespace)
+                && line
+                    .strip_suffix('=')
+                    .or_else(|| line.trim_end().strip_suffix('='))
+                    .is_some_and(|binding| {
+                        let name = binding
+                            .trim()
+                            .strip_prefix("let ")
+                            .unwrap_or(binding.trim());
+                        !name.is_empty()
+                            && name
+                                .bytes()
+                                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+                    });
+            local_items.extend(operations::expression_operations(prefix, top_level));
+        }
+        if matches!(context, CompletionKind::Transform) {
+            local_items.extend(
+                root.transform_registry()
+                    .registered_names()
+                    .filter_map(|name| {
+                        let name = name.as_str();
+                        if !name.starts_with(prefix) {
+                            return None;
+                        }
+                        operations::transform_explanation(name)
+                            .map(|summary| Suggestion::call(name, "Pattern transform", summary))
+                    }),
+            );
         }
         let imports = program
             .into_iter()
@@ -445,13 +628,16 @@ impl Workbench {
             };
             Some(Suggestion {
                 insert,
+                name: None,
+                caret_back: None,
                 import,
                 kind: component.kind,
                 summary: component.summary,
                 detail,
             })
         });
-        local_items.extend(components.take(12usize.saturating_sub(local_items.len())));
+        local_items.extend(components);
+        local_items.append(&mut syntax_items);
         Response::Completions { items: local_items }
     }
 }

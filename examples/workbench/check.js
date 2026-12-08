@@ -75,6 +75,73 @@ async function test() {
   expect(get("shortcut-menu").open, "the keyboard opens the same key guide from the editor");
   get("shortcut-menu").close();
 
+  const score = get("score");
+  function typeSource(text) {
+    score.value = text;
+    score.focus();
+    score.setSelectionRange(text.length, text.length);
+    score.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function press(key) {
+    score.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  }
+  typeSource("@scale :");
+  press("Tab");
+  await until(() => !get("inline-completions").hidden, () => "Tab should open the scale catalog");
+  expect(get("completion-options").children.length > 20, "the complete scale catalog is available");
+  expect(get("completion-options").textContent.includes("yaman"), "the catalog contains modal frames from the compiler");
+  typeSource("@tuning :");
+  press("Tab");
+  await until(() => get("completion-options").textContent.includes("sruti_22") && !get("inline-completions").hidden,
+    () => "Tab should open the tuning catalog");
+  typeSource("@scale :dor");
+  await until(() => get("completion-options").textContent.includes("dorian") && !get("inline-completions").hidden,
+    () => "scale suggestions should filter while typing");
+  press("Tab");
+  expect(score.value === "@scale :dorian", "a selected scale inserts valid directive syntax");
+  typeSource("@tuning :24");
+  await until(() => get("completion-options").textContent.includes("24edo") && !get("inline-completions").hidden,
+    () => "digit-prefixed tuning names should match");
+  press("Tab");
+  expect(score.value === "@tuning '24edo'", "digit-prefixed tuning names are inserted as valid strings");
+  typeSource("@cycle :carnatic_a");
+  await until(() => get("completion-options").textContent.includes("carnatic_adi") && !get("inline-completions").hidden,
+    () => "cycle completion should resolve the rhythm catalog");
+  expect(get("completion-detail").textContent.includes("4+2+2"), "a cycle explains how its pulses are grouped");
+  typeSource("module Colors ex");
+  await until(() => get("completion-options").textContent.includes("extends") && !get("inline-completions").hidden,
+    () => "module keyword completion comes from the actual grammar");
+  expect(Array.from(get("completion-options").querySelectorAll("li span")).every(item => item.textContent.startsWith("ex")),
+    "grammar continuations match the replacement prefix");
+  typeSource("module Colors ");
+  press("Tab");
+  await until(() => get("completion-options").textContent.includes("where") && !get("inline-completions").hidden,
+    () => "Tab browses the grammar when the cursor has no prefix");
+  expect(!get("completion-options").textContent.includes("@scale"), "a module header shows its continuations");
+  typeSource("phrase: Pat");
+  await until(() => get("completion-options").textContent.includes("Pattern") && !get("inline-completions").hidden,
+    () => "a type annotation should suggest types");
+  typeSource('voice lead with synth :pluck = "^');
+  await until(() => get("completion-options").textContent.includes("^1") && !get("inline-completions").hidden,
+    () => "pattern mini-notation should suggest relative degrees");
+  typeSource("effect dial.read(): Integer\nanswer = perform dial.re");
+  await until(() => get("completion-options").textContent.includes("dial.read") && !get("inline-completions").hidden,
+    () => "perform should suggest checked effect operations from the score");
+  expect(get("completion-detail").textContent.includes("Integer"), "operation help shows its result type");
+  press("Tab");
+  expect(score.value.endsWith("perform dial.read()"), "inserting a request places the cursor within its arguments");
+  expect(score.selectionStart === score.value.length - 1, "caret is ready for operation arguments");
+  typeSource('voice answer with synth :pluck = "~" |> transp');
+  await until(() => get("completion-options").textContent.includes("transpose") && !get("inline-completions").hidden,
+    () => "a pattern pipe should suggest the registered transforms");
+  expect(get("completion-detail").textContent.includes("semitones"), "the transform has an explanation");
+  typeSource("use org.neume.structure.cyclic_interlocking exposing [point");
+  await until(() => get("completion-options").textContent.includes("pointed_cycle") && !get("inline-completions").hidden,
+    () => "the exposing list should suggest public members from the selected package");
+  typeSource("# voice alto with synth :so");
+  press("Tab");
+  expect(get("inline-completions").hidden, "comments have no source completions");
+
   const incomplete = `${original}\nvoice accent with synth :s`;
   get("score").value = incomplete;
   get("score").focus();

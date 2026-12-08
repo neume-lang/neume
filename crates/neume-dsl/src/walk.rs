@@ -3778,8 +3778,7 @@ fn parse_tree_with_progress(
     )
 }
 
-#[cfg(any(test, all(target_family = "wasm", target_os = "unknown")))]
-fn parse_tree_with_work_limit(
+pub(crate) fn parse_tree_with_work_limit(
     parser: &mut Parser,
     source: &str,
     limit: u32,

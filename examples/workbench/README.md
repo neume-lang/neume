@@ -6,7 +6,7 @@ score declares its tuning near the top. Edit the last degree of the answer,
 then press **Check** and **Play** to hear where it lands.
 
 Delete the closing quote from the answer and check again. Read the diagnostic
-and listen for the same loop. **Go to line** takes you back to the place the
+and listen for the same loop. **Go to error** takes you back to the place the
 compiler marked. Restore the quote and play the corrected draft.
 Press **Stop** or Escape to stop the loop. The app saves the draft, including
 unfinished edits, in this browser. Download a `.neu` copy to take it to
@@ -46,8 +46,17 @@ each choice does, and press Tab to insert the selected name. After a pipe,
 the menu suggests transforms. On a `use` line, it shows packages. **Complete**
 opens the same menu on demand.
 
+Type `@scale :` or `@tuning :` and press **Tab** to browse the catalog. Type
+part of a name, such as `@scale :ya`, to narrow it down. Use the arrows to
+move through the list and press **Tab** again to insert the selection.
+
 Click **Shortcuts** or press Alt+Shift+/ to open the key guide from the score.
 Press **Help** to reopen the walkthrough.
+
+After `@cycle :`, try `carnatic_adi` to see the grouping of its pulse cycle.
+Inside a pattern, type `^` for relative degrees or use Tab on an empty
+step to browse rests, subdivisions, and holes. Type `module Contour ex`
+on a new line to see the two continuations allowed by the grammar.
 
 ## Check a build
 

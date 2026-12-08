@@ -18,7 +18,7 @@
     </div>
     <nav aria-label="Workbench help">
       <a href="https://neumelang.org/book/">Book</a>
-      <button type="button" id="shortcuts" aria-keyshortcuts="Alt+Shift+/">Shortcuts</button>
+      <button type="button" id="shortcuts" aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+/">Shortcuts</button>
       <button type="button" id="help">Help</button>
     </nav>
   </header>
@@ -79,7 +79,7 @@
       <ol>
         <li>Press <strong>Play</strong> to hear the score.</li>
         <li>Change an interval or pulse in <strong>score.neu</strong>. Press <strong>Check</strong> to see whether it compiles, then <strong>Play</strong> to hear the change.</li>
-        <li>Press <strong>Complete</strong> for package suggestions with the cursor on a word.</li>
+        <li>Type to see suggestions at the cursor. Type <code>@scale :</code> and press Tab to browse the scales.</li>
       </ol>
       <p>Use <strong>Shortcuts</strong> in the header to look up the keyboard controls.</p>
       <p><label><input type="checkbox" id="skip-guide"> Skip this walkthrough on startup</label></p>
@@ -98,6 +98,7 @@
         <dt><kbd>Alt</kbd> + <kbd>/</kbd></dt><dd>Show suggestions at the cursor</dd>
         <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Read another suggestion</dd>
         <dt><kbd>Tab</kbd> or <kbd>Enter</kbd></dt><dd>Insert the selected suggestion</dd>
+        <dt><kbd>Tab</kbd> with the menu closed</dt><dd>Browse what fits at the cursor</dd>
         <dt><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>/</kbd></dt><dd>Open this menu</dd>
       </dl>
     </form>

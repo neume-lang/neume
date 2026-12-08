@@ -35,6 +35,7 @@ pub mod resolver;
 pub mod runtime_providers;
 pub mod schedule;
 pub mod schedule_boundary;
+pub mod syntax_completion;
 pub mod theory;
 pub mod theory_check;
 pub mod to_panproto;

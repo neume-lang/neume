@@ -13,6 +13,26 @@ play a valid revision or press Stop. Your draft lives in this browser, and
 you can download a copy as a score file.
 [Build and try the first browser loop](https://github.com/neume-lang/neume/tree/main/examples/workbench)
 
+### Complete a score while you type
+
+Suggestions appear beside the cursor. Use ↑ and ↓ to read the explanation
+of another item and Tab or Enter to insert it. Escape closes an open list.
+Press Tab or Alt+/ on an empty value to see what fits there. Click
+**Shortcuts** or press Alt+Shift+/ to look up the keys.
+
+In the example, replace the value after `@scale` with a colon and press Tab.
+The list shows the score's built-in modal frames. Type `ya` to find Yaman.
+Each entry describes its degree set and pitch table. Do the same after
+`@tuning :` to inspect the available tables. The editor quotes names that
+begin with a digit when inserting them. Check the score, then play the
+new revision.
+
+Completion reads the same grammar as **Check**. Try `module Contours ex`
+to see `extends` and `exports`, or type `^` in a quoted pattern to see
+relative degrees. In a type annotation, the list offers familiar shapes
+such as `Pattern`, `Function`, `Lens`, and `Family`. After `perform`, it can
+show the operations declared in the score.
+
 ## Check the standard scores
 
 The portable score fixture uses the standard package assembly in native

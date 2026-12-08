@@ -1,88 +1,83 @@
-const language = {
-  directive: [
-    ["bpm", "Set the starting tempo in beats per minute."],
-    ["bars", "Set the number of bars used for the score's arrangement."],
-    ["cycle", "Choose the grouped pulse cycle used for bar and cycle boundaries."],
-    ["root", "Choose the reference pitch for degree patterns."],
-    ["scale", "Name the scale or modal frame used by degree patterns."],
-    ["tuning", "Choose how the score's pitches are tuned."],
-  ],
-  declaration: [
-    ["voice", "Name a musical part and give it a note pattern."],
-    ["instrument", "Declare a playable instrument that voices can share."],
-    ["bus", "Declare a destination for voices and their processing."],
-    ["let", "Name a value so you can reuse it elsewhere in the score."],
-    ["use", "Bring a musical package into the score."],
-    ["section", "Choose which voices play through a range of bars or cycles."],
-    ["effect", "Declare a typed operation a score can request from a handler."],
-    ["macro", "Turn a typed score function into a reusable performance control."],
-  ],
-  transform: [
-    ["transpose", "Shift every note by a given number of semitones.", true],
-    ["reverse", "Reverse the timing order of events in a pattern.", true],
-    ["rotate", "Move the origin of the pattern around its cycle.", true],
-    ["humanize", "Vary note timing and velocity with the score's random seed.", true],
-  ],
-  expression: [
-    ["pattern", "Write successive cycles of mini-notation as an explicit pattern."],
-    ["axis", "Name a finite set of positions, roles, or other musical coordinates.", true],
-    ["family", "Give every position of an axis a value.", true],
-    ["index_map", "Map positions of one finite axis to positions of another.", true],
-    ["reindex", "Read a family through an index map to rearrange its positions.", true],
-    ["degree_grid", "Turn an indexed family of degrees into a note pattern.", true],
-    ["field_lens", "Focus on a record field so it can be read or changed independently.", true],
-    ["compose_lenses", "Join two lenses to focus through a nested structure.", true],
-    ["view", "Read the value at a lens's focus.", true],
-    ["set", "Replace the focused value and keep the surrounding structure.", true],
-    ["over", "Apply a function to the focused value.", true],
-    ["handle", "Supply a handler for the effects used by a computation.", true],
-  ],
-};
-
-function insideLiteral(text) {
-  let quote = null;
-  let escaped = false;
-  for (const character of text) {
-    if (escaped) { escaped = false; continue; }
-    if (character === "\\" && quote) { escaped = true; continue; }
-    if (character === quote) quote = null;
-    else if (!quote && (character === "'" || character === '"')) quote = character;
-    else if (!quote && character === "#") return true;
+function literalAtCursor(text) {
+  let open = null;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (open) {
+      if (open.character === character || character === "\n") open = null;
+      continue;
+    }
+    if (character === "'" || character === '"') open = { character, index };
+    else if (character === "#") open = { character, index };
+    else if (text.startsWith("/*", index)) {
+      const end = text.indexOf("*/", index + 2);
+      if (end === -1) return { character: "#", index };
+      index = end + 1;
+    }
   }
-  return quote !== null;
+  return open;
+}
+
+function miniContext(source, cursor, end, line, open) {
+  const content = line.slice(open.index + 1);
+  const prefix = content.match(/(?:[*/@]\d*|[\^?][\w+-]*|[a-zA-Z_]\w*)$/)?.[0] ?? "";
+  const lead = content.slice(0, content.length - prefix.length);
+  const trailing = source.slice(end).match(/^[\w+-]*/)[0];
+  const depth = [...lead].reduce((sum, token) => sum + (token === "[" ? 1 : token === "]" ? -1 : 0), 0);
+  return { kind: "mini", prefix, source, cursor, start: cursor - prefix.length,
+    end: end + (prefix ? trailing.length : 0), depth, afterAtom: /[\w?~\]]$/.test(lead) };
 }
 
 function cursorContext(source, cursor, end) {
-  const startOfLine = source.lastIndexOf("\n", cursor - 1) + 1;
+  const startOfLine = cursor === 0 ? 0 : source.lastIndexOf("\n", cursor - 1) + 1;
   const line = source.slice(startOfLine, cursor);
-  const prefix = line.match(/[a-zA-Z_][\w.-]*$/)?.[0] ?? "";
+  const literal = literalAtCursor(source.slice(0, cursor));
+  if (literal?.character === "#") return null;
+  const catalog = line.match(/^\s*@(scale|tuning|cycle)\s+([:']?)([\w-]*)$/);
+  if (catalog) {
+    const [, kind, marker, prefix] = catalog;
+    const suffix = source.slice(end).match(/^[\w-]*/)[0];
+    return { kind, marker, prefix, source, cursor, start: cursor - prefix.length, end: end + suffix.length };
+  }
+  const prefix = line.match(/@[\w-]*$|[a-zA-Z0-9_][\w.-]*$/)?.[0] ?? "";
   const lead = line.slice(0, line.length - prefix.length);
   const start = cursor - prefix.length;
-  const suffix = source.slice(end).match(/^[\w.-]*/)[0];
+  const suffix = prefix ? source.slice(end).match(/^[\w.-]*/)[0] : "";
 
+  const synth = lead.match(/\bsynth\s+([:']?)$/);
   let kind;
-  if (/\bsynth\s+[:']$/.test(lead)) kind = "preset";
-  else if (/^\s*@tuning\s+[:']?$/.test(lead)) kind = "tuning";
-  else if (insideLiteral(lead)) return null;
-  else if (/^\s*@\s*$/.test(lead)) kind = "directive";
+  let marker;
+  if (synth && !literalAtCursor(lead.slice(0, synth.index))) {
+    kind = "preset";
+    marker = synth[1];
+  } else if (literal?.character === '"') {
+    return miniContext(source, cursor, end, line, { index: literal.index - startOfLine });
+  } else if (literal) return null;
   else if (/^\s*use\s+$/.test(lead)) kind = "package";
   else if (/^\s*voice\s+\w+\s+on\s+$/.test(lead)) kind = "bus";
   else if (/\|>\s*$/.test(lead)) kind = "transform";
-  else if (/^\s*$/.test(lead)) kind = "declaration";
-  else if (/[=(,\[]/.test(lead)) kind = "expression";
-  else return null;
-  return { kind, prefix, source, cursor, start, end: end + suffix.length };
+  else if (/[=(,\[]\s*$/.test(lead) && !/^\s*(?:effect|signature)\b/.test(lead)) kind = "expression";
+  else kind = "syntax";
+  return { kind, prefix, source, cursor, start, end: end + suffix.length, marker };
 }
 
-function languageItems({ kind, prefix }) {
-  const entries = language[kind] ?? [];
-  return entries.filter(([name]) => name.startsWith(prefix)).map(([name, summary, call]) => ({
-    name: kind === "directive" ? `@${name}` : name,
-    insert: name + (call ? "()" : kind === "directive" || kind === "declaration" ? " " : ""),
-    kind: kind === "directive" ? "Directive" : (call ? "Operation" : "Syntax"),
-    summary,
-    caretBack: call ? 1 : 0,
-  }));
+function miniItems({ prefix, depth, afterAtom }) {
+  const steps = [
+    ["^1", "Use the first degree relative to this score's root and pitch frame."],
+    ["^2", "Use the second degree of the active pitch frame."],
+    ["^3", "Use the third degree of the active pitch frame."],
+    ["~", "Leave a silent step with the same duration as a note."],
+    ["[~ ~]", "Subdivide one step into two positions you can fill independently.", 4],
+    ["?d", "Leave a degree hole for a realization to fill."],
+    ["?", "Leave a note hole for a realization to fill."],
+  ];
+  if (depth > 0) steps.push(["]", "Close this group of subdivided steps."]);
+  if (afterAtom) steps.push(
+    ["*2", "Repeat the preceding note or group twice."],
+    ["/2", "Slow this note or group by a factor of two."],
+    ["@2", "Give the preceding event or group twice its usual weight."],
+  );
+  return steps.filter(([name]) => name.startsWith(prefix))
+    .map(([insert, summary, caretBack]) => ({ insert, summary, caretBack, kind: "Pattern" }));
 }
 
 function importOffset(source) {
@@ -100,11 +95,11 @@ export function installCompletions(editor, query, onEdit) {
   const details = document.getElementById("completion-detail");
   const announcement = document.getElementById("completion-announcement");
   const measure = document.createElement("canvas").getContext("2d");
-  const keyboardContext = new Set(["expression", "transform", "preset", "tuning", "package", "bus"]);
   let active = 0;
   let entries = [];
   let position;
   let sequence = 0;
+  let escapePosition;
   let timer;
 
   function dismiss() {
@@ -174,9 +169,18 @@ export function installCompletions(editor, query, onEdit) {
     const context = position;
     const before = editor.value;
     let inserted = entry.insert;
-    if (entry.caretBack && before.slice(context.end).startsWith("(")) inserted = inserted.slice(0, -2);
-    editor.setRangeText(inserted, context.start, context.end, "end");
-    let caret = editor.selectionStart - (inserted.endsWith("()") ? (entry.caretBack ?? 0) : 0);
+    let replacementStart = context.start;
+    const following = before.slice(context.end);
+    if ((entry.kind === "Syntax" || entry.kind === "Directive") && /^[a-zA-Z@][\w@-]*$/.test(inserted)
+        && !/^[\s(),;\[\]{}]/.test(following)) inserted += " ";
+    if ((context.marker === ":" || context.marker === "") && /^\d/.test(inserted)) {
+      replacementStart -= Number(context.marker === ":");
+      inserted = "'" + inserted + "'";
+    } else if (context.marker === "") inserted = ":" + inserted;
+    else if (context.marker === "'" && !following.startsWith("'")) inserted += "'";
+    if (entry.caretBack === 1 && inserted.endsWith("()") && following.startsWith("(")) inserted = inserted.slice(0, -2);
+    editor.setRangeText(inserted, replacementStart, context.end, "end");
+    let caret = editor.selectionStart - (inserted === entry.insert ? (entry.caretBack ?? 0) : 0);
     if (entry.import) {
       const at = importOffset(before);
       const addition = `${entry.import}\n`;
@@ -194,9 +198,13 @@ export function installCompletions(editor, query, onEdit) {
     const previouslySelected = position?.source === context.source && position.cursor === context.cursor
       ? entries[active]?.insert : undefined;
     position = context;
-    entries = options.filter((entry, index) => options.findIndex(other => other.insert === entry.insert) === index)
-      .filter(entry => force || (entry.name ?? entry.insert) !== (context.kind === "directive" ? `@${context.prefix}` : context.prefix))
-      .slice(0, 12);
+    const seen = new Set();
+    entries = options.filter(entry => {
+      const spelling = entry.name ?? entry.insert;
+      if (seen.has(spelling) || (!force && spelling === context.prefix)) return false;
+      seen.add(spelling);
+      return true;
+    });
     if (!entries.length) {
       menu.hidden = true;
       editor.removeAttribute("aria-activedescendant");
@@ -225,34 +233,48 @@ export function installCompletions(editor, query, onEdit) {
   async function request(force = false) {
     const id = ++sequence;
     const context = cursorContext(editor.value, editor.selectionStart, editor.selectionEnd);
-    if (!context || (!force && !context.prefix && context.kind !== "directive")) {
+    if (!context || (!force && !context.prefix)) {
       dismiss();
       if (force) announcement.textContent = "No suggestions at this position.";
       return;
     }
-    const quick = languageItems(context);
-    render(context, quick, force);
-    if (!keyboardContext.has(context.kind)) return;
+    if (context.kind === "mini") {
+      render(context, miniItems(context), force);
+      return;
+    }
     try {
+      const utf8 = new TextEncoder();
       const reply = await query({
         operation: "complete",
         source: context.source,
         prefix: context.prefix,
-        cursor: new TextEncoder().encode(context.source.slice(0, context.cursor)).length,
+        cursor: utf8.encode(context.source.slice(0, context.cursor)).length,
+        start: utf8.encode(context.source.slice(0, context.start)).length,
         context: context.kind,
       });
-      if (id === sequence && document.activeElement === editor) render(context, [...quick, ...reply.items], force);
+      if (id === sequence && document.activeElement === editor) render(context, reply.items, force);
     } catch {
-      if (id === sequence && force && !quick.length) announcement.textContent = "Package suggestions are unavailable.";
+      if (id === sequence && force) announcement.textContent = "Suggestions are unavailable.";
     }
   }
 
   editor.addEventListener("input", () => {
+    escapePosition = undefined;
     dismiss();
     timer = setTimeout(() => request(), 120);
   });
   editor.addEventListener("keydown", event => {
-    if (menu.hidden || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (menu.hidden) {
+      if (event.key !== "Tab" || event.shiftKey || escapePosition && valid(escapePosition)) return;
+      const context = cursorContext(editor.value, editor.selectionStart, editor.selectionEnd);
+      if (!context) return;
+      event.preventDefault();
+      escapePosition = context;
+      clearTimeout(timer);
+      request(true);
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       select(Math.max(0, Math.min(entries.length - 1, active + (event.key === "ArrowDown" ? 1 : -1))));
@@ -261,6 +283,7 @@ export function installCompletions(editor, query, onEdit) {
       event.stopPropagation();
       accept();
     } else if (event.key === "Escape") {
+      escapePosition = position;
       event.preventDefault();
       event.stopPropagation();
       dismiss();

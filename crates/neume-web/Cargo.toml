@@ -22,6 +22,8 @@ neume-bus = { path = "../neume-bus" }
 neume-core = { path = "../neume-core" }
 neume-dsl = { path = "../neume-dsl" }
 neume-engine = { path = "../neume-engine" }
+neume-genres = { path = "../neume-genres" }
+neume-recipe = { path = "../neume-recipe" }
 neume-standard = { path = "../neume-standard" }
 neume-synth = { path = "../neume-synth" }
 serde = { workspace = true }
