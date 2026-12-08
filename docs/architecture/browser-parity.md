@@ -37,3 +37,26 @@ the change to its owner.
 ```console
 python3 scripts/check-browser-parity.py
 ```
+
+## Measure the portable compiler
+
+The standard-package score fixture measures the core module before a
+browser loads its editor, media, and audio worker. Build an optimized
+freestanding module using a WebAssembly-capable Clang, then strip the
+symbol sections from a copy for the transfer measurement.
+
+```console
+CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar \
+  cargo build --locked --release -p neume-standard --example portable_scores \
+  --target wasm32-unknown-unknown
+llvm-strip --strip-all -o /tmp/neume-portable-scores.wasm \
+  target/wasm32-unknown-unknown/release/examples/portable_scores.wasm
+```
+
+With Rust 1.97.0 and Node 24.10 on Apple Silicon, this fixture measured
+12.13 MB before stripping and 10.99 MB after. The stripped module
+compressed to 2.73 MB with gzip and 1.74 MB with Brotli at Node's
+defaults. The note-event digest agreed with the native build before and
+after stripping. Record compressed transfer size separately from expanded
+size, and measure startup again in the hosted browser and on its first
+offline reload.
