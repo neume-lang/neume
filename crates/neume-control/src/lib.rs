@@ -1,6 +1,6 @@
 //! Revisioned live application commands, queries, and bounded subscriptions.
 
-#![doc(html_root_url = "https://docs.rs/neume-control/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-control/0.3.0")]
 
 // The implementation is split into focused owner and protocol modules.
 mod application;

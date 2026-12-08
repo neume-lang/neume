@@ -1826,7 +1826,7 @@ dependencies = [
 
 [[package]]
 name = "neume-ableton-set"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1836,7 +1836,7 @@ dependencies = [
 
 [[package]]
 name = "neume-analysis"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -1853,7 +1853,7 @@ dependencies = [
 
 [[package]]
 name = "neume-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-dsl",
  "neume-package",
@@ -1865,7 +1865,7 @@ dependencies = [
 
 [[package]]
 name = "neume-atproto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "hound",
@@ -1890,7 +1890,7 @@ dependencies = [
 
 [[package]]
 name = "neume-book-tests"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "hound",
  "neume-cat",
@@ -1923,7 +1923,7 @@ dependencies = [
 
 [[package]]
 name = "neume-bundle"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-dsl",
  "neume-live",
@@ -1938,7 +1938,7 @@ dependencies = [
 
 [[package]]
 name = "neume-bus"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "panproto-schema",
@@ -1950,7 +1950,7 @@ dependencies = [
 
 [[package]]
 name = "neume-cat"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-core",
  "panproto-gat",
@@ -1960,7 +1960,7 @@ dependencies = [
 
 [[package]]
 name = "neume-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "alsa",
  "assert_cmd",
@@ -2012,7 +2012,7 @@ dependencies = [
 
 [[package]]
 name = "neume-constraint"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2023,7 +2023,7 @@ dependencies = [
 
 [[package]]
 name = "neume-control"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-app",
  "neume-bus",
@@ -2045,7 +2045,7 @@ dependencies = [
 
 [[package]]
 name = "neume-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "panproto-gat",
  "panproto-mig",
@@ -2061,7 +2061,7 @@ dependencies = [
 
 [[package]]
 name = "neume-corpus"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-analysis",
  "neume-cat",
@@ -2081,7 +2081,7 @@ dependencies = [
 
 [[package]]
 name = "neume-cyclic"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2097,7 +2097,7 @@ dependencies = [
 
 [[package]]
 name = "neume-devices"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-genres",
  "serde",
@@ -2108,7 +2108,7 @@ dependencies = [
 
 [[package]]
 name = "neume-dsl"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-analysis",
  "neume-bus",
@@ -2147,7 +2147,7 @@ dependencies = [
 
 [[package]]
 name = "neume-dsp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "rustfft",
  "serde",
@@ -2156,7 +2156,7 @@ dependencies = [
 
 [[package]]
 name = "neume-effect"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-stoch",
  "panproto-gat",
@@ -2171,7 +2171,7 @@ dependencies = [
 
 [[package]]
 name = "neume-engine"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arc-swap",
  "crc32fast",
@@ -2188,7 +2188,7 @@ dependencies = [
 
 [[package]]
 name = "neume-ext"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-app",
  "neume-core",
@@ -2207,7 +2207,7 @@ dependencies = [
 
 [[package]]
 name = "neume-ext-contract"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "thiserror 2.0.20",
@@ -2216,7 +2216,7 @@ dependencies = [
 
 [[package]]
 name = "neume-features"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2224,7 +2224,7 @@ dependencies = [
 
 [[package]]
 name = "neume-foreign"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "midly",
  "neume-bus",
@@ -2254,7 +2254,7 @@ dependencies = [
 
 [[package]]
 name = "neume-genres"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-constraint",
@@ -2276,7 +2276,7 @@ dependencies = [
 
 [[package]]
 name = "neume-grammar"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cc",
  "tree-sitter",
@@ -2285,7 +2285,7 @@ dependencies = [
 
 [[package]]
 name = "neume-hierarchy"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2299,7 +2299,7 @@ dependencies = [
 
 [[package]]
 name = "neume-history"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-core",
  "neume-dsl",
@@ -2316,14 +2316,14 @@ dependencies = [
 
 [[package]]
 name = "neume-jsonrpc"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "neume-live"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arc-swap",
  "crossbeam-channel",
@@ -2354,7 +2354,7 @@ dependencies = [
 
 [[package]]
 name = "neume-lsp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-app",
  "neume-dsl",
@@ -2371,7 +2371,7 @@ dependencies = [
 
 [[package]]
 name = "neume-modal"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2386,7 +2386,7 @@ dependencies = [
 
 [[package]]
 name = "neume-olog"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2402,7 +2402,7 @@ dependencies = [
 
 [[package]]
 name = "neume-ornament"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-core",
  "neume-synth",
@@ -2410,7 +2410,7 @@ dependencies = [
 
 [[package]]
 name = "neume-output"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "midly",
  "neume-core",
@@ -2424,7 +2424,7 @@ dependencies = [
 
 [[package]]
 name = "neume-package"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "serde",
@@ -2432,7 +2432,7 @@ dependencies = [
 
 [[package]]
 name = "neume-panproto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2449,7 +2449,7 @@ dependencies = [
 
 [[package]]
 name = "neume-pattern-transform"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2467,7 +2467,7 @@ dependencies = [
 
 [[package]]
 name = "neume-project"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-ext-contract",
  "serde",
@@ -2480,7 +2480,7 @@ dependencies = [
 
 [[package]]
 name = "neume-py"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-app",
  "neume-core",
@@ -2496,7 +2496,7 @@ dependencies = [
 
 [[package]]
 name = "neume-realize"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-constraint",
@@ -2512,7 +2512,7 @@ dependencies = [
 
 [[package]]
 name = "neume-recipe"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2527,7 +2527,7 @@ dependencies = [
 
 [[package]]
 name = "neume-rt"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arc-swap",
  "clack-extensions",
@@ -2560,7 +2560,7 @@ dependencies = [
 
 [[package]]
 name = "neume-sdk"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-app",
  "neume-control",
@@ -2577,7 +2577,7 @@ dependencies = [
 
 [[package]]
 name = "neume-serial"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-package",
@@ -2589,7 +2589,7 @@ dependencies = [
 
 [[package]]
 name = "neume-solve"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "arc-swap",
  "crossbeam-channel",
@@ -2607,7 +2607,7 @@ dependencies = [
 
 [[package]]
 name = "neume-spectral"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2621,7 +2621,7 @@ dependencies = [
 
 [[package]]
 name = "neume-standard"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-app",
  "neume-core",
@@ -2643,7 +2643,7 @@ dependencies = [
 
 [[package]]
 name = "neume-steer"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-analysis",
  "neume-dsl",
@@ -2656,7 +2656,7 @@ dependencies = [
 
 [[package]]
 name = "neume-stoch"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2669,7 +2669,7 @@ dependencies = [
 
 [[package]]
 name = "neume-structure"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-core",
  "serde",
@@ -2679,7 +2679,7 @@ dependencies = [
 
 [[package]]
 name = "neume-synth"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-dsp",
  "serde",
@@ -2688,7 +2688,7 @@ dependencies = [
 
 [[package]]
 name = "neume-tonal"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2704,7 +2704,7 @@ dependencies = [
 
 [[package]]
 name = "neume-transform"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "neume-cat",
  "neume-core",
@@ -2719,7 +2719,7 @@ dependencies = [
 
 [[package]]
 name = "neume-tui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",

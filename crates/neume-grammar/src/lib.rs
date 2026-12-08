@@ -10,7 +10,7 @@
 //! is regenerated with `tree-sitter generate`. The generated `parser.c`
 //! is checked in so this crate builds without the `tree-sitter` CLI.
 
-#![doc(html_root_url = "https://docs.rs/neume-grammar/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-grammar/0.3.0")]
 // The FFI binding to the tree-sitter C parser is the one place in the
 // neume Rust workspace that legitimately needs unsafe code. The
 // surface is a single function pointer hand-off; we contain the

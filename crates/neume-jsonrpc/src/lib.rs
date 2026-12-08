@@ -4,7 +4,7 @@
 //! authentication policy, or language-server state. Those remain at their
 //! owning edges while sharing one finite framing implementation.
 
-#![doc(html_root_url = "https://docs.rs/neume-jsonrpc/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-jsonrpc/0.3.0")]
 
 use std::io::{self, BufRead, Write};
 

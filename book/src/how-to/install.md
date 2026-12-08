@@ -2,7 +2,7 @@
 
 The binary archive contains `neume` and the terminal editor `neume-tui`.
 Build from source if no archive matches your machine or version. The
-commands below use `0.2.0`. Substitute the version you download.
+commands below use `0.3.0`. Substitute the version you download.
 [GitHub Releases](https://github.com/neume-lang/neume/releases)
 
 ## Install a prerelease binary archive
@@ -23,22 +23,22 @@ matches, the first command reports `OK`. Continue with the remaining
 commands once you see that result.
 
 ```console
-sha256sum --check neume-0.2.0-x86_64-unknown-linux-gnu.tar.gz.sha256
-tar -xzf neume-0.2.0-x86_64-unknown-linux-gnu.tar.gz
+sha256sum --check neume-0.3.0-x86_64-unknown-linux-gnu.tar.gz.sha256
+tar -xzf neume-0.3.0-x86_64-unknown-linux-gnu.tar.gz
 mkdir -p ~/.local/bin
-install neume-0.2.0-x86_64-unknown-linux-gnu/bin/neume ~/.local/bin/
-install neume-0.2.0-x86_64-unknown-linux-gnu/bin/neume-tui ~/.local/bin/
+install neume-0.3.0-x86_64-unknown-linux-gnu/bin/neume ~/.local/bin/
+install neume-0.3.0-x86_64-unknown-linux-gnu/bin/neume-tui ~/.local/bin/
 ```
 
 On macOS, use `shasum` for the first command. If you have an Intel Mac,
 substitute `x86_64-apple-darwin` in the paths and filenames.
 
 ```console
-shasum -a 256 -c neume-0.2.0-aarch64-apple-darwin.tar.gz.sha256
-tar -xzf neume-0.2.0-aarch64-apple-darwin.tar.gz
+shasum -a 256 -c neume-0.3.0-aarch64-apple-darwin.tar.gz.sha256
+tar -xzf neume-0.3.0-aarch64-apple-darwin.tar.gz
 mkdir -p ~/.local/bin
-install neume-0.2.0-aarch64-apple-darwin/bin/neume ~/.local/bin/
-install neume-0.2.0-aarch64-apple-darwin/bin/neume-tui ~/.local/bin/
+install neume-0.3.0-aarch64-apple-darwin/bin/neume ~/.local/bin/
+install neume-0.3.0-aarch64-apple-darwin/bin/neume-tui ~/.local/bin/
 ```
 
 On Windows, run the first command in PowerShell and compare the digest with
@@ -46,8 +46,8 @@ what's in the `.sha256` file. If they match, expand the archive and add its
 `bin` directory to `PATH`.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 neume-0.2.0-x86_64-pc-windows-msvc.zip
-Expand-Archive neume-0.2.0-x86_64-pc-windows-msvc.zip
+Get-FileHash -Algorithm SHA256 neume-0.3.0-x86_64-pc-windows-msvc.zip
+Expand-Archive neume-0.3.0-x86_64-pc-windows-msvc.zip
 ```
 
 With the installation directory on `PATH`, open a new terminal and run
@@ -128,7 +128,7 @@ it with `.\.venv\Scripts\Activate.ps1` in place of the `source` line.
 ```console
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --pre "neume==0.2.0"
+python -m pip install --pre "neume==0.3.0"
 python -c "import neume; print(neume.__file__)"
 python -c "from importlib.metadata import version; print(version('neume'))"
 ```

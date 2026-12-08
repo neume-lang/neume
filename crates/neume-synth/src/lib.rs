@@ -11,7 +11,7 @@
 //! construction and never reallocated, satisfying real-time-safe
 //! budgets: voices copy `PatchParams` on note-on without allocating.
 
-#![doc(html_root_url = "https://docs.rs/neume-synth/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-synth/0.3.0")]
 
 pub mod drums;
 pub mod env;

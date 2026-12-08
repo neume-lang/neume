@@ -18,7 +18,7 @@
 //! The intended driver is the audio callback: [`audio_out::open`]
 //! sets up `cpal` so each output buffer triggers one pump.
 
-#![doc(html_root_url = "https://docs.rs/neume-rt/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-rt/0.3.0")]
 
 pub mod async_audio_bridge;
 pub mod audio_catalog;

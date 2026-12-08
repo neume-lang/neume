@@ -1,6 +1,6 @@
 [package]
 name = "neume-package"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version.workspace = true
 license = "MIT"
@@ -12,7 +12,7 @@ publish = true
 readme = "README.md"
 
 [dependencies]
-neume-cat = { version = "0.2.0", path = "../neume-cat" }
+neume-cat = { version = "0.3.0", path = "../neume-cat" }
 serde = { workspace = true }
 
 [lints.rust]
