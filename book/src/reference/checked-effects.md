@@ -125,10 +125,10 @@ route knobs cc 74 -> repeats.'feedback' using feedback_cc
 ```
 
 `org.neume.midi` is supplied by the standard application. Its `range.v1`
-handler maps a MIDI value from 0–127 into an inclusive range with nearest
-integer rounding. The endpoints must be ordered and in 0–127. In the
+handler maps a MIDI value from 0 to 127 into an inclusive range with nearest
+integer rounding. The endpoints must be ordered and between 0 and 127. In the
 [foreign delay score](https://github.com/neume-lang/neume/blob/main/examples/small/effects/foreign_delay.neu),
-CC 74 maps to 0–95 for feedback and CC 71 maps to 16–110 for mix.
+CC 74 maps to 0 through 95 for feedback and CC 71 maps to 16 through 110 for mix.
 
 Foreign clauses exchange portable data such as integers, strings, symbols,
 tuples, lists, closed records, and closed variants. Keep computation arguments
