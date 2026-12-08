@@ -1,10 +1,9 @@
 # Play Neume roles in VCV Rack
 
-You can give each of Neume's parts a row in Rack. For *Cycle
-Flower*, put the two complementary roles in the first two
-rows and the gong and midpoint marker in the last two. A MIDI
-file is enough to try this with stock modules. The optional
-Score CV module reads the prepared preview directly.
+Give each Neume part a row in Rack. For *Cycle Flower*, put the two
+complementary roles in the first two rows, then the gong and midpoint
+marker. The stock modules read a MIDI export. The optional Score CV
+module reads the prepared preview directly.
 
 ## Open the stock patches
 

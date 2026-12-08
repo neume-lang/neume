@@ -8,11 +8,9 @@ also provides law checks that record the values tested.
 
 ## Purpose
 
-For a finite group of pitch classes, choose a group check and supply its
-carrier. A report tells you whether the tested values
-obey the laws in the stated scope. For a complete finite carrier, we can
-check every relevant assignment. Larger structures may call for a bound or
-a sample.
+A group check can enumerate every relevant assignment for a finite group
+of pitch classes. For a larger structure, give the checker a bound or
+sample. The report states the tested scope and whether the laws hold there.
 
 ## Highlights
 

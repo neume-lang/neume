@@ -1,10 +1,9 @@
 # neume-tui
 
-Use `neume-tui` to edit a score and see how its events relate to the
-source while it plays. Composition mode has an editor and transport.
-Improvisation mode gives you the clip and scene grid. The editor
-keeps the last valid schedule while you fix a diagnostic, and
-reparsing uses the same compiler and scheduler as the CLI.
+Edit a score in Composition mode and see the notes highlighted as they
+play. Switch to Improvisation mode for the clip and scene grid. The TUI
+uses the CLI's compiler and scheduler, and keeps the last valid schedule
+while you fix a diagnostic.
 
 You can run the TUI from the workspace. Give it an audio profile
 for your output device when you want to hear the piece.
@@ -33,7 +32,6 @@ quantized, or crossfade swaps.
 [Accessibility](../../book/src/reference/accessibility.md) ·
 [Install the TUI](../../book/src/how-to/install.md)
 
-The application is distributed as a native executable. You can
-build and change it in the workspace.
+Build the native executable from the workspace to work on the TUI.
 
 [MIT license](../../LICENSE)

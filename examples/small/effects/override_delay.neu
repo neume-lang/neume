@@ -1,0 +1,25 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect preview.local(Integer, Function[Integer] !{dial}): Integer using shifted
+effect dial.read(): Integer
+
+reading(value: Integer) = handler(dial, read=fn() => resume(value))
+shifted(change, work) = let current = perform dial.read() in handle(reading(current + change), work())
+read_dial = fn() => perform dial.read()
+cap_at(value: Integer, ceiling: Integer) = if value > ceiling then ceiling else value
+
+# Preview an offset, then limit its distance from the restored control value.
+audition(trim: Integer, ceiling: Integer) = let adjusted = perform preview.local(trim, read_dial) in let live = perform dial.read() in cap_at(adjusted, cap_at(ceiling, live + 12))
+
+feedback_cc(cc: Integer) = handle(reading(cc), audition(8, 95))
+mix_cc(cc: Integer) = handle(reading(cc), audition(16, 110))
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using feedback_cc
+route knobs cc 71 -> repeats.'mix' using mix_cc

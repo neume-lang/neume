@@ -19,7 +19,7 @@
 //! DAG; merging two branches forms a three-way Schema merge with the
 //! merge base as the common ancestor.
 
-#![doc(html_root_url = "https://docs.rs/neume-history/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-history/0.2.0")]
 
 pub mod derivation;
 pub mod semantic;

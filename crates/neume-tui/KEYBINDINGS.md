@@ -1,11 +1,7 @@
 # neume-tui keybindings
 
-A full inventory of every chord the TUI binds, organised by family, with
-cross-terminal compatibility notes.
-
-Run with `--reduced-motion` to disable playback tint and cap visual redraws at
-four frames per second. This does not change keyboard handling or the 30 Hz
-control loop.
+Run with `--reduced-motion` to disable playback tint and cap visual redraws
+at four frames per second. The control loop still handles input at 30 Hz.
 
 ## Convention
 
@@ -55,7 +51,7 @@ universally reliable, plus a `:`-prefixed ex-command fallback.
 
 ## Ex commands
 
-Type `:` to open the command bar; the registry supports tab completion.
+Type `:` to open the command bar. Press Tab to complete a command.
 
 | Command | Aliases | Action |
 |---------|---------|--------|
@@ -75,12 +71,13 @@ Type `:` to open the command bar; the registry supports tab completion.
 | `:genres ...` | None | Genre composition commands (see `neume genres --help`) |
 | `:recipes ...` | None | Recipe axis browsing |
 | `:midi ...` | None | MIDI port helpers |
+| `:macros` | None | List gesture bindings, timing, and current CV calibration readings |
 | `:plugin ...` | None | Plugin / VST3 / CLAP helpers |
 | `:group ...` | None | Voice group helpers |
 
 ## Modal interception
 
-When a modal surface is open, every keypress goes to that modal:
+An open modal receives every keypress.
 
 | Modal | Forwarded toggle | Other capture |
 |-------|------------------|---------------|
@@ -122,8 +119,8 @@ Only on terminals that speak the kitty keyboard protocol *and* opt in:
   `Alt-Shift-*` primaries or the `:` ex-command fallbacks.
 - **macOS Terminal.app**: does **not** implement the kitty protocol;
   use the `Alt-Shift-*` primaries.
-- **VSCode integrated terminal**: does **not** implement the kitty
-  protocol; same fallback story.
+- **VS Code integrated terminal**. Use an `Alt-Shift-*` binding or a
+  command from the `:` bar.
 
 At startup the TUI requests the kitty protocol via
 `PushKeyboardEnhancementFlags(DISAMBIGUATE_ESCAPE_CODES |

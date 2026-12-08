@@ -1,10 +1,8 @@
 # 6. Mix the kit and add an echo
 
-I'm going to make two changes to the sound of the arrangement.
-The first is to turn the kit down relative to the kick. Since we
-put the kick on its own bus, we can do this by making a *submix*
-of the two voices still on the kit. The second is to make the
-pad repeat quietly behind itself.
+The kick already has its own bus. Group the two remaining kit voices in
+a *submix* so you can turn both down with one control, then send the pad
+to a delay.
 
 ## Turn the kit down together
 
@@ -15,10 +13,8 @@ they are.
 group kit_mix submix { hats snare } volume -8 pan 0.0
 ```
 
-I've put `hats` and `snare` in the group and set its gain to −8 dB.
-`pan 0.0` puts the result in the center. Because we're changing a
-shared level, the balance between the hats and snare is the same
-on either side of the break.
+The group applies −8 dB to hats and snare together, preserving their
+relative level. `pan 0.0` centers the submix.
 
 ```console
 neume play microhouse.neu --output quieter-kit.wav --seconds 25
@@ -30,10 +26,9 @@ because it goes through the other bus.
 
 ## Give the pad an echo
 
-A *send* lets an effect take a copy of the signal from a voice.
-I'd like some of the pad to go through a delay while we continue
-to hear the original. Declare the delay and give it a route from
-`pad`.
+A *send* copies the voice's signal to an effect. Declare a delay and
+send some of `pad` to it. You will hear the echo over the original
+signal.
 
 ```neume
 send slap : delay time=0.369 feedback=0.30 mix=1.0

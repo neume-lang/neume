@@ -1,10 +1,9 @@
 # Save and load a runtime project
 
-Suppose you've moved a fader and found a plugin setting you want to
-use tomorrow. Save a *performance snapshot* from the running session.
-The snapshot names the source and any recorded WAV takes, so keep
-those files with it. If you're choosing a sound card for a locked
-project, use the specification and lock for that part of the setup.
+Save a *performance snapshot* to reopen the fader levels and plugin
+settings from a running session. Keep the snapshot beside the source
+and WAV takes it references. Use the project specification and lock to
+choose an audio device for a locked project.
 [Project specification](../reference/project-specification.md)
 
 ## Save the current state
@@ -21,8 +20,8 @@ from the same score at the command line.
 neume project save FILE.neu --output baseline.json
 ```
 
-This creates a fresh session without opening an audio stream. Thus
-its plugin and mixer settings come from the score and their defaults.
+The command opens a fresh session with the score's plugin and mixer
+settings and defaults. It doesn't open an audio stream.
 When a plugin supports native state capture, the snapshot includes
 that payload as well as parameter values. Check the diagnostic if
 capture failed or the plugin lacks that interface.
@@ -39,9 +38,8 @@ source digest diagnostic if you've edited the score since making the
 snapshot. Neume reports a mismatch and continues.
 
 To restore settings in an open TUI session, enter `:load-project state.json`.
-Watch the fader you changed. It should return to the saved level. The
-position of the playhead belongs to the running session, so it stays
-where it was.
+Watch the fader return to its saved level. Loading a snapshot preserves
+the current playhead position.
 
 ## Diff two snapshots
 

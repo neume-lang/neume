@@ -1,13 +1,12 @@
 # Articulate six darb starts
 
-The four groups put their beginnings at 1, 3, 5, and 7. Compare
-that with a common sequence of teaching syllables for Aksak,
-DÜÜM, TE, KE, DÜÜM, TEEK, TEK. Try saying them over the nine
-counts. Hold each DÜÜM and TEEK for two counts, and the other
-syllables for one. This gives us six starts at 1, 3, 4, 5, 7,
-and 9.
-[*THM Teori ve Uygulaması*, p. 85](https://ogmmateryal.eba.gov.tr/kitap/guzel-sanatlar-lisesi/muzik/12/thm-teori-tsm/files/basic-html/page85.html) ·
-[CompMusic, the Aksak stroke sequence](https://compmusic.upf.edu/node/345)
+Count the group starts at 1, 3, 5, and 7. Then say DÜÜM, TE, KE, DÜÜM,
+TEEK, TEK over the same nine counts. Hold each DÜÜM and TEEK for two
+counts and the other syllables for one. The six syllables start at 1, 3,
+4, 5, 7, and 9. [*THM Teori ve Uygulaması*, p.
+85](https://ogmmateryal.eba.gov.tr/kitap/guzel-sanatlar-lisesi/muzik/12/thm-teori-tsm/files/basic-html/page85.html) ·
+[CompMusic, the Aksak stroke
+sequence](https://compmusic.upf.edu/node/345)
 
 ```neume
 {{#include ../../../../examples/book/ottoman-aksak/lesson-02-darb-starts.neu:starts}}
@@ -29,11 +28,5 @@ neume play examples/book/ottoman-aksak/lesson-02-darb-starts.neu --output /tmp/l
 ## Full scores
 
 - [Darb dialogue with an upper melody](https://github.com/neume-lang/neume/blob/main/examples/book/ottoman-aksak/02-six-darb-onsets.neu)
-
-[Write a melody that lands within the last group](03-rebuild-the-darb-starts.md).
-
-[Write a melody that lands within the last group](03-rebuild-the-darb-starts.md).
-
-[Write a melody that lands within the last group](03-rebuild-the-darb-starts.md).
 
 [Write a melody that lands within the last group](03-rebuild-the-darb-starts.md).

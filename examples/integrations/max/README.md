@@ -1,10 +1,8 @@
 # Play and inspect a Neume score in Max
 
-Open *Cycle Flower* in the stock patch if you want to see how a
-structural role becomes a part you can hear. The companion gets
-that information from the application that owns the sounding
-revision. Play, stop, and tempo go separately over OSC from
-Max's `udpsend`.
+The stock Max patch opens and plays *Cycle Flower*. Its companion reads
+the roles from the Neume application that owns the sounding revision.
+Max's `udpsend` sends play, stop, and tempo controls over OSC.
 
 ## Use the stock patch
 
@@ -53,6 +51,19 @@ checked both original score digests, the four Cycle Flower roles,
 discovery, typed tempo and transport, and the two outcomes of
 submitting that edit.
 
+## Send a macro gesture over virtual MIDI
+
+Open [Downbeat Reply](../../small/performance/downbeat_reply.neu)
+in the native Neume session and use its MIDI patch bay. Set
+`input knob` to your virtual port. In Max, create `ctlout 22 1`
+and select that port for its output. Connect two number messages,
+`24` and `112`, to its left inlet. Send them on different bars.
+At Neume's next downbeat, 24 selects Plain and 112 selects Tuck.
+Listen for the later landing and wetter echo. The test uses the
+same gesture as the score's CV input.
+[Max ctlout reference](https://docs.cycling74.com/reference/ctlout/) ·
+[Set up the Downbeat Reply patch](../../../book/src/how-to/route-cv-in.md)
+
 ## Build the MSP external
 
 Use `neume.preview~` when you want Max to render the prepared
@@ -86,8 +97,7 @@ float buffers. The manifest gives the automation sample rate
 and the scope of the preview mix.
 [Fixture manifests](../shared/README.md)
 
-The arm64 external loaded and rendered through `perform64` in
-standalone Max on macOS. The scope of that check is that host
-and audio callback. For another build, measure deadlines and
+On macOS, the arm64 external loaded and rendered through `perform64`
+in standalone Max. For another build, measure deadlines and
 restart behavior with the device and application you'll use.
 [Cycling ’74 SDKs](https://cycling74.com/downloads/sdk)

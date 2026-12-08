@@ -1,11 +1,8 @@
 # Pure Data vanilla reference integration
 
-Suppose we give Neume the work of deciding when a note starts and
-Pd the work of making the sound. I'll use a single oscillator in
-Pd, which lets us hear when a gate sent over OSC takes effect. The
-patch can also send messages in the other direction. For instance,
-if you change the tempo from Pd, you can hear both the built-in
-Neume voice and the Pd oscillator follow it.
+Neume sends note onsets and releases over OSC to a Pure Data oscillator.
+The patch sends controls back. Change the tempo in Pd and listen for
+the built-in Neume voice and the Pd oscillator to follow it together.
 
 The reference uses objects from Pure Data vanilla `0.56-5`, at
 commit `f009fd8d7b537e209e09898d487fdf1bf547da2b` in the headless
@@ -17,8 +14,8 @@ Use [`neume-vanilla.pd`](neume-vanilla.pd) to see the oscillator
 and controls, then open [`score.neu`](score.neu) to see where the
 two voices go. `pure_data_edge` runs the score and reuses the live
 runtime. Before it opens the ports, it checks `mapping.json` against
-the score and the published controls. If you're changing an OSC
-path, these are the places the path has to agree.
+the score and the published controls. When changing an OSC path, update the corresponding score, mapping, or
+patch entry so the paths still agree.
 [Mapping](mapping.json) ·
 [Rust host](../../../crates/neume-live/examples/pure_data_edge.rs)
 
@@ -101,10 +98,9 @@ curl 'http://127.0.0.1:5678/transport/bpm'
 curl 'http://127.0.0.1:5678/synths/neume_voice/cutoff'
 ```
 
-You should see UDP port `9000` in `HOST_INFO`. The endpoint
-responses give the same types, access rules, ranges, and units
-used by the OSC worker. This gives us a way to check a control
-even if the local sender already shows `connected`.
+You should see UDP port `9000` in `HOST_INFO`. The endpoint responses show the types, access rules, ranges, and units
+that the OSC worker accepts. Check them when Pd shows `connected`
+but the control has no effect.
 
 ## Restart behavior
 
@@ -134,8 +130,8 @@ accepted.
 
 Try changing a pitch in `pd_pulse`. The event still opens a 220 Hz
 oscillator because the message carries normalized velocity and
-uses zero for note-off. To change the note you hear in Pd with
-this mapping, change the carrier in the patch.
+uses zero for note-off. To change the note you hear in Pd, set a different oscillator frequency
+in the patch.
 
 ### Timing of OSC messages
 

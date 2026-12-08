@@ -1,9 +1,7 @@
 # Grammar
 
-The grammar tells us which strings form a `.neu` program and how the
-parser groups them. For instance, a newline separates top-level
-statements, while indentation tells the parser that a line belongs to
-the current block. The tree-sitter grammar gives the exact productions.
+A newline separates statements. Indentation groups statements inside a
+block. See the tree-sitter grammar for the exact `.neu` productions.
 [`grammar.js`](https://github.com/neume-lang/neume/blob/main/crates/neume-grammar/grammar.js)
 
 ## Lexical conventions
@@ -17,7 +15,7 @@ the current block. The tree-sitter grammar gives the exact productions.
 
 ## Top-level statements
 
-The `_statement` non-terminal is a closed choice over:
+The `_statement` rule groups declarations and directives by their opening syntax.
 
 ```text
 directive | click_decl | count_in_decl | theory_decl | bus_decl | instrument_decl | voice_decl
@@ -26,7 +24,10 @@ directive | click_decl | count_in_decl | theory_decl | bus_decl | instrument_dec
 | device_decl | cue_decl | on_cue_decl | constraint_decl | album_decl
 | tempo_event | input_decl | route_decl | midi_clock_decl
 | improv_decl | transform_decl | role_voices_decl | module_decl | macro_decl | mapping_decl
-| surface_decl | zoom_block | hook_decl | record_decl
+| surface_decl | zoom_block | hook_decl | record_decl | use_decl
+| type_signature_decl | value_decl | module_signature | module_application
+| effect_decl | effect_law_decl | handler_law_check | lens_law_check
+| performance_macro | performance_route
 ```
 
 Each is documented in [Reference: declarations](./declarations.md) and [Reference: directives](./directives.md).
@@ -65,9 +66,7 @@ current runtime, the new bus inherits the first resolved source bus route.
 Use an insert, send, or group for a working effects chain.
 [Projection form](bus-targets.md#projection-form)
 
-Built-in instruments have a shorter, typed spelling. Registry names use
-symbols, so preset names are easy to distinguish from filesystem paths and
-other free text:
+Declare built-in instruments by type and give preset names as symbols.
 
 ```text
 instrument NAME = synth [:PRESET]
@@ -134,7 +133,10 @@ SYMBOL    -- :name
 LIST_LITERAL    -- [a, b, c]
 TUPLE_LITERAL   -- (a, b, c)
 PAREN           -- (e)
-RECORD_LITERAL  -- Name { k=v, ... }
+RECORD_LITERAL  -- { k=v, ... } or Name { k=v, ... }
+HOLE            -- ?name or (?name: Type)
+LAMBDA          -- fn (name: Type, ...) => EXPR
+VARIANT         -- variant :tag or variant :tag(EXPR)
 ```
 
 Plus the structured expression forms:
@@ -146,8 +148,10 @@ pattern [
 ]
 if EXPR then EXPR else EXPR
 let IDENT = EXPR in EXPR
+let {FIELD, FIELD = PAT, ...} = EXPR in EXPR
+let (PAT, PAT, ...) = EXPR in EXPR
 match EXPR with
-  pat -> body
+  pat [if EXPR] -> body
   ...
 do
   let IDENT = EXPR
@@ -165,9 +169,57 @@ cycle EXPR
 weighted_choice [EXPR, EXPR, ...]
 ```
 
-Each string in a `pattern` block is exactly one visible bar. The
-mini-notation surface inside those bars, and inside a standalone `"..."` bar,
-has its own grammar; see [Reference: mini-notation](./mini-notation.md).
+The brackets in `pat [if EXPR]` denote an optional guard. The `if` keyword
+already appears in conditional expressions.
+
+Write a value hole as `?name` or `(?name: Type)`. An anonymous record is
+`{field=EXPR, ...}`. A record type uses `{field: Type, ...}` and may end
+its fields with `| row`. Typed modules use `signature NAME where`,
+`module NAME : SIGNATURE where`, and `module NAME = FUNCTOR(ARGUMENT)`.
+A functor adds parameters to the module header, as in
+`module NAME(ARG : INPUT) : OUTPUT where`.
+Use `<tag, other: Type | row>` for a variant type. Match a payload-free
+tag with `:tag` and a payload with `:other(PAT)`. Call a returned
+function as `make(value)(argument)`.
+[Checked effect rows and handlers](checked-effects.md) document `effect`
+declarations, `!{... | rest}` rows, qualified `perform` requests, and
+`handler(...)` clauses that use `resume(value)`. An expression can introduce
+a fresh effect with `with instance NAME : INTERFACE in EXPR` or place local
+`let` bindings and a result expression in an indented block after `in`.
+Use `NAME: Instance[INTERFACE]` on a function parameter to accept an instance
+from the caller. `compose_handlers(OUTER, INNER)` uses ordinary call syntax.
+`mask(INSTANCE, EXPR)` also uses call syntax and passes matching requests in
+the expression to the next handler layer.
+An operation can accept a function with a closed row, as in
+`effect preview.local(Integer, Function[Integer] !{dial}): Integer using shifted`.
+The optional `using` clause links a top-level elaborator.
+`foreign_handler(INSTANCE, 'provider', 'handler')` uses ordinary call syntax.
+The two quoted keys select an attachment supplied by the application.
+Write `effect law INSTANCE.NAME = LEFT == RIGHT` to name two observation
+functions. `check law INSTANCE.NAME using HANDLER over [DOMAINS]` tests a
+handler or factory on finite lists or integer ranges during preparation.
+Use `route INPUT cc NUMBER -> scene ['A', 'B'] using MAPPING` to select
+named sections or loops through a prepared CC map.
+[Effect laws](checked-effects.md#effect-laws) · [Scene banks](declarations.md#input--route-midi-input)
+
+`macro NAME using STEP [over [STATES]]` declares a typed performance
+macro. Bind it using an indented `route INPUT -> macro NAME where` block.
+Lines use `cc N [channel K] -> :gesture` and `lane -> TARGET`, where the
+target is a parameter or a named scene bank.
+Append `on downbeat` to a MIDI gesture line to sample it at bar starts.
+Use `route audio -> macro NAME where` with
+`cv CHANNEL from LOW to HIGH -> :gesture on downbeat` for calibrated CV.
+[Typed performance macros](declarations.md#typed-performance-macros)
+
+Use `Lens[Whole, Part]` for a reusable typed focus.
+`check lens NAME over [WHOLES, REPLACEMENTS]` checks all three lens laws
+during preparation. [Compositional lenses](compositional-lenses.md)
+
+[Typed definitions](typed-definitions.md)
+
+Each string in a `pattern` block represents one bar. A standalone
+`"..."` string is also one bar. Both use the same mini-notation grammar.
+[Mini-notation](./mini-notation.md)
 
 ## External scanner
 

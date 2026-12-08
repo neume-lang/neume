@@ -1,10 +1,9 @@
 # Build a short microhouse arrangement
 
-In [Your first track](../02-first-track.md), we used the same bar four
-times and kept the texture the same throughout. Let's give that idea
-some form. I'll build a four-bar groove, take the drums out for four
-bars, and then bring them back. The bass spends most of its time on
-D, so you can follow what happens above it when the kick drops out.
+Build a twelve-bar track from the four-bar groove in [Your first
+track](../02-first-track.md). The drums drop out for four bars and
+return at bar 8. The bass stays mostly on D and gives you a pitch to
+follow as the harmony changes.
 
 Keep one working file, `microhouse.neu`. You'll render it to WAV
 after each change. We'll use an audio device when we get to playback
@@ -20,9 +19,11 @@ in the TUI.
 | [Mix the kit and add an echo](06-mixing.md) | One fader for the hats and snare, then a delay on the pad |
 | [Play and export the arrangement](07-performing.md) | The editor playhead shows what you hear |
 
-If you want to compare the short piece with the [128-bar arrangement](https://github.com/neume-lang/neume/blob/main/examples/compositions/microhouse_d_dorian.neu),
-listen for the pad, the short chord stab, and the drone. Each uses the
-same harmonic cycle and keeps a different part of it audible.
+The [128-bar
+arrangement](https://github.com/neume-lang/neume/blob/main/examples/compositions/microhouse_d_dorian.neu)
+uses the same harmonic cycle for the pad, the short chord stab, and the
+drone. Follow each part through one repeat to hear which notes it
+sustains.
 
 Try following only one part for a while in Rhadoo's *Sau stai asa*.
 Where do you first hear it change? Philip Sherburne's piece gives some

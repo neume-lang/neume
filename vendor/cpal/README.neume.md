@@ -9,10 +9,9 @@ SHA-256 is `d8942da362c0f0d895d7cac616263f2f9424edc5687364dfd1d25ef7eba506d7`.
 
 ## Why Neume uses this copy
 
-A WASAPI enumerator belongs to the COM apartment of the thread
-that created it. If an application enumerates its devices on one
-thread and later does so on a second thread, caching that enumerator
-can leave the second call with a handle whose apartment has closed.
+A WASAPI enumerator belongs to the COM apartment of its creating thread.
+If that apartment has closed, a call on another thread can fail when it
+reuses the cached handle.
 
 In this copy, `src/host/wasapi/device.rs` creates a fresh enumerator
 for each enumeration or default device lookup. The Windows test

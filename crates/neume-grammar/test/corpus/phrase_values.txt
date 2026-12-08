@@ -1,0 +1,92 @@
+==================
+Function values and destructuring
+==================
+
+double = fn (x: Integer) => x * 2
+n = let {pair = (left, _), right} = settings in double(left + right)
+voice lead on default = lift(7)("60")
+
+---
+
+(source_file
+  (value_decl
+    (identifier)
+    (lambda_expr
+      (value_param
+        (identifier)
+        (identifier))
+      (binop_expr
+        (identifier)
+        (number_atom
+          (integer)))))
+  (value_decl
+    (identifier)
+    (destructure_expr
+      (record_pattern
+        (record_pattern_field
+          (identifier)
+          (tuple_pattern
+            (identifier)))
+        (record_pattern_field
+          (identifier)))
+      (identifier)
+      (call_expr
+        (identifier)
+        (binop_expr
+          (identifier)
+          (identifier)))))
+  (voice_decl
+    (identifier)
+    (identifier)
+    (invoke_expr
+      (call_expr
+        (identifier)
+        (number_atom
+          (integer)))
+      (mini_string))))
+
+==================
+Open variant row and payload pattern
+==================
+
+pickup = variant :lift(5)
+choose(take: <straight, lift: Integer | extra>) = match take with
+    :straight -> 0
+    :lift(n) -> n
+    _ -> -12
+
+---
+
+(source_file
+  (value_decl
+    (identifier)
+    (variant_expr
+      (symbol)
+      (number_atom
+        (integer))))
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier)
+      (variant_type
+        (variant_field
+          (identifier))
+        (variant_field
+          (identifier)
+          (identifier))
+        (identifier)))
+    (match_expr
+      (identifier)
+      (match_case
+        (symbol)
+        (number_atom
+          (integer)))
+      (match_case
+        (variant_pattern
+          (symbol)
+          (identifier))
+        (identifier))
+      (match_case
+        (unary_expr
+          (number_atom
+            (integer)))))))

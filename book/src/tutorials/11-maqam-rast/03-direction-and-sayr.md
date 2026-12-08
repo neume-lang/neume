@@ -1,9 +1,8 @@
 # Write a departure and a return
 
-I want the third bar to sound prepared by the second.
-Let's end the second on a long fifth degree instead of the
-tonic, then repeat that degree at the start of the third.
-From there we can reach `^8` and work our way down.
+End the second bar on a long fifth degree and repeat it at the start of
+the third. That sustained note prepares the rise to `^8` before the
+phrase descends.
 
 ```neume
 {{#include ../../../../examples/book/maqam-rast/lesson-03-return.neu:travel}}

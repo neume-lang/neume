@@ -10,11 +10,10 @@ another revision in the meantime.
 
 ## Preview and verify a revision
 
-Let's preview Cycle Flower from a checkout. I'll use the fixture's MIT
-license in the command. The preview uses the ordinary Neume package
-registry, then Panproto checks the score's projection against the
-pinned Lexicon. In the JSON, you can inspect the pointed cycle, its
-3/6/3 density hierarchy, and the roles that the package realized.
+From a checkout, preview the MIT-licensed Cycle Flower fixture. Neume
+realizes the score with its standard package registry, then Panproto
+checks the projection against the pinned Lexicon. The JSON shows the
+pointed cycle, its 3/6/3 density hierarchy, and the realized roles.
 
 ```sh
 cargo run --locked -p neume-atproto -- preview \
@@ -36,9 +35,8 @@ A *personal data server* (PDS) holds an account's records. The Docker
 check starts a disposable PDS, writes two revisions, updates the
 composition pointer atomically, and reads each exact revision back by CID.
 It also checks rejection of a stale pointer update and verifies the
-imported source bytes. Note that the composition's pointer can change
-while the strong reference to the earlier revision still identifies
-the same bytes.
+imported source bytes. The earlier revision's URI and CID still identify its bytes after the
+pointer moves.
 
 ```sh
 integrations/atproto/test-docker.sh
@@ -53,8 +51,13 @@ configure their DNS authority. [Publish the Lexicons](#schema-authority)
 
 `org.neumelang.score.revision` can carry the tree as `program` or point to
 a checked `programDocument` blob. Both forms use the same definitions.
-The exact source blob lets a reader verify where the tree came from
-and recover formatting and comments.
+The source blob preserves exact formatting and comments. The editable
+tree preserves written types and holes, module signatures and
+applications, effect and lens checks, macro gestures, and CV calibration
+endpoints. When another host prepares the score, it supplies its own
+provider attachments and selects its physical audio and MIDI devices.
+[Source migration](../how-to/migrate-source.md) ·
+[Runtime providers](integration-contracts.md#runtime-providers)
 
 | Lexicon | Defines |
 | --- | --- |
@@ -78,7 +81,7 @@ carries its name and arguments. Its definition and renderer still
 come from the relevant Neume registry. Panproto loads the Lexicon
 bundle as a schema graph. To check the graph and round-trip a standalone
 program through it, run `neume-atproto check-program-identity program.json`.
-The standard AT Protocol validator checks the record's wire shape.
+The standard AT Protocol validator checks the encoded record.
 [AT Protocol data model](https://atproto.com/specs/data-model) ·
 [Lexicon files](https://github.com/neume-lang/neume/tree/main/crates/neume-atproto/lexicons) ·
 [Share an editable program](../how-to/share-a-program.md)

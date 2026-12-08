@@ -1,13 +1,12 @@
 # Record audio input as a clip
 
-Suppose you have a microphone coming into Neume and want to keep a phrase to
-launch from the clip grid. Arm the track before playing, then disarm it to
-finish the take. You'll need a TUI session and a profile that opens an audio
-input. [Configure duplex audio](configure-duplex-audio.md)
+To record a microphone into the clip grid, open a TUI session with an audio
+input profile. Arm the track, play the phrase, then disarm the track to
+finish the take. [Configure duplex audio](configure-duplex-audio.md)
 
 ## In the TUI improv mode
 
-Press F2 to enter improv mode. I'll use a track named `lead`. Enter
+Press F2 to enter improv mode. For a track named `lead`, enter
 `:rec arm lead`, play the phrase, then enter `:rec disarm lead`.
 
 You can also move to the track and press `r` to arm or disarm it. One track
@@ -20,8 +19,8 @@ mic and want this track to take only the voice. [Physical channel maps](../refer
 
 ## Play and save the take
 
-When the recording is admitted, it shows up in the track's first empty clip
-slot. Move to that cell and press Enter. The clip begins at the next launch
+A successful recording appears in the track's first empty clip slot.
+Move to that cell and press Enter. The clip begins at the next launch
 boundary for that session. If you don't hear the take, check that the clip
 appeared, then check the input and capture route.
 

@@ -8,9 +8,9 @@ can check the wiring before opening any device.
 
 ## Purpose
 
-A `TypedBus` can end in a named sink or have a hole for another bus to fill.
-Series and parallel forms describe how the subroutes connect. A hole's kind
-says what can go there. For instance, a MIDI sink can fill a MIDI hole.
+A `TypedBus` can end in a named sink or a typed hole for another bus.
+Series and parallel forms connect subroutes. Fill a MIDI hole with a
+route of the same kind.
 
 ## Highlights
 

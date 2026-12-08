@@ -1,11 +1,8 @@
 # Put space around the phrase
 
-We used four equal slots to move from silence to Ga. Now
-suppose we get through Re and Ga more quickly and then spend
-longer on Ga. I'll put Re and Ga in one slot and give the
-following Ga a weight of 2. The brackets subdivide their slot,
-and `@2` gives the last slot twice the weight of an ordinary
-one inside the same bar.
+In the four equal slots from the last lesson, each note takes the same
+time. Put Re and Ga inside one bracketed slot to reach Ga sooner. Then
+give the following Ga twice the weight of an ordinary slot with `@2`.
 
 ```neume
 {{#include ../../../../examples/book/hindustani/lesson-02-space.neu:space}}

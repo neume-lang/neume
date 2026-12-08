@@ -1,9 +1,8 @@
 # Write a subject and derive an answer
 
-I've put two quick notes after the first A so we'll have something to
-recognize when the subject comes back. In `"a4 [c5 b4] ..."`, C and B
-share the same amount of time that A gets on its own. Each quoted line
-fills a bar.
+Listen for the two quick notes after the opening A. In `"a4 [c5 b4]
+..."`, C and B share the same time as A on its own. Each quoted line
+fills one bar.
 
 Save the four bars in `fugue.neu`.
 
@@ -26,9 +25,9 @@ voice soprano on synth = subject
 neume play fugue.neu --output fugue.wav --seconds 11
 ```
 
-What would that opening sound like from E? We can make a *real answer* by
-transposing every note up a fifth, i.e. by seven semitones. Add `answer`
-after `subject` and replace the voice declaration.
+Transpose the subject up a fifth (seven semitones) to get a *real
+answer* on E. Add `answer` after `subject` and replace the voice
+declaration.
 
 ```neume
 let answer = subject |> transpose(7)

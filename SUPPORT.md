@@ -12,9 +12,9 @@ reports on a best-effort basis. Include the version or commit you're using.
 | Local forks and modified builds | Maintained by their authors |
 | Third-party plugins, audio drivers, devices, and package registries | Governed by their providers |
 
-APIs, syntax, schemas, project files, crate boundaries, examples, and tools may
-change without compatibility layers. A fix may require updating to a newer
-commit rather than backporting to the reporter's snapshot.
+A prerelease may replace APIs, syntax, schemas, project files, crate
+boundaries, examples, and tools. Fixes may require updating to a newer
+commit when the project chooses against a backport.
 
 ## Where to ask
 
@@ -43,10 +43,10 @@ no guaranteed response, resolution, release, or backport window. Maintainers may
 prioritize safety, data loss, release integrity, regressions, and broadly
 reproducible failures over environment-specific assistance.
 
-Silence does not mean that a proposal is accepted or that a development
-snapshot is supported. A contributor may submit a focused pull request under
-[CONTRIBUTING.md](CONTRIBUTING.md), but merge and release decisions follow
-[GOVERNANCE.md](GOVERNANCE.md).
+A contributor may submit a focused pull request while an issue awaits
+triage. Merge and release decisions follow the documented governance
+process.
+[Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md)
 
 ## Support boundaries
 

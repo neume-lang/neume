@@ -1,8 +1,8 @@
 # Use Neume without relying on audio or the TUI
 
-I'll use `piece.neu` to show how you can edit a score, inspect specific
-errors, and control playback from an editor or terminal. Audio playback
-is optional. The parser and the voice-leading checker both have text output.
+Use an editor or terminal to edit a score and read diagnostics. The parser
+and voice-leading checker both report results as text. Substitute your score
+for `piece.neu` in the examples.
 
 ## Install the command tools and editor support
 
@@ -30,9 +30,8 @@ neume --diagnostic-format json parse piece.neu 2> diagnostics.jsonl
 
 *JSON Lines* gives you one JSON object per line. A source failure gives a
 `diagnostic` record with the location, stable code, line, caret, and hints,
-then an `error` record with the exit code and error kind. We can use the same
-format for an error before a source file is opened. For instance, this
-command writes an argument error to its own file.
+then an `error` record with the exit code and error kind. The next command
+writes an argument error in the same format.
 
 ```console
 neume --diagnostic-format=json not-a-command 2> argument-error.jsonl
@@ -44,9 +43,19 @@ neume --diagnostic-format=json not-a-command 2> argument-error.jsonl
 neume check piece.neu --json > check.json
 ```
 
-Here we get a whole JSON document. A clean check exits 0. A check with
-violations writes the report and exits 1. Look for the tick, voice
+The checker writes one JSON document and exits 0 if it finds no violations.
+It writes a report and exits 1 if it finds any. Look for the tick, voice
 identities, rule index, and kind on each violation.
+
+## Read a hole or a law check as text
+
+Run `neume check examples/drafts/typed-holes.neu --types` and read the
+expected type and scope for each blank. Run
+`neume check examples/small/performance/downbeat_reply.neu --types`
+to read the lens names and comparison counts. A failed law check gives
+the first input whose results differ. Add `--json` to use the report in
+another tool.
+[Check a draft and its laws](parse-and-evaluate.md#check-a-draft-and-its-laws)
 
 ## Start and stop playback
 

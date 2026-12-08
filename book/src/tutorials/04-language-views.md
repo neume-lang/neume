@@ -1,10 +1,8 @@
 # Translate one phrase to another language
 
-Suppose you send someone a four-note phrase. Is it a score
-for them to play once, or an instruction to repeat the same
-four notes every cycle? Those are two ways to use the same
-source. We'll ask Neume for both and see what we get back.
-Save this as `motif.neu`.
+A SuperCollider score can play a four-note phrase once. A Tidal pattern
+can loop the same notes. Save the phrase as `motif.neu` and export it
+both ways.
 
 ```neume
 @bpm 120
@@ -20,10 +18,9 @@ represent.
 neume convert --from neume --to supercollider motif.neu
 ```
 
-Neume reports that more than one route applies. A *semantic
-capability* names the kind of thing you want to carry over. I
-want a finite sequence of onsets for the SuperCollider example,
-so I'll choose the `score` capability.
+Neume reports that more than one route applies. A *semantic capability*
+specifies what to carry over. Select `score` for a finite sequence of
+onsets.
 
 ```sh
 neume convert --from neume --to supercollider \
@@ -38,30 +35,23 @@ neume convert --from neume --to tidal \
   --capability pattern motif.neu --output motif.hs
 ```
 
-Read them side by side. The `.scd` file schedules individual
-events. In the `.hs` file the notes are in a named pattern
-connected to a stream. We only had to tell Neume how we intend
-to use the result.
+Compare the two files. The `.scd` file schedules individual events, and
+the `.hs` file names a pattern and connects it to a stream.
 
 ## Take one operation with you
 
-We've used `|>` to pass a phrase to an operation. Append
-`|> rev` to the voice. Now B comes first. Suppose I want the
-person reading the result to be able to reverse a different
-phrase using that same operation. I can choose `transform` so
-they get the operation itself.
+Append `|> rev` to the voice so the phrase starts on B. Choose
+`transform` to export `rev` itself. The person receiving the file can
+then apply the operation to other notes.
 
 ```sh
 neume convert --from neume --to tidal \
   --capability transform motif.neu --output operation.hs
 ```
 
-Find `rev` in `operation.hs`. If you replace the notes at its
-input, it can do the same thing to those notes. Now imagine
-translating the reversed phrase as a finite score. In that
-case, the resulting notes and times are all the player needs.
-The command was useful to us when we wrote the source, but
-the player can read the notes in the order we chose.
+Find `rev` in `operation.hs` and try replacing its input. It reverses
+the new notes too. Export the reversed phrase with `score` and you get
+the notes and times produced by the transform.
 
 You can also specify capabilities for a tuning table or an
 authored harmony. If you want to play the result in another

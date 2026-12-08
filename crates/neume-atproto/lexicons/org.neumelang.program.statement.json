@@ -212,6 +212,75 @@
         }
       }
     },
+    "effectDecl": {
+      "type": "object",
+      "required": [
+        "instance",
+        "operation",
+        "parameters",
+        "result"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "instance": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "operation": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#typeExpr"
+          }
+        },
+        "result": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#typeExpr"
+        },
+        "elaborator": {
+          "type": "string",
+          "maxLength": 4194304
+        }
+      }
+    },
+    "effectLawDecl": {
+      "type": "object",
+      "required": [
+        "instance",
+        "name",
+        "left",
+        "right"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "instance": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "left": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "right": {
+          "type": "string",
+          "maxLength": 4194304
+        }
+      }
+    },
     "exportDecl": {
       "type": "object",
       "required": [
@@ -295,6 +364,40 @@
         },
         "solo": {
           "type": "boolean"
+        }
+      }
+    },
+    "handlerLawCheck": {
+      "type": "object",
+      "required": [
+        "instance",
+        "name",
+        "handler",
+        "domains"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "instance": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "handler": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.expression#expr"
+          }
         }
       }
     },
@@ -476,6 +579,32 @@
         }
       }
     },
+    "lensLawCheck": {
+      "type": "object",
+      "required": [
+        "name",
+        "wholes",
+        "parts"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "wholes": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        },
+        "parts": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        }
+      }
+    },
     "letDecl": {
       "type": "object",
       "required": [
@@ -616,6 +745,35 @@
         }
       }
     },
+    "moduleApplyDecl": {
+      "type": "object",
+      "required": [
+        "name",
+        "functor",
+        "arguments"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "functor": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4194304
+          }
+        }
+      }
+    },
     "moduleDecl": {
       "type": "object",
       "required": [
@@ -641,6 +799,10 @@
             "ref": "org.neumelang.program.defs#moduleParam"
           }
         },
+        "signature": {
+          "type": "string",
+          "maxLength": 4194304
+        },
         "extends": {
           "type": "array",
           "items": {
@@ -660,6 +822,30 @@
           "items": {
             "type": "ref",
             "ref": "org.neumelang.program.statement#stmt"
+          }
+        }
+      }
+    },
+    "moduleSignatureDecl": {
+      "type": "object",
+      "required": [
+        "name",
+        "members"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#typedMember"
           }
         }
       }
@@ -708,6 +894,68 @@
         "expr": {
           "type": "ref",
           "ref": "org.neumelang.program.expression#expr"
+        }
+      }
+    },
+    "performanceMacroDecl": {
+      "type": "object",
+      "required": [
+        "name",
+        "step"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "step": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "states": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        }
+      }
+    },
+    "performanceRouteDecl": {
+      "type": "object",
+      "required": [
+        "source",
+        "name",
+        "controls",
+        "outputs"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#performanceControl"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#performanceOutput"
+          }
         }
       }
     },
@@ -787,6 +1035,10 @@
         "target": {
           "type": "ref",
           "ref": "org.neumelang.program.defs#routeTarget"
+        },
+        "mapping": {
+          "type": "string",
+          "maxLength": 4194304
         }
       }
     },
@@ -964,10 +1216,16 @@
             "org.neumelang.program.statement#letDecl",
             "org.neumelang.program.statement#useDecl",
             "org.neumelang.program.statement#typeSignatureDecl",
+            "org.neumelang.program.statement#effectDecl",
+            "org.neumelang.program.statement#effectLawDecl",
+            "org.neumelang.program.statement#handlerLawCheck",
+            "org.neumelang.program.statement#lensLawCheck",
             "org.neumelang.program.statement#valueDecl",
             "org.neumelang.program.statement#importDecl",
             "org.neumelang.program.statement#exportDecl",
             "org.neumelang.program.statement#moduleDecl",
+            "org.neumelang.program.statement#moduleSignatureDecl",
+            "org.neumelang.program.statement#moduleApplyDecl",
             "org.neumelang.program.statement#cueDecl",
             "org.neumelang.program.statement#onCueDecl",
             "org.neumelang.program.statement#solverDecl",
@@ -976,6 +1234,8 @@
             "org.neumelang.program.statement#hookDecl",
             "org.neumelang.program.statement#albumDecl",
             "org.neumelang.program.statement#macroDecl",
+            "org.neumelang.program.statement#performanceMacroDecl",
+            "org.neumelang.program.statement#performanceRouteDecl",
             "org.neumelang.program.statement#modDecl",
             "org.neumelang.program.statement#sendDecl",
             "org.neumelang.program.statement#fxDecl",
@@ -1102,6 +1362,17 @@
         "annotation": {
           "type": "ref",
           "ref": "org.neumelang.program.defs#typeExpr"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4194304
+          }
+        },
+        "effectTail": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#effectTailAnnotation"
         }
       }
     },

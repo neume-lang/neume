@@ -1,6 +1,8 @@
 # Device profiles
 
-A *device profile* describes a piece of external hardware: USB identity, MIDI port roles, channel layout, CC table, capabilities. Profiles live in TOML files and compose by default-mediated record merge.
+A *device profile* records external hardware's USB identity, MIDI port
+roles, channel layout, CC numbers, and capabilities. The runtime loads
+TOML profiles and composes them by default-mediated record merge.
 
 The schema is defined in [`crates/neume-devices/src/profile.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-devices/src/profile.rs).
 
@@ -79,6 +81,15 @@ bus dt_out : device 'dt'
 
 At runtime startup the named profile composes its `refines` chain, selects a compatible output or duplex port role, and applies the declaration's `channel` override or the profile's default channel layout. The resulting route uses the existing external-MIDI sink. A device used as a `route` source similarly selects an input or duplex role.
 
+## Audio interfaces with CV inputs
+
+Use an audio profile for a DC-coupled input. It chooses the host device
+and stream width. The `route audio` block in the score selects a
+one-based physical channel and calibrates its gesture between two
+readings. For a CV-to-MIDI converter, use a device or MIDI input
+declaration and bind its CC to the same gesture.
+[Choose a reply with CV or MIDI](../how-to/route-cv-in.md)
+
 ## Profile composition
 
 Two profiles compose via default-mediated merge:
@@ -87,7 +98,9 @@ Two profiles compose via default-mediated merge:
 {{#include ../../../crates/neume-book-tests/tests/snippets.rs:compose_device_profiles}}
 ```
 
-The base profile's bindings are taken; the override's bindings replace conflicting fields (right-takes-precedence). Used to add a per-firmware-version patch to a stock device profile.
+The merge copies the base profile's bindings, then replaces conflicting
+fields with the override's values. Use it to record firmware-specific
+changes to a stock profile.
 
 ## UDI (Universal Device Inquiry)
 

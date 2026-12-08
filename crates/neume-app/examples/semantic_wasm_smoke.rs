@@ -1,24 +1,94 @@
 //! Same-source semantic smoke for native and freestanding WebAssembly builds.
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use neume_app::{ApplicationCompositionRoot, document::DocumentSession};
 use neume_dsl::{
+    DslType, ForeignOperationSignature, PackageValue, RuntimeProviders,
     diagnostic::Diagnostic,
     parse,
     resolver::{ProjectModuleSource, ResolverError},
     voice_spans::voice_spans,
 };
-use neume_package::RegistryId;
+use neume_package::{RegistryId, StableKey};
 use neume_pattern_transform::default_registry;
 
 const LARGE_SCORE: &str = include_str!("../../../examples/compositions/microhouse_d_dorian.neu");
 const NIGHT_AXIS: &str =
     include_str!("../../../examples/compositions/night_axis/night_axis_master.neu");
+const OVERRIDE_DELAY: &str = include_str!("../../../examples/small/effects/override_delay.neu");
 const PHRASE: &str = concat!(
     "import '../motifs/phrase'\n",
     "voice phrase with synth :pluck = theme |> transpose(2)\n",
 );
+
+fn check_midi_override(app: &ApplicationCompositionRoot) {
+    let program = parse(OVERRIDE_DELAY).expect("override score parses");
+    let schedule = app.schedule(&program).expect("override score prepares");
+    for (mapping, trim, ceiling) in [("feedback_cc", 8, 95), ("mix_cc", 12, 110)] {
+        assert_eq!(
+            schedule.midi_cc_maps[mapping],
+            std::array::from_fn(|cc| (cc + trim).min(ceiling) as u8)
+        );
+    }
+}
+
+fn check_foreign_provider(app: &ApplicationCompositionRoot) {
+    let mut providers = RuntimeProviders::new();
+    providers
+        .bind(
+            StableKey::new("test.browser").unwrap(),
+            StableKey::new("curve.v1").unwrap(),
+            BTreeMap::from([(
+                "map".to_owned(),
+                ForeignOperationSignature {
+                    parameters: vec![DslType::Integer],
+                    result: DslType::Integer,
+                },
+            )]),
+            |_, args| {
+                let [PackageValue::Integer(cc)] = args else {
+                    return Err("expected a MIDI value".to_owned());
+                };
+                Ok(PackageValue::Integer(cc / 2))
+            },
+        )
+        .unwrap();
+    let source = "\
+effect curve.map(Integer): Integer
+reader = foreign_handler(curve, 'test.browser', 'curve.v1')
+adjacent(cc: Integer) = perform curve.map(cc) <= perform curve.map(cc + 1)
+increasing(cc: Integer) = true
+effect law curve.monotone = adjacent == increasing
+check law curve.monotone using reader over [range(0, 126)]
+cc_map(cc: Integer) = handle(reader, perform curve.map(cc))
+panel = {fader={level=0}, trim=4}
+fader = field_lens(panel, :fader)
+level = compose_lenses(fader, field_lens(panel.fader, :level))
+check lens level over [[panel], [0, 63]]
+step(gesture: <turn>, cc: Integer) = let next = set(level, panel, cc_map(cc)) in {level=view(level, next)}
+macro dimmer using step
+input controls : midi 'virtual'
+route controls cc 74 -> echoes.'feedback' using cc_map
+route controls -> macro dimmer where
+    cc 71 -> :turn
+    level -> echoes.'mix'
+";
+    let source = parse(source).unwrap();
+    let schedule = app
+        .clone()
+        .with_runtime_providers(providers)
+        .schedule(&source)
+        .unwrap();
+    assert_eq!(
+        schedule.midi_cc_maps["cc_map"],
+        std::array::from_fn(|cc| (cc / 2) as u8)
+    );
+    assert_eq!(
+        schedule.performance_macros["dimmer"].step("turn", 0, 127),
+        Some((0, &[63][..]))
+    );
+}
 
 fn main() {
     let program = parse(LARGE_SCORE).expect("the maintained large score parses");
@@ -42,6 +112,8 @@ fn main() {
         Arc::new(default_registry()),
     )
     .expect("application assembles without host resources");
+    check_midi_override(&app);
+    check_foreign_provider(&app);
     let mut document = DocumentSession::default();
     let initial = document.load(PHRASE, None).unwrap();
     assert_eq!(document.request_compile(), initial);

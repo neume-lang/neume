@@ -29,7 +29,7 @@
 //! to higher-level integrators since sample formats / SRC / warp
 //! algorithms are domain-specific.
 
-#![doc(html_root_url = "https://docs.rs/neume-live/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-live/0.2.0")]
 
 pub mod anytime_runtime;
 pub mod builtin_synth_host;
@@ -119,7 +119,8 @@ pub use runtime::{
 };
 pub use session::{
     ArrangementSection, AudioCaptureRoute, DeviceBinding, InputRoute, InputSource, LaunchQuantize,
-    MidiClockSessionConfig, Scene, Session, SessionTempoMap, SessionTempoPoint, SessionTempoRamp,
+    MidiClockSessionConfig, PerformanceRoute, Scene, Session, SessionTempoMap, SessionTempoPoint,
+    SessionTempoRamp,
 };
 pub use state_transfer::{
     AuthoredFingerprint, AuthoredPluginFormat, AuthoredState, EffectImplementation,

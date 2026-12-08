@@ -37,7 +37,7 @@ use num_rational::Ratio;
 use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
-use crate::ast::{DoStmt, Expr, HandlerClause, KwArg, MatchPattern};
+use crate::ast::{DoStmt, Expr, HandlerClause, KwArg, MatchCase, MatchPattern};
 use crate::lifecycle::dispatch_hook_effect;
 use crate::unparse::unparse_expr;
 
@@ -59,6 +59,15 @@ pub enum Value {
     Pitch(i32),
     /// Mini-notation source (kept lazy; mini parser materialises it).
     Mini(String),
+    /// A closed pattern or transform from the structural compiler.
+    PreparedScore(Arc<Expr>),
+    /// A tagged alternative with its optional payload.
+    Variant {
+        /// Tag without its leading colon.
+        label: String,
+        /// Payload when the alternative carries one.
+        payload: Option<Box<Value>>,
+    },
     /// `numerator/denominator` fraction kept exact.
     Fraction(i64, i64),
     /// Ordered list.
@@ -226,6 +235,9 @@ impl Env {
 /// Errors raised during evaluation.
 #[derive(Debug, thiserror::Error)]
 pub enum EvalError {
+    /// An unfinished score expression reached evaluation.
+    #[error("fill ?{0} before preparing the score")]
+    UnfilledHole(String),
     /// Identifier not in scope.
     #[error("unknown identifier `{0}`")]
     Unbound(String),
@@ -391,7 +403,30 @@ fn eval_full(
     rng: &mut ChaCha8Rng,
     handlers: &mut HandlerStack,
 ) -> Result<Value, EvalError> {
+    if matches!(expr, Expr::FieldAccess { .. })
+        && let Some(value) = selector_path(expr).and_then(|path| env.lookup(&path))
+    {
+        return Ok(value);
+    }
     match expr {
+        Expr::Lambda { .. } | Expr::Invoke { .. } => Err(EvalError::Unsupported {
+            form: "function value outside a typed definition",
+        }),
+        Expr::Variant { label, payload, .. } => Ok(Value::Variant {
+            label: label.clone(),
+            payload: payload
+                .as_ref()
+                .map(|value| eval_full(env, value, rng, handlers).map(Box::new))
+                .transpose()?,
+        }),
+        Expr::Destructure {
+            pat, value, body, ..
+        } => {
+            let value = eval_full(env, value, rng, handlers)?;
+            let scope = destructure(env, pat, &value)?;
+            eval_full(&scope, body, rng, handlers)
+        }
+        Expr::Hole { name, .. } => Err(EvalError::UnfilledHole(name.clone())),
         Expr::Number { value, .. } => Ok(Value::Number(*value)),
         Expr::Fraction {
             numerator,
@@ -486,16 +521,9 @@ fn eval_full(
             eval_full(&next, body, rng, handlers)
         }
         Expr::Match { scrutinee, cases } => {
-            let s = eval_full(env, scrutinee, rng, handlers)?;
-            for case in cases {
-                if let Some(bound) = match_pat(&case.pat, &s) {
-                    let next = env.bind_many(bound);
-                    return eval_full(&next, &case.body, rng, handlers);
-                }
-            }
-            Err(EvalError::NoMatch {
-                scrutinee: unparse_expr(scrutinee),
-            })
+            let value = eval_full(env, scrutinee, rng, handlers)?;
+            let (body, scope) = select_match(env, scrutinee, &value, cases)?;
+            eval_full(&scope, body, rng, handlers)
         }
         Expr::Do { body } => {
             let mut cur_env = env.clone();
@@ -536,6 +564,9 @@ fn eval_full(
                 args: vs,
             })
         }
+        Expr::WithInstance { .. } => Err(EvalError::Unsupported {
+            form: "scoped effect instance requires typed preparation",
+        }),
         Expr::Branch { tag, body } => {
             let v = eval_full(env, body, rng, handlers)?;
             Ok(Value::Branch {
@@ -699,12 +730,149 @@ fn eval_binop(
     }
 }
 
+/// Evaluate deterministic score selectors without exposing the pattern registry,
+/// stochastic generators or effect handlers to a guard.
+pub(crate) fn eval_selector(env: &Env, expr: &Expr) -> Result<Value, EvalError> {
+    if !is_selector_expr(expr) {
+        return Err(type_error(
+            "score selector",
+            "a pure scalar expression",
+            expr,
+        ));
+    }
+    eval(env, expr)
+}
+
+pub(crate) fn selector_path(expr: &Expr) -> Option<String> {
+    match expr {
+        Expr::Identifier { name, .. } => Some(name.clone()),
+        Expr::QualifiedIdent { parts, .. } => Some(parts.join(".")),
+        Expr::FieldAccess { obj, field_name } => {
+            Some(format!("{}.{field_name}", selector_path(obj)?))
+        }
+        _ => None,
+    }
+}
+
+fn is_selector_expr(expr: &Expr) -> bool {
+    match expr {
+        Expr::Number { .. }
+        | Expr::Fraction { .. }
+        | Expr::PitchAtom { .. }
+        | Expr::Symbol { .. }
+        | Expr::StringLit { .. }
+        | Expr::Identifier { .. }
+        | Expr::QualifiedIdent { .. }
+        | Expr::Hole { .. } => true,
+        Expr::FieldAccess { obj, .. } => is_selector_expr(obj),
+        Expr::Unary { .. }
+        | Expr::BinOp { .. }
+        | Expr::If { .. }
+        | Expr::Let { .. }
+        | Expr::Variant { .. }
+        | Expr::RecordExpr { .. }
+        | Expr::TupleExpr { .. } => crate::transform_checks::expr_children(expr)
+            .into_iter()
+            .all(is_selector_expr),
+        _ => false,
+    }
+}
+
+pub(crate) fn is_selector_binding(env: &Env, expr: &Expr) -> bool {
+    match expr {
+        Expr::Identifier { .. } | Expr::QualifiedIdent { .. } | Expr::FieldAccess { .. } => {
+            selector_path(expr).is_some_and(|name| env.lookup(&name).is_some())
+        }
+        Expr::If { .. } | Expr::Let { .. } => false,
+        _ => is_selector_expr(expr),
+    }
+}
+
+pub(crate) fn selector_bool(env: &Env, expr: &Expr, context: &str) -> Result<bool, EvalError> {
+    eval_selector(env, expr)?
+        .as_bool()
+        .ok_or_else(|| type_error(context, "bool", expr))
+}
+
+pub(crate) fn select_match<'a>(
+    env: &Env,
+    scrutinee: &Expr,
+    value: &Value,
+    cases: &'a [MatchCase],
+) -> Result<(&'a Expr, Env), EvalError> {
+    for case in cases {
+        let Some(bound) = match_pat(&case.pat, value) else {
+            continue;
+        };
+        let scope = env.bind_many(bound);
+        if let Some(guard) = &case.guard
+            && !selector_bool(&scope, guard, "match guard")?
+        {
+            continue;
+        }
+        return Ok((&case.body, scope));
+    }
+    Err(EvalError::NoMatch {
+        scrutinee: unparse_expr(scrutinee),
+    })
+}
+
+pub(crate) fn destructure(env: &Env, pat: &MatchPattern, value: &Value) -> Result<Env, EvalError> {
+    let bindings = match_pat(pat, value).ok_or_else(|| EvalError::NoMatch {
+        scrutinee: crate::unparse::unparse_match_pattern(pat),
+    })?;
+    let mut names = std::collections::BTreeSet::new();
+    if let Some((name, _)) = bindings.iter().find(|(name, _)| !names.insert(name)) {
+        return Err(EvalError::TypeError {
+            op: "destructuring".into(),
+            expected: "unique names".into(),
+            got: name.clone(),
+        });
+    }
+    Ok(env.bind_many(bindings))
+}
+
 fn match_pat(pat: &MatchPattern, value: &Value) -> Option<Vec<(String, Value)>> {
     match pat {
+        MatchPattern::Record { fields } => {
+            let Value::Record { fields: values, .. } = value else {
+                return None;
+            };
+            let mut bindings = Vec::new();
+            for field in fields {
+                let (_, value) = values.iter().find(|(name, _)| *name == field.name)?;
+                bindings.extend(match_pat(&field.pat, value)?);
+            }
+            Some(bindings)
+        }
+        MatchPattern::Tuple { items } => {
+            let Value::Tuple(values) = value else {
+                return None;
+            };
+            if items.len() != values.len() {
+                return None;
+            }
+            let mut bindings = Vec::new();
+            for (item, value) in items.iter().zip(values) {
+                bindings.extend(match_pat(item, value)?);
+            }
+            Some(bindings)
+        }
+        MatchPattern::Variant { label, payload } => match value {
+            Value::Variant {
+                label: found,
+                payload: Some(value),
+            } if found == label => match_pat(payload, value),
+            _ => None,
+        },
         MatchPattern::Wildcard => Some(Vec::new()),
         MatchPattern::Identifier { name } => Some(vec![(name.clone(), value.clone())]),
         MatchPattern::Symbol { name } => match value {
             Value::Symbol(s) if s == name => Some(Vec::new()),
+            Value::Variant {
+                label,
+                payload: None,
+            } if label == name => Some(Vec::new()),
             _ => None,
         },
         MatchPattern::Integer { value: v } => match value {

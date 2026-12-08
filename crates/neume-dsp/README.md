@@ -8,10 +8,9 @@ It also supplies meters for the resulting signal.
 
 ## Purpose
 
-A high-pass filter and a delay both work on stereo samples. Their behavior
-depends on the sample rate. An `EffectChain`
-keeps the processing state together and accepts parameter changes as the
-signal plays.
+An `EffectChain` processes stereo samples at the stream's sample rate.
+It holds the filters' and delays' processing state and accepts parameter
+changes during playback.
 
 ## Highlights
 

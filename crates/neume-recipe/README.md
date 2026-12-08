@@ -13,10 +13,9 @@ checkout.
 cargo run --locked -p neume-cli -- recipes --axis pitch list
 ```
 
-A recipe lens checks that you can read and update a metadata view
-while retaining the part you weren't editing. The evidence is for a
-declared finite carrier. An update can be undefined, for instance
-when the inverse fibers needed for that update have unequal sizes.
+A recipe lens reads and updates metadata while retaining the parts the
+view does not expose. Its evidence covers the declared finite domain.
+An update can be undefined when the inverse fibers have unequal sizes.
 The tests give concrete `get` and `put` examples and check their laws.
 Other tests show bridge identity, bridge composition, and where a
 bridge only has a partial domain.

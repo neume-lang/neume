@@ -1,17 +1,17 @@
 # Share a Neume score revision over AT Protocol
 
-Suppose someone wants to rearrange *Cycle Flower*. Send a reference
-to the revision you want them to start from. They can recover the
-exact source, edit the typed program in a JSON client, or listen
-to a checked recording you've included. A composition selects a
-revision. A *strong reference* to a revision contains its AT URI
-and its CID, so it still identifies the same record after you
-select a different revision. [Cycle Flower](../../examples/book/cyclic-interlocking/cycle-flower.neu)
+Share the particular revision of *Cycle Flower* you want someone to
+rearrange. They can recover the exact source, edit the typed program
+in a JSON client, and listen to a verified recording if you included
+one. A composition selects a revision. A *strong reference* uses the
+revision's AT URI and CID, so access to that record does not depend
+on the composition's later selections.
+[Cycle Flower](../../examples/book/cyclic-interlocking/cycle-flower.neu)
 
 ## Share the editable program
 
-From the checkout, use `preview-program` to produce a revision with an
-editable program. I'll use a test composition URI here.
+From the checkout, use `preview-program` to produce a revision with
+an editable program. The example uses a test composition URI.
 
 ```console
 cargo run --locked -p neume-atproto -- preview-program \

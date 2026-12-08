@@ -15,7 +15,7 @@
 //! Profiles can be loaded from TOML strings via [`profile_from_toml`].
 //! The TOML format encodes one device profile per file.
 
-#![doc(html_root_url = "https://docs.rs/neume-devices/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-devices/0.2.0")]
 
 pub mod profile;
 pub mod registry;

@@ -15,9 +15,8 @@ cargo run --locked -p neume-cli -- play examples/golden/synth_groups.neu \
   --output /tmp/neume-master.wav --stems /tmp/neume-stems
 ```
 
-Stem capture happens in the master traversal. So a stem and the master share
-the same sample positions, even when the paths differ in processing.
-Nonlinear effects may still affect how those files recombine.
+The stem tap and master render run in the same mixer traversal and share
+sample positions. Nonlinear effects can affect how the files recombine.
 [Stem stages and recombination](../../book/src/reference/offline-stems.md)
 
 A `Project` snapshot can retain bounded CLAP and VST3 state and check the

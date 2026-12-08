@@ -1,9 +1,8 @@
 # Accessibility
 
-You can edit, diagnose, play, stop, and save a Neume score using an
-LSP-capable editor and the command line. For instance, the editor can
-present a check failure alongside the source, and the CLI can write the
-same failure for inspection in a JSON reader.
+An LSP-capable editor can show diagnostics alongside the score. The CLI
+can play and stop the score and write diagnostics as JSON for use in
+another application.
 [Use Neume without relying on audio or the TUI](../how-to/use-neume-nonvisually.md)
 
 ## Interface guarantees in repository tests
@@ -25,7 +24,7 @@ code, and `Help:` hints in ordinary LSP diagnostic messages.
 Transport state is text. Focus is named in the status line. Session cells use
 distinct shapes for empty, filled, playing, and pending states. Mute, solo,
 and record use letters. Diagnostics name severity and code. Audio faults and
-recovery reports are complete text, not color-only alerts.
+recovery reports also appear as text.
 
 ### Machine-readable and non-audio state
 
@@ -66,7 +65,7 @@ combined or dropped.
 
 ## Terminal and assistive technology
 
-Use the CLI and your editor for a nonvisual workflow. The full-screen TUI
+Use the CLI and your editor with a screen reader. The full-screen TUI
 uses an alternate screen, whose contents a screen reader may expose
 differently depending on the terminal. For visual use, `--reduced-motion`
 disables source tinting and caps redraws at four per second. The meters

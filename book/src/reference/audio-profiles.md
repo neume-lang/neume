@@ -1,10 +1,8 @@
 # Audio profiles
 
-An *audio profile* specifies which physical streams the runtime opens.
-For instance, you can ask it to send the mix to one interface and read
-a microphone on another. The profile gives each stream its device ID,
-rate, buffer, and physical channel map. Use a project snapshot to store
-the state of the resulting performance. [Project file](project-format.md)
+An *audio profile* sets the device ID, sample rate, buffer, and channel map
+for each physical stream. It can send the mix to one interface and capture
+a microphone on another. A project snapshot stores performance settings. [Project file](project-format.md)
 
 The schema version is currently `3`. Unknown fields, invalid identifiers,
 duplicate roles, roles outside the requested channel count, and zero-valued
@@ -50,11 +48,10 @@ For every endpoint field, resolution uses this precedence:
 2. an explicit invocation override;
 3. the selected profile value.
 
-Source intent is a constraint, not a default. For example, the live stereo
-mix requires at least two output channels. A channel fallback may select a
-different supported count, but it can never select fewer channels than the
-source minimum or the highest assigned role. An armed track makes input
-semantically required.
+Live stereo requires at least two output channels. A fallback may select
+another supported count provided it still meets the source minimum and
+accommodates the highest assigned role. An armed track or a CV route
+requires an input stream.
 
 The resolver is pure. It receives one enumerated device catalog and returns an
 immutable open plan containing the resolved request, the negotiated endpoints,
@@ -92,8 +89,7 @@ backend-qualified device identity and the same rate:
 mode = "shared_device"
 ```
 
-Use `independent_bounded` for distinct physical identities. The complete
-example is intentionally explicit:
+Use `independent_bounded` for separate physical devices.
 
 ```toml
 {{#include ../../../examples/audio/split-clock.example.toml}}
@@ -113,11 +109,10 @@ blocks a callback, or hides a grossly incorrect device plan.
 | `max_correction_ppm` | Absolute source-rate correction limit. The default is 2,000 ppm. |
 | `proportional_gain_ppm` | Correction produced by a fill error equal to the target depth. |
 
-The default values retain about 42.7 ms on either side of the 2,048-frame
-target at 48 kHz. This is resilience capacity, not a promise of musical
-latency. Set the target only as deep as the hardware and callback jitter
-require. A sustained bridge overrun, underrun, or correction pinned at the
-limit indicates a bad route, insufficient capacity, or device clocks outside
+At 48 kHz the defaults give the queue about 42.7 ms of room on each side
+of its 2,048-frame target. Choose a target deep enough for the hardware
+and callback jitter. Measure round-trip latency separately. A sustained
+bridge overrun, underrun, or correction pinned at the limit indicates a bad route, insufficient capacity, or device clocks outside
 the declared operating envelope.
 
 Recorded input always enters the loop recorder after independent-clock
@@ -135,9 +130,8 @@ fill and correction under `--verbose`.
 
 Callback size is measured from the buffers CPAL actually supplies. When the
 backend timestamp is usable, Neume also publishes the device capture or
-playback distance. Otherwise the observed callback buffer is retained as a
-conservative one-way estimate. These are measured facts, not values copied
-from the requested profile.
+playback distance. If the backend supplies no usable timestamp, Neume uses the observed
+callback buffer as a conservative one-way estimate.
 
 Physical round-trip calibration is separate. It requires routing a real output
 back to a real input, emitting a probe, and detecting that probe over several
@@ -246,10 +240,10 @@ with a different profile.
 
 ## Recovery after a stream fault
 
-The runtime coordinator treats a stream fault as a transaction boundary. It
-stops transport, silences retained notes, records the fault, and moves device
-probing to the application control thread. No device enumeration, allocation,
-or stream construction occurs in the audio callback.
+On a stream fault, the runtime coordinator stops transport, silences held
+notes, and records the fault. The application control thread enumerates
+devices, allocates resources, and builds replacement streams outside the
+audio callback.
 
 The CLI and TUI poll that coordinator. Their automatic policy is exact-only:
 
@@ -300,7 +294,22 @@ count observed before the report. In text mode, the CLI emits a single-line
 object per line with the same runtime-owned facts. Repeated probe and failure
 statuses are suppressed until the state changes.
 
-Pure coordinator and formatting tests cover transaction decisions without
-claiming physical hardware results. Fault detection, persistent identity
-reappearance, host restart behavior, and audible gap measurements still need
-representative device tests before release signoff.
+Coordinator and formatting tests cover recovery decisions. Release
+verification on physical devices still measures fault detection, device
+reappearance, restart behavior, and the audible gap.
+
+## Capture channels for CV
+
+A score with a CV route requires an input stream wide enough for its
+highest referenced physical channel. A route reads the one-based
+channel in the host stream before named audio-bus mapping or polarity
+changes. For `cv 5`, the negotiated input count must be at least five.
+That channel is numbered `4` in the profile's zero-based role table.
+A CV route can use the channel while the recorder is open.
+
+The profile selects the capture device and clock relationship. The
+score's `from` and `to` set the calibration. Check the exact negotiated
+channel count with `:audio-profile status` and read the normalized
+input with `:macros`. When changing interfaces, measure both endpoints
+on the new channel, then update the route.
+[Patch and calibrate CV](../how-to/route-cv-in.md)

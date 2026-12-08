@@ -1,8 +1,8 @@
 # Give the series a register and rhythm
 
-What would make `[0, 1]` and `[4, 6]` sound like two groups? I'll keep the
-first two notes close to middle C and put the other two an octave above
-where you might expect them. Add `register_path`, `event_rhythm`,
+Give the classes `[0, 1]` pitches near middle C and put `[4, 6]` an
+octave above the E and F sharp there. The leap helps the last two notes
+sound like a group. Add `register_path`, `event_rhythm`,
 `realization_plan`, and `ordered_midi` to the import.
 
 ```neume

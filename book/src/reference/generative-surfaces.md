@@ -1,8 +1,8 @@
 # Generative music surfaces
 
-This page lists the executable DSL surfaces used by the tradition tutorials.
-It is reference material: signatures, defaults, registry boundaries, and
-output behavior.
+Use the functions here to generate a cycle, split a pattern into roles,
+or realize a melody under a modal frame. The tables give their arguments
+and defaults.
 
 ## Cycle and onset generation
 
@@ -13,11 +13,9 @@ output behavior.
 | Euclidean rhythm | `euclid(k, n, rot?, note?, vel?)` | `OnsetSet<n>` realization | maximally even cyclic onset pattern |
 | onset mask | `onsets(mask, note?, vel?)` | bit mask with `N <= 64` | cyclic onset pattern |
 
-`punctuation` is a source constructor: it does not need `"" |>`. `strength`
-defaults to `1.0`. `hits` uses one-based phase numbers so they match the
-counts musicians write and say; `steps` defaults to the active meter's pulse
-count. `onsets` remains useful for machine-generated bit masks, while `hits`
-is normally more legible in hand-authored source. Euclidean `rot` defaults to
+Call `punctuation` directly to build a pattern. Its `strength` defaults
+to `1.0`. Give `hits` one-based phase numbers. Its `steps` defaults to
+the active meter's pulse count. Use `onsets` to supply a Boolean mask. Euclidean `rot` defaults to
 `0`. Optional note and velocity values use the registered defaults when
 omitted.
 
@@ -74,9 +72,8 @@ fixed.
 | directed walk | `mode_walk(:frame, steps=N, step=1, seed=...)` | constructs a seeded traversal of ascent/descent carriers |
 
 `steps` controls output density and `step` defaults to `1`. A missing explicit
-seed is derived from `@seed` and the stable composition path. Do not repeat
-the root seed at every call: supply `seed=` only when a local branch
-deliberately needs a different stream.
+seed is derived from `@seed` and the stable composition path. Set `seed=`
+on a local branch to choose a separate stream.
 
 Frame names used by the book:
 
@@ -85,8 +82,7 @@ Frame names used by the book:
 | `rast` | `maqam_24edo` | tonic, shahed, ghammaz, named ajnas |
 | `yaman` | `sruti_22` | ascent, descent, vadi, samvadi, characteristic motion |
 
-The tuning key is a realization strategy, not a statement that performance
-practice uses an equal division.
+The tuning key selects how Neume realizes the frame for playback.
 
 ## Ornament realization
 
@@ -129,7 +125,7 @@ The walk resolves a typed GIS or groupoid recipe, builds an exact finite
 `Mass`, and produces a reproducible trajectory from the composition seed
 path.
 
-Supported tutorial-facing carrier shapes:
+The tutorials use these three kinds of walk.
 
 - scalar EDO pitch recipes;
 - coordinate lists for free-abelian just-intonation recipes;

@@ -1377,6 +1377,15 @@ pub enum PerfLogError {
 
 /// Replay a command word against the existing headless runtime abstractions.
 pub fn replay(log: &PerformanceLog, source: &str) -> Result<ReplayResult, PerfLogError> {
+    replay_with_scheduler(log, source, neume_dsl::schedule)
+}
+
+/// Replay with the application's scheduler and its runtime provider attachments.
+pub fn replay_with_scheduler(
+    log: &PerformanceLog,
+    source: &str,
+    scheduler: impl FnOnce(&neume_dsl::Program) -> Result<neume_dsl::Schedule, neume_dsl::ScheduleError>,
+) -> Result<ReplayResult, PerfLogError> {
     if log.is_truncated() {
         return Err(PerfLogError::Truncated {
             commands: log.entries.dropped(),
@@ -1394,15 +1403,16 @@ pub fn replay(log: &PerformanceLog, source: &str) -> Result<ReplayResult, PerfLo
 
     let program =
         neume_dsl::parse(source).map_err(|errors| PerfLogError::Source(format!("{errors:?}")))?;
-    let schedule =
-        neume_dsl::schedule(&program).map_err(|error| PerfLogError::Source(error.to_string()))?;
-    let mut session = crate::from_program(&program, "performance replay")
-        .map_err(|error| PerfLogError::Source(error.to_string()))?;
+    let schedule = scheduler(&program).map_err(|error| PerfLogError::Source(error.to_string()))?;
+    let bpm = schedule.bpm;
+    let mut session =
+        crate::from_program_with_scheduler(&program, "performance replay", |_| Ok(schedule))
+            .map_err(|error| PerfLogError::Source(error.to_string()))?;
     let transport = Transport::new();
     transport.set_ppq(DEFAULT_PPQ);
     transport.set_meter(session.meter.beats_per_bar, session.meter.beat_unit);
     transport.set_cycle_ticks(session.bar_ticks(transport.ppq()));
-    transport.set_bpm(schedule.bpm);
+    transport.set_bpm(bpm);
     let engine = Engine::new(transport.clone());
     let mut launcher = Launcher::new();
     let mut transcript = Vec::with_capacity(log.entries.len() + log.evidence.len());
@@ -1666,7 +1676,7 @@ pub fn replay(log: &PerformanceLog, source: &str) -> Result<ReplayResult, PerfLo
         .collect();
     Ok(ReplayResult {
         pattern,
-        bpm: schedule.bpm,
+        bpm,
         end_tick,
         transcript,
         revisions,
@@ -2113,6 +2123,19 @@ mod tests {
         let result = replay(&demo_log(), SOURCE).unwrap();
         assert!(!result.pattern().events().is_empty());
         assert_eq!(result.transcript().len(), 5);
+    }
+
+    #[test]
+    fn replay_uses_the_host_provider_table_when_reconstructing_routes() {
+        let source = include_str!("../../../examples/small/effects/foreign_delay.neu");
+        let log = PerformanceLog::new(LogHeader {
+            source_hash: crate::sha256_hex(source.as_bytes()),
+            ..demo_log().header
+        });
+        let result = replay_with_scheduler(&log, source, neume_standard::schedule).unwrap();
+        let routes = &result.final_session().routes;
+        assert_eq!(routes[0].cc_map.as_deref().unwrap()[40], 30);
+        assert_eq!(routes[1].cc_map.as_deref().unwrap()[40], 46);
     }
 
     #[test]

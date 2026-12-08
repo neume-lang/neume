@@ -66,9 +66,8 @@ Examples include:
   bound; and
 - misleading security or provenance evidence that could cause unsafe trust.
 
-A crash in an unrestricted local development build is not automatically a
-vulnerability. The report should explain which trust boundary or protected
-resource is crossed.
+For a crash in an unrestricted local development build, explain how
+it crosses a trust boundary or affects a protected resource.
 
 ## Handling process
 
@@ -102,9 +101,9 @@ following applicable law or a recognized coordinated-disclosure process.
 
 ## Exercising the reporting process
 
-Maintainers use a synthetic report to check the private reporting route,
-response times, severity assessment, and urgent credential escalation. The
-release reviewer needs a dated record of the route tested, results,
-unresolved gaps, and who will address them. Keep detailed records in the
-private reporting channel. Commit only the evidence that can be published
-with the release. [Release readiness](release/readiness/README.md)
+Maintainers rehearse the private reporting route with a synthetic
+report. The dated release evidence records response times, severity
+assessment, urgent credential escalation, remaining gaps, and their
+owners. Keep details in the private channel and commit only the
+publishable evidence.
+[Release readiness](release/readiness/README.md)

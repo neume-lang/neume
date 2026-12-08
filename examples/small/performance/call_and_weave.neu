@@ -1,0 +1,80 @@
+@bpm 108
+@root 'D4'
+@scale :rast
+@tuning :maqam_24edo
+
+bus pulse_bus : synth 'epiano'
+bus interlock_bus : synth 'epiano'
+bus call_bus : synth 'epiano'
+bus lifted_answer_bus : synth 'epiano'
+bus tucked_answer_bus : synth 'epiano'
+send echoes : delay time=0.375 feedback=0.24 mix=0.32
+send pulse_bus -> echoes amount=-11
+send interlock_bus -> echoes amount=-11
+send call_bus -> echoes amount=-11
+send lifted_answer_bus -> echoes amount=-11
+send tucked_answer_bus -> echoes amount=-11
+
+# Rhythm chooses when a contour landmark sounds.
+Pulse = axis(:down, :e, :and, :a, :back, :uh, :up, :tail)
+Landmark = axis(:home, :turn, :crest, :gap)
+anchor = 1
+interval_contour(start: Integer, first: Integer, second: Integer) = family(Landmark, start, start + first, start + first + second, 0)
+call_contour = interval_contour(anchor, 1, 2)
+answer_contour = interval_contour(anchor + 2, -1, -1)
+pulse_map = index_map(Pulse, Landmark, :home, :gap, :gap, :gap, :crest, :gap, :gap, :gap)
+interlock_map = index_map(Pulse, Landmark, :home, :gap, :turn, :gap, :crest, :gap, :turn, :gap)
+reply_map = index_map(Pulse, Landmark, :gap, :home, :gap, :turn, :gap, :crest, :gap, :gap)
+tuck_map = index_map(Pulse, Landmark, :gap, :home, :gap, :turn, :gap, :gap, :gap, :crest)
+
+# Focus the reply contour and leave the call and phrase settings in place.
+phrase = {call=call_contour, reply=answer_contour, reply_lift=2}
+get_reply(parts: {reply: Family[Landmark, Integer] | rest}) = parts.reply
+put_reply(parts: {reply: Family[Landmark, Integer] | rest}, contour: Family[Landmark, Integer]) = update(parts, reply=contour)
+lift_degrees(contour: Family[Landmark, Integer], steps: Integer) = tabulate(Landmark, fn (point: Index[Landmark]) => let degree = contour[point] in if degree == 0 then 0 else degree + steps)
+raised = put_reply(phrase, lift_degrees(get_reply(phrase), phrase.reply_lift))
+
+pulse = reindex(call_contour, pulse_map)
+interlock = reindex(call_contour, interlock_map)
+call = reindex(get_reply(phrase), reply_map)
+lifted_answer = reindex(get_reply(raised), reply_map)
+tucked_answer = reindex(get_reply(raised), tuck_map)
+
+voice pulse on pulse_bus = degree_grid(pulse)
+voice interlock on interlock_bus = degree_grid(interlock)
+voice call on call_bus = degree_grid(call)
+voice lifted_answer on lifted_answer_bus = degree_grid(lifted_answer)
+voice tucked_answer on tucked_answer_bus = degree_grid(tucked_answer)
+
+section 'Pulse' bars 0..1 voices [pulse]
+section 'Interlock' bars 1..2 voices [interlock]
+section 'Call' bars 2..3 voices [call]
+section 'Lift' bars 3..4 voices [lifted_answer]
+section 'Tuck' bars 4..5 voices [tucked_answer]
+
+# Each knob edits one field. Both fields inform the musical outputs.
+set_density(state: {dense: Bool | rest}, value: Bool) = update(state, dense=value)
+set_lift(state: {lift: Bool | rest}, value: Bool) = update(state, lift=value)
+read_density(state: {dense: Bool, lift: Bool}, cc: Integer) = if cc < 52 then set_density(state, false) else if cc > 75 then set_density(state, true) else state
+
+move(state: {dense: Bool, lift: Bool}, gesture: <density, reply>, cc: Integer) = match gesture with
+    :density -> read_density(state, cc)
+    :reply -> set_lift(state, cc >= 64)
+
+answer_slot(state: {dense: Bool, lift: Bool}) = if state.lift then if state.dense then 2 else 1 else 0
+tail(state: {dense: Bool, lift: Bool}) = if state.dense then if state.lift then 28 else 44 else if state.lift then 67 else 53
+wetness(state: {dense: Bool, lift: Bool}) = if state.lift then if state.dense then 66 else 96 else 32
+lanes(state: {dense: Bool, lift: Bool}) = {texture=if state.dense then 1 else 0, response=answer_slot(state), feedback=tail(state), wet=wetness(state)}
+step(state: {dense: Bool, lift: Bool}, gesture: <density, reply>, cc: Integer) = let next = move(state, gesture, cc) in (lanes(next), next)
+
+macro weave using step over [{dense=false, lift=false}, {dense=true, lift=false}, {dense=false, lift=true}, {dense=true, lift=true}]
+
+# Patch bay. Change the hardware and destinations here.
+input knobs : midi 'IAC Driver Bus 1'
+route knobs -> macro weave where
+    cc 21 -> :density
+    cc 22 -> :reply
+    texture -> scene ['Pulse', 'Interlock']
+    response -> scene ['Call', 'Lift', 'Tuck']
+    feedback -> echoes.'feedback'
+    wet -> echoes.'mix'

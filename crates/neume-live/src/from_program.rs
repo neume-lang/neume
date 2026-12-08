@@ -48,6 +48,15 @@ use neume_synth::DRUM_CHANNEL;
 /// Failure modes for [`from_program`].
 #[derive(Debug, thiserror::Error)]
 pub enum FromProgramError {
+    /// A supplied schedule omitted a checked mapping needed by the source.
+    #[error("schedule has no prepared MIDI mapping `{0}`")]
+    MissingMidiMap(String),
+    /// A named scene bank cannot be resolved against the prepared session.
+    #[error("route from `{0}` needs distinct session scene names and valid mapping outputs")]
+    InvalidSceneBank(String),
+    /// A prepared macro or one of its route bindings is missing or invalid.
+    #[error("could not prepare performance macro `{0}` against the session's inputs and scenes")]
+    InvalidPerformanceMacro(String),
     /// The underlying `neume_dsl::schedule` call failed.
     #[error(transparent)]
     Schedule(#[from] ScheduleError),
@@ -500,6 +509,9 @@ where
         .iter()
         .filter_map(|stmt| match stmt {
             Stmt::RouteDecl { source, .. } => Some(source.as_str()),
+            Stmt::PerformanceRouteDecl {
+                source, controls, ..
+            } if controls.iter().all(|control| control.cv.is_none()) => Some(source.as_str()),
             _ => None,
         })
         .collect();
@@ -546,13 +558,62 @@ where
                 source,
                 filter,
                 target,
+                mapping,
                 ..
             } => {
+                let cc_map = mapping
+                    .as_ref()
+                    .map(|name| {
+                        sched
+                            .midi_cc_maps
+                            .get(name)
+                            .map(AsRef::<[u8]>::as_ref)
+                            .or_else(|| sched.midi_cc_transitions.get(name).map(AsRef::as_ref))
+                            .map(Box::from)
+                            .ok_or_else(|| FromProgramError::MissingMidiMap(name.clone()))
+                    })
+                    .transpose()?;
                 session.routes.push(InputRoute {
                     source: source.clone(),
                     filter: filter.clone(),
                     target: target.clone(),
+                    cc_map,
+                    cc_state: 0,
+                    cc_selection: None,
                 });
+            }
+            Stmt::PerformanceRouteDecl {
+                name,
+                source,
+                controls,
+                outputs,
+                ..
+            } => {
+                let invalid = || FromProgramError::InvalidPerformanceMacro(name.clone());
+                let table = sched.performance_macros.get(name).ok_or_else(invalid)?;
+                let targets = table
+                    .lanes
+                    .iter()
+                    .map(|lane| {
+                        outputs
+                            .iter()
+                            .find(|output| &output.lane == lane)
+                            .map(|output| output.target.clone())
+                            .ok_or_else(invalid)
+                    })
+                    .collect::<Result<_, _>>()?;
+                session
+                    .performance_routes
+                    .push(crate::session::PerformanceRoute {
+                        name: name.clone(),
+                        source: source.clone(),
+                        controls: controls.clone(),
+                        outputs: targets,
+                        table: table.clone(),
+                        state: 0,
+                        selections: [None; neume_dsl::MAX_PERFORMANCE_LANES],
+                        inputs: Default::default(),
+                    });
             }
             _ => {}
         }
@@ -608,6 +669,22 @@ where
             .push(EffectSlot::new(kind));
     }
 
+    if let Some(route) = session
+        .routes
+        .iter()
+        .find(|route| !route.scene_bank_is_valid(&session))
+    {
+        return Err(FromProgramError::InvalidSceneBank(route.source.clone()));
+    }
+    if let Some(route) = session
+        .performance_routes
+        .iter()
+        .find(|route| !route.valid(&session))
+    {
+        return Err(FromProgramError::InvalidPerformanceMacro(
+            route.name.clone(),
+        ));
+    }
     Ok(session)
 }
 

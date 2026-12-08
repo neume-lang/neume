@@ -1,12 +1,10 @@
 # neume-structure
 
-Suppose five parts belong to a cycle and each enters at a named
-point. We may want to refer to those parts and relationships long
-before we assign notes to them. `MusicalDiagram` represents entities
-and ordered relations, while `MusicalContext` gives us constraints
-such as meter, tuning, and instrumental capabilities. Stable typed
-identities let an analysis or a derived result refer back to the
-objects it came from.
+A `MusicalDiagram` can represent five parts and their entries in a cycle
+before a realizer chooses the notes. It records entities and ordered
+relations. `MusicalContext` holds the meter, tuning, and instrumental
+capabilities. Stable typed IDs connect analyses and derived results
+to their sources.
 
 Use package-defined sorts for the domain values. A chord voicing,
 a serial row, and a cyclic role can have different sorts while

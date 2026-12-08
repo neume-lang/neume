@@ -25,7 +25,7 @@ neume-cat     = { path = "../neume-cat" }
 neume-constraint = { path = "../neume-constraint" }
 neume-core    = { path = "../neume-core" }
 neume-cyclic  = { path = "../neume-cyclic" }
-neume-dsl     = { path = "../neume-dsl" }
+neume-dsl     = { path = "../neume-dsl", features = ["migration"] }
 neume-foreign = { path = "../neume-foreign" }
 neume-dsp     = { path = "../neume-dsp" }
 neume-ext     = { path = "../neume-ext" }
@@ -56,6 +56,7 @@ ctrlc         = "3"
 hound         = { workspace = true }
 serde         = { workspace = true }
 serde_json    = { workspace = true }
+tempfile      = "3"
 thiserror     = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -67,4 +68,3 @@ midly      = { workspace = true }
 neume-app  = { path = "../neume-app" }
 predicates = "3"
 sha2       = { workspace = true }
-tempfile   = "3"

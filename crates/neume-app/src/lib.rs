@@ -5,7 +5,7 @@
 //! selection with [`ApplicationCompositionRoot::assemble`]. The crate knows
 //! no concrete musical package and has no live, audio, protocol, or UI stack.
 
-#![doc(html_root_url = "https://docs.rs/neume-app/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-app/0.2.0")]
 
 pub mod actions;
 pub mod document;
@@ -15,9 +15,9 @@ use std::fmt;
 use std::sync::Arc;
 
 use neume_dsl::{
-    ExpandedProgram, NamedMaterialization, Program, Schedule, ScheduleError,
-    StructuralRealizationBoundary, TracedSchedule, schedule_traced_with_realization_and_registry,
-    schedule_with_realization_and_registry,
+    CompileDiagnostic, Compiler, ExpandedProgram, NamedMaterialization, Program, RuntimeProviders,
+    Schedule, ScheduleError, StructuralRealizationBoundary, TracedSchedule,
+    schedule_traced_with_runtime_providers, schedule_with_runtime_providers,
 };
 use neume_package::{
     PackageDefinition, PackageId, PackageRegistry, PackageRegistryError, RegistryId,
@@ -127,6 +127,7 @@ pub struct ApplicationCompositionRoot {
     packages: RegistrySnapshot,
     realization: BundledRealizationBoundary,
     transforms: Arc<PatternTransformRegistry>,
+    providers: RuntimeProviders,
 }
 
 impl fmt::Debug for ApplicationCompositionRoot {
@@ -136,6 +137,7 @@ impl fmt::Debug for ApplicationCompositionRoot {
             .field("packages", &self.packages)
             .field("realization", &self.realization)
             .field("transforms", &self.transforms.names())
+            .field("providers", &self.providers)
             .finish()
     }
 }
@@ -213,6 +215,7 @@ impl ApplicationCompositionRoot {
             packages: registry.snapshot(),
             realization: BundledRealizationBoundary { boundaries },
             transforms,
+            providers: RuntimeProviders::new(),
         })
     }
 
@@ -228,24 +231,46 @@ impl ApplicationCompositionRoot {
         &self.transforms
     }
 
+    /// Select the runtime providers used by the resulting application root.
+    #[must_use]
+    pub fn with_runtime_providers(mut self, providers: RuntimeProviders) -> Self {
+        self.providers = providers;
+        self
+    }
+
+    /// Borrow the runtime providers installed in this application root.
+    #[must_use]
+    pub const fn runtime_providers(&self) -> &RuntimeProviders {
+        &self.providers
+    }
+
+    /// Check and expand source against this application's packages and providers.
+    pub fn elaborate(&self, program: &Program) -> Result<ExpandedProgram, Vec<CompileDiagnostic>> {
+        Compiler::new(&self.packages)
+            .with_runtime_providers(&self.providers)
+            .elaborate(program)
+    }
+
     /// Elaborate against the selected packages, realize typed structure, and
     /// produce the generic event schedule.
     pub fn schedule(&self, program: &Program) -> Result<Schedule, ScheduleError> {
-        schedule_with_realization_and_registry(
+        schedule_with_runtime_providers(
             program,
             &self.packages,
             &self.realization,
             &self.transforms,
+            &self.providers,
         )
     }
 
     /// Schedule while retaining the deterministic semantic render trace.
     pub fn schedule_traced(&self, program: &Program) -> Result<TracedSchedule, ScheduleError> {
-        schedule_traced_with_realization_and_registry(
+        schedule_traced_with_runtime_providers(
             program,
             &self.packages,
             &self.realization,
             &self.transforms,
+            &self.providers,
         )
     }
 }

@@ -12,7 +12,7 @@
 //! Lawful structural optics live in [`neume_transform::StructuralOptic`] and
 //! are registered through [`neume_transform::FocusRegistry`].
 
-#![doc(html_root_url = "https://docs.rs/neume-pattern-transform/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-pattern-transform/0.2.0")]
 
 pub mod accent;
 pub mod approach;

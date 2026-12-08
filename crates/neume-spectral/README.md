@@ -1,11 +1,9 @@
 # neume-spectral
 
-Suppose we give one partial the ratio 5/4 and later move it to
-6/5. Both values are exact, though the instrument we eventually
-choose may approximate them. Use `PartialSpectrum` for the ratios
-and their amplitudes and a retuning trajectory to say when each
-change occurs. `PrimeBasis` and `LatticeSonority` let you work
-with the ratios as exponents of primes.
+Use `PartialSpectrum` to store exact ratios and their amplitudes.
+A retuning trajectory records when a partial moves, for example from
+5/4 to 6/5. The target instrument may approximate those ratios.
+`PrimeBasis` and `LatticeSonority` represent ratios as exponents of primes.
 
 Here we let a partial move from 5/4 to 6/5 while keeping the
 reference partial at 1/1, then ask for a MIDI approximation.

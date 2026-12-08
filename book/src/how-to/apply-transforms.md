@@ -1,9 +1,7 @@
 # Apply transforms to a voice
 
-A *transform* takes one pattern and produces another. With `|>`, whatever
-is to the left becomes the input on the right. I'll start with the hats
-because the difference between the even and odd slots is easier to hear
-there than it is in the kick.
+The pipe `|>` passes a pattern on the left to the transform on the right.
+Listen for the changed spacing between the hi-hat notes.
 
 ```neume
 percussion drums = kit :default
@@ -16,9 +14,8 @@ in the TUI to see which notes actually fall on that grid.
 
 ## Compose into a named transform
 
-Suppose you want the same timing and velocity operations on the kick,
-snare, and hats. Keep the notes in their own voices and give the common
-operation a name. `__in__` occupies the place where the input pattern goes.
+Name the transform to apply the same timing and velocity changes to the
+kick, snare, and hi-hat voices. Write `__in__` where the input pattern goes.
 
 ```neume
 transform groove = __in__ |> swing(7, 16) |> humanize(4, 3) |> velocity_arc(0, 16, 10, 0.82)
@@ -43,15 +40,14 @@ seed and the position of the transform in the expression.
 
 ## Order matters
 
-Try swapping the operators in `groove`. In the original, swing sees the
-onsets before we move them with `humanize`. With humanization first, it
-sees the perturbed onsets. I put changes to the grid before the small
-timing variations when I want the grid to be the basis for both.
+Reverse the operators in `groove` and compare the onsets. The original
+swings the grid before adding random offsets. If you humanize first, an
+offset can move a note off the grid that `swing` acts on.
 
 ## Use transforms with combinators
 
-If we want to shape a phrase over several patterns, group the whole
-sequence before applying the transform.
+Put parentheses around the sequence to apply one transform across all of
+its patterns.
 
 ```neume
 let intro = "bd ~ ~ ~"

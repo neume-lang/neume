@@ -583,6 +583,7 @@ fn expr_kind(expr: &Expr) -> &'static str {
         Expr::If { .. } => "if-expression",
         Expr::Let { .. } => "let-binding",
         Expr::Match { .. } => "match",
+        Expr::Hole { .. } => "hole",
         Expr::Do { .. } => "do-block",
         Expr::Quote { .. } => "quote",
         Expr::At { .. } => "at-selector",

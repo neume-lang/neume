@@ -1,9 +1,8 @@
 # Crate map
 
-The Neume workspace separates the types used to represent any score from the
-types used by a particular musical model. For instance, `neume-core` owns
-events and time, while `neume-tonal` supplies the vocabulary and operations
-for Western tonal music. Crate boundaries may change between prereleases.
+`neume-core` defines events and time for any score. Model crates such as
+`neume-tonal` add vocabulary and operations for a musical tradition.
+Crate ownership may change between prereleases.
 
 For per-crate Rust API documentation, run `cargo doc --workspace --open` in the workspace root, or browse the source under [`crates/`](https://github.com/neume-lang/neume/tree/main/crates) on GitHub.
 
@@ -14,7 +13,7 @@ The data types that compose into music: events, patterns, voices, sections, comp
 | Crate | One-line role |
 | --- | --- |
 | [`neume-core`](https://github.com/neume-lang/neume/tree/main/crates/neume-core) | Immutable `Event`, `Pattern<E>`, `Voice<E>`, `Section<E>`, `Composition<E>`, `Album<E>`, ticks / meter, plus the panproto Schema definitions for each and the migrations between them. |
-| [`neume-structure`](https://github.com/neume-lang/neume/tree/main/crates/neume-structure) | Theory-indexed structural IDs, explicit musical contexts, diagrams, regions, analyses, and derivation carriers. |
+| [`neume-structure`](https://github.com/neume-lang/neume/tree/main/crates/neume-structure) | Theory-indexed structural IDs, finite axes and index maps, musical contexts, diagrams, regions, analyses, and derivation carriers. |
 | [`neume-cat`](https://github.com/neume-lang/neume/tree/main/crates/neume-cat) | Categorical traits and bounded law checkers for categories, weighted paths, correspondences, projection functors, and realization lifts. The core traits use Rust types. Theory presentations and model evidence use `panproto-gat`. |
 | [`neume-analysis`](https://github.com/neume-lang/neume/tree/main/crates/neume-analysis) | Registered feature analyzers over patterns and structural analysis carriers from `neume-structure`. |
 | [`neume-constraint`](https://github.com/neume-lang/neume/tree/main/crates/neume-constraint) | Reusable hard and soft multi-voice constraints consumed by realization policies. |
@@ -36,7 +35,7 @@ The data types that compose into music: events, patterns, voices, sections, comp
 
 Packages add tradition-specific sorts, vocabulary, transformations,
 constraints, policies, realizers, diagnostics, and notation through the open
-registry. None of these crates defines universal musical truth.
+registry. A score selects the packages that fit the music it represents.
 
 | Crate | One-line role |
 | --- | --- |
@@ -49,12 +48,12 @@ registry. None of these crates defines universal musical truth.
 
 ## Surface language
 
-The `.neu` text-to-AST pipeline plus the AST.
+The parser, abstract syntax tree, and compiler for `.neu` source.
 
 | Crate | One-line role |
 | --- | --- |
 | [`neume-grammar`](https://github.com/neume-lang/neume/tree/main/crates/neume-grammar) | The tree-sitter grammar for `.neu` files. Ships the `LANGUAGE` constant, the precompiled `parser.c`, and `highlights.scm`. Its C FFI shim is the parser boundary. |
-| [`neume-dsl`](https://github.com/neume-lang/neume/tree/main/crates/neume-dsl) | The DSL frontend: AST, tree-sitter walker, canonical unparser, module and macro expansion, structural type checking, package resolution, effect handlers, structural realization boundary, and generic pattern scheduling. |
+| [`neume-dsl`](https://github.com/neume-lang/neume/tree/main/crates/neume-dsl) | The DSL frontend: AST, tree-sitter walker, canonical unparser, module and macro expansion, structural type checking, package resolution, effect handlers and runtime provider contracts, structural realization boundary, and generic pattern scheduling. |
 
 ## Pattern transforms and history
 
@@ -150,9 +149,8 @@ The principal semantic boundaries follow this direction:
 | Package-owned view modules plus `neume-foreign` | Bidirectional structural and notation views with explicit complements. |
 | `neume-output` | One-way concrete file exports. |
 
-Dependencies flow from package and surface crates toward these universal
-layers. The universal layers do not dispatch on package names or reinterpret
-display strings as structure.
+Package and application crates depend on shared score types. Packages
+register typed operations against those types.
 
 ## See also
 

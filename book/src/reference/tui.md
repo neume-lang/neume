@@ -1,10 +1,10 @@
 # TUI
 
-Open a `.neu` file with `neume-tui FILE.neu` to edit it and inspect its
-schedule. The same window can turn into a session grid for performance.
-Use `--audio-profile PROFILE.toml` to select the devices for live playback.
-The TUI opens an empty buffer if you omit the file. In a source checkout,
-run it with `cargo run --release -p neume-tui --` followed by the same arguments.
+Run `neume-tui FILE.neu` to edit a score and inspect its schedule. Press
+F2 to switch to the session grid for performance. Use
+`--audio-profile PROFILE.toml` to select live playback devices. Omit the
+file to open an empty buffer. In a checkout, pass the same arguments
+after `cargo run --release -p neume-tui --`.
 
 Add `--reduced-motion` to disable animated source playback tinting and limit
 visual redraws to four frames per second. Input and the 30 Hz control loop stay
@@ -12,14 +12,11 @@ responsive.
 
 ## Layout
 
-Three regions:
+The source pane sits on the left. Open inspectors on the right with
+the function keys. The status bar shows the transport, current bar,
+active section, focused pane, mode, and last message.
 
-- **Source pane (left)**: the parsed source with syntax highlighting.
-- **Inspector panel (right)**: per-area widgets toggled with function keys.
-- **Status bar (bottom)**: BPM, current bar, active section, focused pane,
-  textual transport state, last message, and mode indicator.
-
-A help overlay (F1) covers the screen with a cheat-sheet of every keybind grouped by category. An ex-command bar opens at the bottom on `:` or `Alt-x`.
+Press F1 for the key bindings. Open the command bar with `:` or Alt-x.
 
 ## Modes
 
@@ -30,9 +27,23 @@ A help overlay (F1) covers the screen with a cheat-sheet of every keybind groupe
 
 Toggle modes with **F2**. The active mode is shown in the status bar.
 
+MIDI scene banks launch through the Improv grid. A single incoming
+CC can also change a plugin or DSP parameter through another route.
+If a law fails on reload, F3 shows the counterexample while the last
+valid session remains active.
+[Two-knob performance patch](../how-to/route-midi-in.md#map-two-knobs-to-phrases-and-effects)
+
+Run `:macros` to list the score's macro names, gesture sources, and
+timing. For a CV route, each command invocation reads the latest
+captured input and its mapped gesture value. Alt-l opens the log
+with the full list. Use Improv to watch the scene launches and F9
+on the destination track to inspect parameter values.
+[Calibrate CV and bind a gesture](../how-to/route-cv-in.md#calibrate-the-range)
+[Play a shared two-knob macro](../how-to/route-midi-in.md#play-a-shared-two-knob-macro)
+
 ## Universal keybinds
 
-These work in any mode and any focus:
+These bindings work in either mode and from any pane.
 
 | Key | Action |
 | --- | --- |
@@ -141,17 +152,16 @@ or full-reload path. `:parse`, `Alt-r`, and saving cancel a pending automatic
 revision and process the current buffer immediately.
 
 `:watch on` polls the currently bound source file on the TUI's existing tick.
-An external change replaces an unmodified editor buffer, waits for the same
-debounce boundary, and enters the same reparse path. If the editor contains
+When the source changes on disk, the TUI loads it into an unmodified
+buffer and reparses it after the edit delay. If the editor contains
 unsaved changes, the TUI reports an explicit conflict and retains both the
 editor text and the sounding revision. Use save to keep the editor version or
 `Alt-o` to reload the disk version. Invalid automatic or watched source keeps
 the last-known-good sound and publishes the normal source diagnostic.
 
 The selected `:swap-policy` affects eligible sparse deltas only. Structural
-changes still use the existing full session-replacement path. Crossfade and
-quantized-boundary semantics come from `neume-live::SwapPolicy`; the TUI does
-not implement a separate swap engine.
+changes still use full session replacement. `neume-live::SwapPolicy`
+controls crossfade timing and quantization.
 
 ### Improv mode commands
 
@@ -184,7 +194,8 @@ not implement a separate swap engine.
 | `:cue NAME` | Fire a cue. |
 | `:meta` | Show program metadata. |
 | `:cues` / `:mods` (alias `:modulations`) / `:automation` (alias `:autos`) | List cues, modulators, or automation points. |
-| `:sends` / `:constraints` / `:macros` / `:tracks` | List sends, constraints, macros, or tracks. |
+| `:sends` / `:constraints` / `:tracks` | List sends, constraints, or tracks. |
+| `:macros` | Show macro bindings, gesture timing, and the latest CV readings. |
 | `:theory-overrides` (alias `:overrides`) | Show the scoped theory overrides in the source. |
 | `:errors` (alias `:diag`) | Toggle the diagnostic pane. |
 | `:tutorial` | Start the in-TUI tutorial overlay. |
@@ -248,7 +259,7 @@ summed bus. Mute and solo follow group membership.
 | --- | --- | --- |
 | Help | `F1` | Cheat-sheet of every keybind, grouped by category. |
 | Diagnostics | `F3` | Parse / schedule errors with byte-range highlights in the source pane. |
-| Plugin pane | `F9` | CLAP / VST3 parameter UI for the focused track. |
+| Plugin pane | `F9` | Instrument or effect parameters for the focused track. |
 | Spectrum | `F10` / `Alt-Shift-S` | FFT spectrum analyser, log-frequency, dBFS. |
 | LUFS | `F11` / `Alt-Shift-L` | Integrated LUFS, short-term LUFS, true-peak (L/R, dBTP). |
 | Scope | `F12` / `Alt-Shift-W` | Stereo waveform scope. |
@@ -274,12 +285,11 @@ caused by input still redraw immediately.
 
 ## Accessibility boundary
 
-The complete advertised keymap is keyboard reachable through function keys,
-Alt chords, or the command bar. Essential state has a text or shape
-equivalent: the status line names focus, transport is text, diagnostics name
-severity and code, session states use distinct shapes, and mute, solo, and
-record use letters. Audio faults say that transport stopped and notes were
-silenced. Exact recovery reports include the gap and retained-state evidence.
+Reach every advertised command through a function key, an Alt chord,
+or the command bar. The status line names the focused pane and prints
+the transport state. Diagnostics include severity and code. Session
+cells use distinct shapes, and mute, solo, and record use letters.
+Audio fault messages report that transport stopped and notes were silenced. Exact recovery reports include the gap and retained-state evidence.
 
 No repository test proves alternate-screen TUI behavior with a screen reader.
 For a nonvisual workflow, use an LSP editor and the CLI as described in [Use

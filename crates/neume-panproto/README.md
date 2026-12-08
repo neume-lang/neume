@@ -1,10 +1,9 @@
 # neume-panproto
 
-If you store a musical diagram and read it back, you need its context
-and entity identities as well as the data on each node. `neume-panproto`
-defines the Panproto schemas and codecs for those identities, contexts,
-diagrams, regions, analyses, transform terms, realization evidence,
-and package contracts. For instance, `encode_analysis` and
+`neume-panproto` defines schemas and codecs for structural identities,
+contexts, diagrams, regions, analyses, transform terms, realization
+evidence, and package contracts. A diagram round trip preserves the
+context and each entity's identity along with its data. For instance, `encode_analysis` and
 `decode_analysis` keep the overlay and its provenance together.
 Missing, extra, and ill-typed fields are decoding errors.
 

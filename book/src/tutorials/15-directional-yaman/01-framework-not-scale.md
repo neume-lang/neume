@@ -1,9 +1,8 @@
 # Establish Sa
 
-I'll use middle C for Sa in this phrase. Sa gives us a pitch we can
-establish and then return to. A pitch with a function of that kind in a
-framework is called a *pole* in the package. When we speak of Sa in a
-movement, we're referring to its place in the framework.
+Take middle C as Sa. The package calls a pitch with a named role in the
+melodic framework a *pole*. Sa is the pitch the phrase establishes and
+can return to.
 
 The package writes a melodic position as a degree and a register offset.
 Let's give Sa degree zero in the middle register.
@@ -15,8 +14,8 @@ framework = pedagogical_yaman()
 sa = position(0, register=0)
 ```
 
-The first file also has a literal MIDI 60 in the voice. Give it a listen
-so you'll have a reference when we start moving around it.
+The first file plays MIDI 60 directly. Listen to it as your reference
+pitch.
 
 ```sh
 neume play examples/book/directional-yaman/01-establish-sa.neu \

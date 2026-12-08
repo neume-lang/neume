@@ -1,12 +1,11 @@
 # Musical structure and realization
 
-A score can specify a musical relation before it specifies the events
-that make it audible. Consider a voice that plays `^3`, the third
-degree of its melodic frame. If we change the tuning, we can get a
-different pitch while keeping the same degree sequence. The compiler
-keeps that structural description available to any tool that needs to
-inspect, edit, or realize the score. See the [Yaman in teental score](../../examples/book/hindustani/04-yaman-in-teental.neu)
-and the [account of theory-indexed structure](../../book/src/explanation/generalized-musical-structure.md).
+A voice playing `^3` selects the third degree of its melodic frame. A
+new tuning can change the sounding pitch while preserving that degree
+sequence. The compiler retains the structural description for inspection,
+editing, and realization.
+[Yaman in teental score](../../examples/book/hindustani/04-yaman-in-teental.neu) ·
+[Theory-indexed structure](../../book/src/explanation/generalized-musical-structure.md)
 
 ## The values at each boundary
 

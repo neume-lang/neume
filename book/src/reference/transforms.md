@@ -1,10 +1,10 @@
 # Transform catalogue
 
-A *transform* is a function `Pattern<MidiEvent> -> Pattern<MidiEvent>`. Transforms are the workhorses of musical transformation in neume: timing wobble, swing, fades, accents, ghosts, transposition, repeat, strip, parameter-driven shapes. The transform registry lives in [`crates/neume-pattern-transform/src/`](https://github.com/neume-lang/neume/tree/main/crates/neume-pattern-transform) and is wired into the DSL through [`crates/neume-pattern-transform/src/instances.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-pattern-transform/src/instances.rs).
-
-This page enumerates the registry by name with the signature each transform accepts in the DSL (the PatternTransformArg shape), what it does, and where the implementation lives.
-
-The pipe `|>` is the application operator: `pattern |> transform` is the transform applied to the pattern. See [Reference: composition operators](./composition-operators.md). Multiple arguments after the transform name are positional.
+A pattern transform takes a `Pattern<MidiEvent>` and returns another
+pattern. Use `pattern |> transform` to apply it. The signatures below
+show the DSL arguments in positional order.
+[Composition operators](./composition-operators.md) ·
+[Transform registry](https://github.com/neume-lang/neume/blob/main/crates/neume-pattern-transform/src/instances.rs)
 
 ## Catalogue (thirty-three registered transforms)
 
@@ -145,8 +145,7 @@ cues and retains package provenance as evidence.
 The transform takes two symbols. For example,
 `transition(:returning_light_expansion, :elaboration)` binds the current voice
 to that profile's elaboration role. Missing, duplicate, or unknown roles are
-errors. Profiles resolve through the ordinary recipe registry, not a
-scheduler package-name branch.
+errors. The recipe registry resolves the profile name.
 
 ### `ornament(family, [tuning], [parameters...])`
 
@@ -193,8 +192,7 @@ operation-specific tests.
 The checker at
 [`crates/neume-dsl/src/transform_checks.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/transform_checks.rs)
 checks recoverability, complement disjointness, and single-use rebinding for
-long-form one-way rewrites. These are structural validity checks, not
-round-trip laws. See
+long-form one-way rewrites. Round-trip laws require a separately defined bidirectional operation. See
 [Transforms, lenses, and round-trip evidence](../explanation/semantics/06-transforms-and-optics.md).
 
 ## Long-form transform declarations
@@ -212,9 +210,8 @@ transform NAME : SOURCE_SORT -> TARGET_SORT where
 
 Used to bridge two traditions or two schema variants. The `complement` clause
 lists information the transform does not emit but records explicitly for
-inspection and migration tooling. It does not by itself make the rewrite
-bidirectional. See [Explanation: transforms, lenses, and round-trip
-evidence](../explanation/semantics/06-transforms-and-optics.md) for the formal boundary.
+inspection and migration tooling. The declaration defines a one-way rewrite.
+[Transforms, lenses, and round-trip evidence](../explanation/semantics/06-transforms-and-optics.md)
 
 ## See also
 

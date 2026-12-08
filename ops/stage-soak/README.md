@@ -1,9 +1,9 @@
 # Neume stage soak harness
 
-Use the harness when you need evidence from an eight-hour session on the
-hardware you intend to use. Keep the runtime and adapter logs as the session
-runs, then collect them into a local bundle. The publication command writes
-a redacted JSON summary locally. [Release readiness](../../release/readiness/README.md)
+Exercise Neume for eight hours on the hardware you intend to use. Keep
+the runtime and adapter logs, then collect them into a local bundle.
+The publication command writes a redacted JSON summary to disk.
+[Release readiness](../../release/readiness/README.md)
 
 ## What this proves
 
@@ -55,9 +55,9 @@ and user-specific absolute paths out of the input directory.
 
 ## Write the draft manifest
 
-Fill out the manifest schema. A finished physical run uses `state:
-completed`, `physical_execution: true`, and `hosted_ci: false`. Record
-these version categories in the `versions` object.
+For a finished physical run, set `state: completed`,
+`physical_execution: true`, and `hosted_ci: false` in the manifest.
+Record the required version categories in `versions`.
 
 | Area | Required keys |
 | --- | --- |

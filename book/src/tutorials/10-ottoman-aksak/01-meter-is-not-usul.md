@@ -1,10 +1,10 @@
 # Hear cycle, grouping, and phrase
 
-Count `1 2 | 1 2 | 1 2 | 1 2 3` and then
-`1 2 3 | 1 2 | 1 2 | 1 2`. In both cases we've counted nine
-eighth notes. But in the first, we wait an extra eighth before
-starting over. So even if we know how many eighths fit in the
-bar, we still need to know where the groups fall.
+Count `1 2 | 1 2 | 1 2 | 1 2 3` and then `1 2 3 | 1 2 | 1 2 | 1 2`.
+There are nine eighth notes in each bar. In the first bar the extra
+eighth extends the last group, and in the second it extends the first.
+Meter gives the bar length, while the group lengths tell you where to
+tap within it.
 
 ```neume
 {{#include ../../../../examples/book/ottoman-aksak/lesson-01-cycle.neu:cycle}}
@@ -24,11 +24,5 @@ neume play examples/book/ottoman-aksak/lesson-01-cycle.neu --output /tmp/lesson-
 ## Full scores
 
 - [Rast phrase with the Aksak scaffold](https://github.com/neume-lang/neume/blob/main/examples/book/ottoman-aksak/01-aksak-punctuation.neu)
-
-[Articulate six darb starts](02-use-the-punctuation.md).
-
-[Articulate six darb starts](02-use-the-punctuation.md).
-
-[Articulate six darb starts](02-use-the-punctuation.md).
 
 [Articulate six darb starts](02-use-the-punctuation.md).

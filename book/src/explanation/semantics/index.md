@@ -1,12 +1,13 @@
 # Denotational semantics
 
-The neume DSL is given a denotational semantics organised as eleven interconnected chapters. The semantics is in the panproto tradition: each chapter follows the same six-step skeleton, and every layer connects through compositions of semantic functions.
+The semantics assign a mathematical value to each Neume expression and
+statement. The program's meaning comes from composing those
+interpretations.
 
 ## In plain terms
 
-A *denotational semantics* assigns to every piece of a program a *mathematical value*. The program's meaning is then the value its outermost piece denotes. The chapters that follow give the assignment.
-
-A reader without prior denotational-semantics exposure can think of the chapters as: "what mathematical object does each kind of source-text fragment turn into?".
+For example, a pattern denotes ordered events and a span. Appending two
+patterns shifts the second pattern's events by the first pattern's span.
 
 ## Skeleton
 
@@ -32,7 +33,7 @@ Every chapter follows the same six sections:
 | [Transforms, lenses, and round-trip evidence](./06-transforms-and-optics.md) | One-way pattern transforms, certified structural optics, and the GetPut / PutGet / PutPut laws for genuine lenses. |
 | [Effect terms and handlers](./07-effects.md) | The nine-family effect signature, free-monad-shaped term, handlers, and current law-evidence boundary. |
 | [Schedule and transport](./08-schedule.md) | The semantics of `>>`, `||`, `repeat`, `rest`, `strip`, `fade_in/out`. |
-| [Cross-language bridges](./09-bridges.md) | The bridge lens $\mathsf{Bridge} : \mathbf{Sch}_{\mathrm{neume}} \leftrightarrow \mathbf{Sch}_{\mathrm{foreign}}$ for each foreign language. |
+| [Cross-language bridges](./09-bridges.md) | Partial semantic lenses indexed by language and musical capability. |
 | [History and three-way merge](./10-history.md) | Delegated three-way schema merge and the evidence still required for a categorical pushout claim. |
 
 ## Conventions
@@ -58,4 +59,5 @@ Pandoc citation syntax (rendered by `mdbook-bib`): `@author2020short` parenthesi
 
 ## Status
 
-Every chapter below corresponds to code that exists at workspace HEAD. Where the implementation is incomplete relative to the semantics, the gap is called out in that chapter's "What is intentionally not modelled" section. Pull requests that close such gaps should update the chapter alongside the code.
+Read the chapter for the contract checked by the current implementation.
+Update it when an interpretation rule changes.

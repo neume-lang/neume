@@ -1,19 +1,17 @@
 # Assign the attacks and add a marker
 
-Let's give the A and B-flat to one player and the B and C-sharp to
-the other. When all four sound, the players alternate. In the package
-we give each player a *complementary role*, specifying which phases
-they play. I'm putting the two parts on different channels so you can
-separate them when inspecting the events.
+Give A and B-flat to one player and B and C-sharp to the other. The
+score specifies the phases each player takes as a *complementary role*.
+When all four notes sound, the players alternate. The separate channels
+let you inspect each part.
 
 ```neume
 left = complementary_role([0, 2], channel=0, name='polos', velocity_denominator=10, velocity_numerator=9)
 right = complementary_role([1, 3], channel=2, name='sangsih', velocity_denominator=1, velocity_numerator=1)
 ```
 
-If I want to hear the gong at the start of the cycle, I can put its
-stroke in a separate part. It can sound with A at phase zero because
-it belongs to the *boundary plan* and has its own channel.
+Put the gong in the *boundary plan* on its own channel. It can mark
+phase zero while the first player sounds A.
 
 ```neume
 gong = boundary_stroke(0, channel=4, level=2, pitch=62, role='cycle-gong', velocity=112)

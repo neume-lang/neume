@@ -6,10 +6,8 @@ open alto notes. The compiler checks the score, asks the package to fill
 in those notes under the score's constraints, and records where each
 note came from. The runtime dispatches the resulting events on time.
 
-I'll use *control side* for work such as parsing, package resolution,
-and search. The audio callback consumes the results in bounded blocks.
-This split lets you change the musical problem that Neume solves while
-keeping the event interface the same.
+Parsing, package resolution, and search run on the *control side*.
+The audio callback receives the prepared events in bounded blocks.
 [Four-part counterpoint tutorial](../tutorials/18-satb-counterpoint/index.md)
 
 ## The control-side pipeline
@@ -182,9 +180,10 @@ The external echo fixture uses the same steps with a downstream package.
 
 ## Panproto and structural persistence
 
-Panproto is an interchange and protocol boundary, not Neume's native semantic
-domain. The workspace pins every Panproto dependency to v0.78.0 from one
-upstream Git tag so cross-crate type identity remains coherent.
+Panproto provides the schemas and protocols used for structural
+interchange. Native structures carry the music within Neume. The workspace
+pins all Panproto dependencies to the v0.78.0 Git tag so types from one
+crate can cross into another.
 
 `neume-panproto` owns strict generalized codecs for structural identity,
 contexts, diagrams, regions, analyses, typed transforms, realization requests,
@@ -239,17 +238,14 @@ tested queue, capacity, and ownership contracts.
 
 ## Export, views, and history
 
-Offline MIDI, MPE, MusicXML, Reaper, and audio rendering consume the same
-scheduled material rather than maintaining theory-specific renderers.
-Grammar-backed foreign-language views live in `neume-foreign`. They expose
-declared structural relationships and explicit loss boundaries rather than
-claiming that every source language is a lossless spelling of `.neu`.
+MIDI, MPE, MusicXML, Reaper, and offline audio exports read the schedule.
+Grammar-backed language views in `neume-foreign` preserve the structure
+specified by each route and report losses on conversion.
 
-The denoted Panproto schema feeds `neume-history` for structural revisions,
-diffs, merges, and blame, and `neume-olog` for categorical presentation and
-queries. The canonical elaborated-program and materialization-plan carriers
-now let those paths retain compilation and event evidence instead of relying
-on source text or rerunning musical search.
+The denoted Panproto schema feeds `neume-history` for revisions, diffs,
+merges, and blame and `neume-olog` for categorical presentation and
+queries. Both can use the canonical elaborated program and materialization
+plan to retain compilation and event evidence.
 
 ## See also
 

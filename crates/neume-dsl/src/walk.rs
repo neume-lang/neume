@@ -405,6 +405,16 @@ fn walk_expr(node: Node<'_>, source: &[u8]) -> Result<Expr, WalkError> {
                 .to_owned();
             Ok(Expr::MiniString { source: inner })
         }
+        // Keep the common recursive cases off the larger frame needed by
+        // the extended forms, especially for long chains on WebAssembly.
+        _ => walk_extended_expr(node, source),
+    }
+}
+
+#[allow(clippy::too_many_lines)]
+fn walk_extended_expr(node: Node<'_>, source: &[u8]) -> Result<Expr, WalkError> {
+    let kind = node.kind();
+    match kind {
         "solve_expr" => {
             let slots_node = child_field(node, "slots")?;
             let slots =
@@ -756,6 +766,55 @@ fn walk_expr(node: Node<'_>, source: &[u8]) -> Result<Expr, WalkError> {
             value: Box::new(walk_expr(child_field(node, "value")?, source)?),
             body: Box::new(walk_expr(child_field(node, "body")?, source)?),
         }),
+        "destructure_expr" => Ok(Expr::Destructure {
+            span: source_span(node),
+            pat: walk_pattern(child_field(node, "pat")?, source)?,
+            value: Box::new(walk_expr(child_field(node, "value")?, source)?),
+            body: Box::new(walk_expr(child_field(node, "body")?, source)?),
+        }),
+        "instance_expr" => {
+            let mut body = walk_expr(child_field(node, "body")?, source)?;
+            for binding in children_field(node, "bindings").into_iter().rev() {
+                body = Expr::Let {
+                    name: text(child_field(binding, "name")?, source)?.to_owned(),
+                    value: Box::new(walk_expr(child_field(binding, "value")?, source)?),
+                    body: Box::new(body),
+                };
+            }
+            Ok(Expr::WithInstance {
+                span: source_span(node),
+                name: text(child_field(node, "name")?, source)?.to_owned(),
+                interface: text(child_field(node, "interface")?, source)?.to_owned(),
+                body: Box::new(body),
+            })
+        }
+        "lambda_expr" => Ok(Expr::Lambda {
+            span: source_span(node),
+            params: children_field(node, "params")
+                .into_iter()
+                .filter(Node::is_named)
+                .map(|param| walk_value_param(param, source))
+                .collect::<Result<_, _>>()?,
+            body: Box::new(walk_expr(child_field(node, "body")?, source)?),
+        }),
+        "invoke_expr" => Ok(Expr::Invoke {
+            span: source_span(node),
+            callee: Box::new(walk_expr(child_field(node, "callee")?, source)?),
+            args: children_field(node, "args")
+                .into_iter()
+                .filter(Node::is_named)
+                .map(|arg| walk_expr(arg, source))
+                .collect::<Result<_, _>>()?,
+        }),
+        "variant_expr" => Ok(Expr::Variant {
+            span: source_span(node),
+            label: text(child_field(node, "label")?, source)?
+                .trim_start_matches(':')
+                .to_owned(),
+            payload: child_field_optional(node, "payload")
+                .map(|payload| walk_expr(payload, source).map(Box::new))
+                .transpose()?,
+        }),
         "match_expr" => {
             let scrutinee = Box::new(walk_expr(child_field(node, "scrutinee")?, source)?);
             let cases = named_children(node)
@@ -1019,13 +1078,18 @@ fn walk_expr(node: Node<'_>, source: &[u8]) -> Result<Expr, WalkError> {
                 body: Box::new(walk_expr(child_field(node, "body")?, source)?),
             })
         }
+        "hole_expr" => Ok(Expr::Hole {
+            span: source_span(node),
+            name: text(child_field(node, "name")?, source)?.to_owned(),
+            annotation: child_field_optional(node, "annotation")
+                .map(|annotation| walk_type_expr(annotation, source))
+                .transpose()?,
+        }),
         "record_expr" => {
-            let name_node = child_field(node, "name")?;
-            let name = if name_node.kind() == "qualified_ident" {
-                qualified_path(name_node, source)?
-            } else {
-                vec![text(name_node, source)?.to_owned()]
-            };
+            let name = child_field_optional(node, "name")
+                .map(|name| qualified_path(name, source))
+                .transpose()?
+                .unwrap_or_default();
             let fields = children_field(node, "fields")
                 .into_iter()
                 .filter(|c| c.kind() == "kwarg")
@@ -1254,12 +1318,43 @@ fn qualified_path(node: Node<'_>, source: &[u8]) -> Result<Vec<String>, WalkErro
 fn walk_match_case(node: Node<'_>, source: &[u8]) -> Result<MatchCase, WalkError> {
     let pat_node = child_field(node, "pat")?;
     let pat = walk_pattern(pat_node, source)?;
+    let guard = node
+        .child_by_field_name("guard")
+        .map(|guard| walk_expr(child_field(guard, "condition")?, source))
+        .transpose()?;
     let body = walk_expr(child_field(node, "body")?, source)?;
-    Ok(MatchCase { pat, body })
+    Ok(MatchCase { pat, guard, body })
 }
 
 fn walk_pattern(node: Node<'_>, source: &[u8]) -> Result<MatchPattern, WalkError> {
     match node.kind() {
+        "record_pattern" => Ok(MatchPattern::Record {
+            fields: children_field(node, "fields")
+                .into_iter()
+                .filter(Node::is_named)
+                .map(|field| {
+                    let name = text(child_field(field, "name")?, source)?.to_owned();
+                    let pat = child_field_optional(field, "pat").map_or_else(
+                        || Ok(MatchPattern::Identifier { name: name.clone() }),
+                        |pattern| walk_pattern(pattern, source),
+                    )?;
+                    Ok(crate::ast::PatternField { name, pat })
+                })
+                .collect::<Result<_, WalkError>>()?,
+        }),
+        "tuple_pattern" => Ok(MatchPattern::Tuple {
+            items: children_field(node, "items")
+                .into_iter()
+                .filter(|item| item.kind() != ",")
+                .map(|item| walk_pattern(item, source))
+                .collect::<Result<_, _>>()?,
+        }),
+        "variant_pattern" => Ok(MatchPattern::Variant {
+            label: text(child_field(node, "label")?, source)?
+                .trim_start_matches(':')
+                .to_owned(),
+            payload: Box::new(walk_pattern(child_field(node, "payload")?, source)?),
+        }),
         "identifier" => Ok(MatchPattern::Identifier {
             name: text(node, source)?.to_owned(),
         }),
@@ -1962,6 +2057,9 @@ fn walk_type_expr(node: Node<'_>, source: &[u8]) -> Result<TypeExpr, WalkError> 
             span: source_span(node),
             path: qualified_path(node, source)?,
             arguments: Vec::new(),
+            row: None,
+            variant: None,
+            effects: None,
         }),
         "type_application" => Ok(TypeExpr {
             span: source_span(node),
@@ -1971,7 +2069,61 @@ fn walk_type_expr(node: Node<'_>, source: &[u8]) -> Result<TypeExpr, WalkError> 
                 .filter(Node::is_named)
                 .map(|argument| walk_type_expr(argument, source))
                 .collect::<Result<Vec<_>, _>>()?,
+            row: None,
+            variant: None,
+            effects: None,
         }),
+        "effectful_type" => {
+            let mut ty = walk_type_expr(child_field(node, "type")?, source)?;
+            ty.span = source_span(node);
+            ty.effects = Some(Box::new(walk_effect_row(
+                child_field(node, "effects")?,
+                source,
+            )?));
+            Ok(ty)
+        }
+        "row_type" | "variant_type" => {
+            let variant = node.kind() == "variant_type";
+            let row = crate::ast::RowType {
+                fields: children_field(node, "fields")
+                    .into_iter()
+                    .filter(Node::is_named)
+                    .map(|field| {
+                        if variant && child_field_optional(field, "type").is_none() {
+                            Ok(crate::ast::TypedMember {
+                                name: text(child_field(field, "name")?, source)?.to_owned(),
+                                annotation: TypeExpr {
+                                    span: source_span(field),
+                                    path: vec!["Unit".to_owned()],
+                                    arguments: Vec::new(),
+                                    row: None,
+                                    variant: None,
+                                    effects: None,
+                                },
+                            })
+                        } else {
+                            walk_typed_member(field, "type", source)
+                        }
+                    })
+                    .collect::<Result<_, _>>()?,
+                tail: child_field_optional(node, "tail")
+                    .map(|tail| text(tail, source).map(str::to_owned))
+                    .transpose()?,
+            };
+            let (row, variant) = if variant {
+                (None, Some(Box::new(row)))
+            } else {
+                (Some(row), None)
+            };
+            Ok(TypeExpr {
+                span: source_span(node),
+                path: Vec::new(),
+                arguments: Vec::new(),
+                row,
+                variant,
+                effects: None,
+            })
+        }
         other => Err(WalkError::UnknownNode {
             position: "type expression",
             kind: other.to_owned(),
@@ -1980,12 +2132,100 @@ fn walk_type_expr(node: Node<'_>, source: &[u8]) -> Result<TypeExpr, WalkError> 
     }
 }
 
+fn walk_typed_member(
+    node: Node<'_>,
+    kind: &'static str,
+    source: &[u8],
+) -> Result<crate::ast::TypedMember, WalkError> {
+    Ok(crate::ast::TypedMember {
+        name: text(child_field(node, "name")?, source)?.to_owned(),
+        annotation: walk_type_expr(child_field(node, kind)?, source)?,
+    })
+}
+
 fn walk_type_signature(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
+    let (effects, effect_tail) = child_field_optional(node, "effects")
+        .map(|row| walk_effect_row(row, source))
+        .transpose()?
+        .map_or((None, None), |row| (Some(row.instances), row.tail));
     Ok(Stmt::TypeSignatureDecl {
         span: source_span(node),
         name: text(child_field(node, "name")?, source)?.to_owned(),
         annotation: walk_type_expr(child_field(node, "annotation")?, source)?,
+        effects,
+        effect_tail,
     })
+}
+
+fn walk_effect_row(
+    node: Node<'_>,
+    source: &[u8],
+) -> Result<crate::ast::EffectRowAnnotation, WalkError> {
+    let names = |field| {
+        children_field(node, field)
+            .into_iter()
+            .filter(Node::is_named)
+            .map(|name| text(name, source).map(str::to_owned))
+            .collect::<Result<Vec<_>, _>>()
+    };
+    let tail = child_field_optional(node, "tail")
+        .map(|tail| {
+            Ok(crate::ast::EffectTailAnnotation {
+                name: text(tail, source)?.to_owned(),
+                lacks: names("lacks")?,
+            })
+        })
+        .transpose()?;
+    Ok(crate::ast::EffectRowAnnotation {
+        instances: names("instances")?,
+        tail,
+    })
+}
+fn walk_effect(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
+    Ok(Stmt::EffectDecl {
+        span: source_span(node),
+        instance: text(child_field(node, "instance")?, source)?.to_owned(),
+        operation: text(child_field(node, "operation")?, source)?.to_owned(),
+        parameters: children_field(node, "parameters")
+            .into_iter()
+            .filter(Node::is_named)
+            .map(|param| walk_type_expr(param, source))
+            .collect::<Result<_, _>>()?,
+        result: walk_type_expr(child_field(node, "result")?, source)?,
+        elaborator: child_field_optional(node, "elaborator")
+            .map(|name| text(name, source).map(str::to_owned))
+            .transpose()?,
+    })
+}
+
+fn walk_effect_law(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
+    let name_field = |field| text(child_field(node, field)?, source).map(str::to_owned);
+    let span = source_span(node);
+    let instance = name_field("instance")?;
+    let name = name_field("name")?;
+    if node.kind() == "effect_law_decl" {
+        Ok(Stmt::EffectLawDecl {
+            span,
+            instance,
+            name,
+            left: name_field("left")?,
+            right: name_field("right")?,
+        })
+    } else {
+        let list = child_field(node, "domains")?;
+        let domains = list
+            .named_children(&mut list.walk())
+            .filter(|child| !child.is_extra())
+            .map(|child| walk_expr(child, source))
+            .collect::<Result<_, _>>()?;
+        Ok(Stmt::HandlerLawCheck {
+            span,
+            instance,
+            name,
+            handler: name_field("handler")?,
+            domains,
+        })
+    }
 }
 
 fn walk_value_param(node: Node<'_>, source: &[u8]) -> Result<ValueParam, WalkError> {
@@ -2332,6 +2572,9 @@ fn walk_module(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
         span: source_span(node),
         name,
         params,
+        signature: child_field_optional(node, "signature")
+            .map(|node| text(node, source).map(str::to_owned))
+            .transpose()?,
         extends,
         exports,
         body,
@@ -2855,10 +3098,37 @@ fn walk_stmt(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
         "let_decl" => walk_let(node, source),
         "use_decl" => walk_use(node, source),
         "type_signature_decl" => walk_type_signature(node, source),
+        "effect_decl" => walk_effect(node, source),
+        "effect_law_decl" | "handler_law_check" => walk_effect_law(node, source),
+        "lens_law_check" => Ok(Stmt::LensLawCheck {
+            span: source_span(node),
+            name: text(child_field(node, "name")?, source)?.to_owned(),
+            wholes: walk_expr(child_field(node, "wholes")?, source)?,
+            parts: walk_expr(child_field(node, "parts")?, source)?,
+        }),
         "value_decl" => walk_value(node, source),
         "import_decl" => walk_import(node, source),
         "export_decl" => walk_export(node, source),
         "module_decl" => walk_module(node, source),
+        "module_signature" => Ok(Stmt::ModuleSignatureDecl {
+            span: source_span(node),
+            name: text(child_field(node, "name")?, source)?.to_owned(),
+            members: children_field(node, "members")
+                .into_iter()
+                .filter(|member| member.kind() == "type_signature_decl")
+                .map(|member| walk_typed_member(member, "annotation", source))
+                .collect::<Result<_, _>>()?,
+        }),
+        "module_application" => Ok(Stmt::ModuleApplyDecl {
+            span: source_span(node),
+            name: text(child_field(node, "name")?, source)?.to_owned(),
+            functor: text(child_field(node, "functor")?, source)?.to_owned(),
+            arguments: children_field(node, "arguments")
+                .into_iter()
+                .filter(Node::is_named)
+                .map(|argument| text(argument, source).map(str::to_owned))
+                .collect::<Result<_, _>>()?,
+        }),
         "cue_decl" => walk_cue(node, source),
         "on_cue_decl" => walk_on_cue(node, source),
         "solver_decl" => walk_solver(node, source),
@@ -2867,6 +3137,7 @@ fn walk_stmt(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
         "hook_decl" => walk_hook(node, source),
         "album_decl" => walk_album(node, source),
         "macro_decl" => walk_macro(node, source),
+        "performance_macro" | "performance_route" => walk_performance(node, source),
         "mod_decl" => walk_mod(node, source),
         "send_decl" => walk_send(node, source),
         "fx_decl" => walk_fx(node, source),
@@ -3087,6 +3358,69 @@ fn walk_input(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
     })
 }
 
+fn walk_performance(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
+    use crate::ast::{PerformanceControl, PerformanceCv, PerformanceOutput};
+    let name = text(child_field(node, "name")?, source)?.to_owned();
+    let span = source_span(node);
+    if node.kind() == "performance_macro" {
+        return Ok(Stmt::PerformanceMacroDecl {
+            span,
+            name,
+            step: text(child_field(node, "step")?, source)?.to_owned(),
+            states: child_field_optional(node, "states")
+                .map(|node| walk_expr(node, source))
+                .transpose()?,
+        });
+    }
+    Ok(Stmt::PerformanceRouteDecl {
+        span,
+        name,
+        source: text(child_field(node, "source")?, source)?.to_owned(),
+        controls: children_field(node, "controls")
+            .into_iter()
+            .filter(Node::is_named)
+            .map(|control| {
+                let raw = text(child_field(control, "gesture")?, source)?;
+                let cv = child_field_optional(control, "cv")
+                    .map(|cv| {
+                        let channel = child_field(cv, "channel")?;
+                        Ok(PerformanceCv {
+                            channel: text(channel, source)?.parse().map_err(|_| {
+                                WalkError::UnknownNode {
+                                    position: "CV input channel",
+                                    kind: "integer".to_owned(),
+                                    byte: channel.start_byte(),
+                                }
+                            })?,
+                            low: walk_signed_number(child_field(cv, "low")?, source)?,
+                            high: walk_signed_number(child_field(cv, "high")?, source)?,
+                        })
+                    })
+                    .transpose()?;
+                Ok(PerformanceControl {
+                    filter: child_field_optional(control, "filter")
+                        .map(|filter| walk_route_filter(filter, source))
+                        .transpose()?
+                        .unwrap_or(RouteFilter::Any),
+                    gesture: raw.trim_start_matches(':').to_owned(),
+                    cv,
+                    downbeat: child_field_optional(control, "timing").map(|_| true),
+                })
+            })
+            .collect::<Result<_, WalkError>>()?,
+        outputs: children_field(node, "outputs")
+            .into_iter()
+            .filter(Node::is_named)
+            .map(|output| {
+                Ok(PerformanceOutput {
+                    lane: text(child_field(output, "lane")?, source)?.to_owned(),
+                    target: walk_route_target(child_field(output, "target")?, source)?,
+                })
+            })
+            .collect::<Result<_, WalkError>>()?,
+    })
+}
+
 fn walk_route(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
     let route_source = text(child_field(node, "source")?, source)?.to_owned();
     let filter = match child_field_optional(node, "filter") {
@@ -3099,6 +3433,9 @@ fn walk_route(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
         source: route_source,
         filter,
         target,
+        mapping: child_field_optional(node, "mapping")
+            .map(|mapping| text(mapping, source).map(str::to_owned))
+            .transpose()?,
     })
 }
 
@@ -3179,6 +3516,13 @@ fn walk_route_target(node: Node<'_>, source: &[u8]) -> Result<RouteTarget, WalkE
             })?;
             Ok(RouteTarget::Scene { index })
         }
+        "route_target_scene_bank" => Ok(RouteTarget::SceneBank {
+            scenes: children_field(node, "scenes")
+                .into_iter()
+                .filter(Node::is_named)
+                .map(|name| text(name, source).map(|raw| strip_quotes(raw).to_owned()))
+                .collect::<Result<_, _>>()?,
+        }),
         "route_target_launch" => {
             let track = strip_quotes(text(child_field(node, "track")?, source)?).to_owned();
             let raw = text(child_field(node, "scene")?, source)?;
@@ -3489,7 +3833,7 @@ fn preorder(root: Node<'_>) -> impl Iterator<Item = (Node<'_>, u32)> {
     })
 }
 
-fn first_error(node: Node<'_>) -> Option<Node<'_>> {
+pub(crate) fn first_error(node: Node<'_>) -> Option<Node<'_>> {
     preorder(node)
         .map(|(node, _)| node)
         .find(|node| node.is_error() || node.is_missing() || node.kind() == "ERROR")

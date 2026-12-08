@@ -1,0 +1,8 @@
+@root 'C4'
+@scale :major
+
+choose_copies : Function[Integer, Integer]
+choose_copies(suggested) = ?count
+
+copies = choose_copies(4)
+voice lead on default = ?motif

@@ -1,9 +1,8 @@
 # Python API
 
-The Python extension gives you the same parser, standard package registry,
-and scheduler that the CLI uses. We'll use one pattern from a schedule as the
-running example. The [installation guide](../how-to/install.md) covers wheels
-and source builds.
+The Python extension uses the CLI's parser, standard package registry,
+and scheduler. The example extracts a pattern from a schedule.
+[Install the Python wheel](../how-to/install.md#install-the-python-wheel)
 
 ## Parse and schedule
 
@@ -23,9 +22,8 @@ lead = schedule.voices["lead"]
 print(schedule.bpm, schedule.ppq, [note.pitch for note in lead])
 ```
 
-This fixture schedules two events with MIDI pitches 60 and 62. `ppq` is
-pulses per quarter note, so a duration of 480 in this schedule takes one
-quarter note. Parsing and scheduling can raise `ValueError` with a
+This fixture schedules two events with MIDI pitches 60 and 62. At 480
+pulses per quarter note (`ppq`), a duration of 480 ticks is one quarter note. Parsing and scheduling can raise `ValueError` with a
 diagnostic. The program is an opaque parsed value. Its representation reports
 the statement count.
 

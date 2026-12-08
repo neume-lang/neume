@@ -23,13 +23,47 @@ use std::sync::Arc;
 
 use panproto_expr::{BuiltinOp, Expr as PExpr, Literal, Pattern as PPattern};
 
-use crate::ast::{DoStmt, Expr, KwArg, MatchPattern};
+use crate::ast::{DoStmt, Expr, KwArg, MatchCase, MatchPattern};
 use crate::unparse::unparse_expr;
 
 /// Lower `expr` to a `panproto_expr::Expr`. Total.
 #[must_use]
 pub fn lower(expr: &Expr) -> PExpr {
     match expr {
+        Expr::Lambda { params, body, .. } => {
+            params.iter().rev().fold(lower(body), |body, param| {
+                PExpr::Lam(Arc::from(param.name.clone()), Box::new(body))
+            })
+        }
+        Expr::Invoke { callee, args, .. } => args.iter().fold(lower(callee), |callee, arg| {
+            PExpr::App(Box::new(callee), Box::new(lower(arg)))
+        }),
+        Expr::Variant { label, payload, .. } => {
+            let mut fields = vec![(Arc::from("$tag"), PExpr::Lit(Literal::Str(label.clone())))];
+            if let Some(payload) = payload {
+                fields.push((Arc::from("$0"), lower(payload)));
+            }
+            PExpr::Record(fields)
+        }
+        Expr::Destructure {
+            pat, value, body, ..
+        } => PExpr::Match {
+            scrutinee: Box::new(lower(value)),
+            arms: vec![(lower_pattern(pat), lower(body))],
+        },
+        Expr::WithInstance {
+            name,
+            interface,
+            body,
+            ..
+        } => prim_call_app(
+            "with_instance",
+            vec![
+                PExpr::Lit(Literal::Str(interface.clone())),
+                PExpr::Lam(Arc::from(name.clone()), Box::new(lower(body))),
+            ],
+        ),
+        Expr::Hole { name, .. } => PExpr::Var(Arc::from(format!("$hole:{name}"))),
         Expr::Number {
             value, is_float, ..
         } => {
@@ -124,6 +158,9 @@ pub fn lower(expr: &Expr) -> PExpr {
             value: Box::new(lower(value)),
             body: Box::new(lower(body)),
         },
+        Expr::Match { scrutinee, cases } if cases.iter().any(|case| case.guard.is_some()) => {
+            lower_guarded_match(scrutinee, cases)
+        }
         Expr::Match { scrutinee, cases } => PExpr::Match {
             scrutinee: Box::new(lower(scrutinee)),
             arms: cases
@@ -209,8 +246,69 @@ pub fn lower(expr: &Expr) -> PExpr {
     }
 }
 
+fn lower_guarded_match(scrutinee: &Expr, cases: &[MatchCase]) -> PExpr {
+    // '$' is outside the source identifier alphabet. Bind the scrutinee once.
+    let subject: Arc<str> = Arc::from("$match");
+    let fallback: Arc<str> = Arc::from("$fallback");
+    let request_fallback = || {
+        PExpr::App(
+            Box::new(PExpr::Var(Arc::clone(&fallback))),
+            Box::new(PExpr::Lit(Literal::Bool(false))),
+        )
+    };
+    let mut next = PExpr::Match {
+        scrutinee: Box::new(PExpr::Var(Arc::clone(&subject))),
+        arms: vec![],
+    };
+    for case in cases.iter().rev() {
+        let mut body = lower(&case.body);
+        if let Some(guard) = &case.guard {
+            body = PExpr::Match {
+                scrutinee: Box::new(lower(guard)),
+                arms: vec![
+                    (PPattern::Lit(Literal::Bool(true)), body),
+                    (PPattern::Lit(Literal::Bool(false)), request_fallback()),
+                ],
+            };
+        }
+        // Close over the surrounding scope before the current arm binds a name.
+        next = PExpr::Let {
+            name: Arc::clone(&fallback),
+            value: Box::new(PExpr::Lam(Arc::from("$unused"), Box::new(next))),
+            body: Box::new(PExpr::Match {
+                scrutinee: Box::new(PExpr::Var(Arc::clone(&subject))),
+                arms: vec![
+                    (lower_pattern(&case.pat), body),
+                    (PPattern::Wildcard, request_fallback()),
+                ],
+            }),
+        };
+    }
+    PExpr::Let {
+        name: subject,
+        value: Box::new(lower(scrutinee)),
+        body: Box::new(next),
+    }
+}
+
 fn lower_pattern(p: &MatchPattern) -> PPattern {
     match p {
+        MatchPattern::Record { fields } => PPattern::Record(
+            fields
+                .iter()
+                .map(|field| (Arc::from(field.name.clone()), lower_pattern(&field.pat)))
+                .collect(),
+        ),
+        MatchPattern::Tuple { items } => PPattern::Record(
+            items
+                .iter()
+                .enumerate()
+                .map(|(index, item)| (Arc::from(format!("_{index}")), lower_pattern(item)))
+                .collect(),
+        ),
+        MatchPattern::Variant { label, payload } => {
+            PPattern::Constructor(Arc::from(label.clone()), vec![lower_pattern(payload)])
+        }
         MatchPattern::Wildcard => PPattern::Wildcard,
         MatchPattern::Identifier { name } => PPattern::Var(Arc::from(name.clone())),
         MatchPattern::Symbol { name } => PPattern::Constructor(Arc::from(name.clone()), vec![]),
@@ -375,6 +473,25 @@ mod tests {
         let pe = lower(&e);
         let v = peval(&pe, &PEnv::new(), &EvalConfig::default()).unwrap();
         assert_eq!(v, Literal::Int(10));
+    }
+
+    #[test]
+    fn a_failed_guard_does_not_leak_its_binding_into_the_next_arm() {
+        let expr = extract_value_expr("let r = match 2 with\n    x if x > 3 -> x\n    _ -> x\n");
+        let context = crate::eval::Env::empty().bind("x", crate::eval::Value::Number(7.0));
+        assert_eq!(
+            crate::eval::eval(&context, &expr).unwrap(),
+            crate::eval::Value::Number(7.0)
+        );
+        let lowered = PExpr::Let {
+            name: Arc::from("x"),
+            value: Box::new(PExpr::Lit(Literal::Int(7))),
+            body: Box::new(lower(&expr)),
+        };
+        assert_eq!(
+            peval(&lowered, &PEnv::new(), &EvalConfig::default()).unwrap(),
+            Literal::Int(7)
+        );
     }
 
     #[test]

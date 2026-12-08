@@ -14,10 +14,9 @@ following from a checkout.
 cargo run --locked -p neume-cli -- olog concepts --architecture
 ```
 
-You can inspect the presentations derived from a theory, registry, or
-revision in the same way. The graph describes a finite presentation.
-Its nodes and edges leave identities, composites, and equations implicit,
-so use a checked category when you need to reason over those laws. The
+The same commands inspect finite presentations from a theory, registry,
+or revision. Use a checked category to test laws involving identities,
+composites, or equations, which the graph leaves implicit. The
 CLI includes this library; the Rust API is in the workspace.
 [Generate an olog](../../book/src/how-to/generate-olog.md) ·
 [Olog projection](../../book/src/explanation/olog-projection.md) ·

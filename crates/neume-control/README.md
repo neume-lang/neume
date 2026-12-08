@@ -8,11 +8,10 @@ It defines the protocol for score edits, transport, queries, and subscriptions.
 
 ## Purpose
 
-You can edit a score while a performance plays because the application
-keeps separate revisions for the draft, compiled score, and sounding score. A client can
-read those revisions and submit an edit against the draft it saw. If the
-source changes underneath the client, it can fetch the newer draft before
-trying the edit again.
+The application keeps separate revisions for the draft, compiled score,
+and sounding score. Submit edits against the draft revision you read.
+If it changed while you were editing, fetch the newer draft before
+resubmitting.
 
 ## Highlights
 

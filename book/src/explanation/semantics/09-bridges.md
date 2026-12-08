@@ -1,8 +1,7 @@
 # Capability-indexed bridge semantics
 
-This chapter gives the formal boundary for foreign-language translation.
-Neume has a family of partial semantic lenses indexed by musical capability.
-It does not have one lens between every pair of language grammars.
+Each registered semantic lens connects one language to a particular
+musical capability. Its projection and construction can be partial.
 
 ## Indices and carriers
 
@@ -118,9 +117,8 @@ last replacement is authoritative:
 ) = \mathsf{put}_{L,c}(d,(a_2,k_2),p).
 \]
 
-The current evidence corpus does not turn a finite set of witnesses into a
-universal proof. It records the exact equivalence, corpus identity, and case
-count that passed.
+The evidence records the exact equivalence compared, corpus identity,
+and passing case count. Each result applies to the recorded witnesses.
 
 ## Translation is composition at a fixed capability
 
@@ -134,9 +132,8 @@ translation is:
 
 where \((a,k) = \mathsf{project}_{S,c}(d)\).
 
-`adapt` is not an untyped comment channel. It carries the typed complement
-fields that the target route contract accepts. Target-specific losses are
-reported rather than hidden.
+`adapt` carries the typed complement and records any target losses
+under the route's policy.
 
 For routing and automation, `adapt` is currently undefined across Neume and
 Tidal unless an explicit target carrier and lawful identity correspondence are
@@ -149,9 +146,9 @@ request has no such slots and is undefined. A Neume edit derived from an
 existing MusicXML document can return through the retained complement when its
 arity still matches the existing slots.
 
-The route graph is sparse. A path exists only when the source projects and the
-target constructs at the same capability. Grammar registration is neither a
-vertex nor an edge in this semantic graph by itself.
+A route exists when the source projects and the target constructs at
+the same capability. Grammar registration alone supplies the syntax
+and its parser.
 
 ## Route discovery and ambiguity
 
@@ -172,9 +169,8 @@ The unqualified document translator follows this rule:
 \end{cases}
 \]
 
-It does not impose an arbitrary total order on capabilities. A simple Neume
-voice may inhabit both score and pattern focuses, and the caller must state
-which meaning is intended.
+A voice can qualify as both a finite score and a pattern. If both routes
+are available, the caller must select the capability.
 
 ## Loss as a target-indexed judgment
 

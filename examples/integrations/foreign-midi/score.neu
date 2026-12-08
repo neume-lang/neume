@@ -1,0 +1,19 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect calibration.lookup(Integer): Integer
+curve = foreign_handler(calibration, 'org.example.controller', 'lookup.v1')
+adjacent_cc(cc: Integer) = perform calibration.lookup(cc) <= perform calibration.lookup(cc + 1)
+never_decreases(cc: Integer) = true
+effect law calibration.monotone = adjacent_cc == never_decreases
+check law calibration.monotone using curve over [range(0, 126)]
+
+feedback_cc(cc: Integer) = handle(curve, perform calibration.lookup(cc))
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using feedback_cc

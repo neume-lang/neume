@@ -4,7 +4,7 @@
 //! and functions defined here. Splitting this way lets the integration
 //! tests exercise the same code paths without re-running the binary.
 
-#![doc(html_root_url = "https://docs.rs/neume-cli/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-cli/0.2.0")]
 
 pub mod check;
 pub mod completions;
@@ -22,6 +22,8 @@ pub mod man;
 pub mod meta;
 pub mod meter;
 pub mod midi;
+#[cfg(not(target_family = "wasm"))]
+pub mod migrate;
 pub mod olog;
 pub mod packages;
 pub mod parse;
@@ -87,6 +89,12 @@ pub enum Command {
     /// Parse a `.neu` file and emit canonical source.
     #[command(after_help = "EXAMPLES:\n  neume unparse song.neu\n  neume unparse -")]
     Unparse(parse::UnparseArgs),
+    /// Update .neu source and Markdown score examples across grammar revisions.
+    #[cfg(not(target_family = "wasm"))]
+    #[command(
+        after_help = "EXAMPLES:\n  neume migrate --check\n  neume migrate --from v0.1.0 --dry-run scores/"
+    )]
+    Migrate(migrate::MigrateArgs),
     /// Format a `.neu` file using canonical surface syntax.
     #[command(after_help = "EXAMPLES:\n  neume fmt song.neu\n  neume fmt song.neu --write")]
     Fmt(ergonomics::FmtArgs),
@@ -341,6 +349,8 @@ pub fn run(cli: &Cli) -> Result<(), CliError> {
         Command::Check(args) => check::run(args),
         Command::Parse(args) => parse::run(args),
         Command::Unparse(args) => parse::run_unparse(args),
+        #[cfg(not(target_family = "wasm"))]
+        Command::Migrate(args) => migrate::run(args),
         Command::Fmt(args) => ergonomics::run_fmt(args),
         Command::Expand(args) => ergonomics::run_expand(args),
         Command::Lint(args) => ergonomics::run_lint(args),

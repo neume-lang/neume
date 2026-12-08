@@ -2,27 +2,19 @@
 
 ## In plain terms
 
-Neume has two audiences at once: a person composing music and the machinery
-that schedules it. Those audiences need different levels of detail.
-
-A composer wants to say:
+Declare the instrument and its role directly when using the built-in synth.
 
 ```neume
 percussion tabla = kit :default
 voice theka on tabla = punctuation(:theka_teental)
 ```
 
-The scheduler ultimately needs explicit routing declarations, event patterns,
-and transform applications. Neume therefore keeps a small ergonomic surface and
-lowers it to an explicit core. `neume expand` shows that core.
-
-The surface is not a second language and it is not a macro bag. Each concise
-form exists because it captures a recurring musical relationship that the
-core already knows how to represent.
+The compiler lowers this declaration to routing, event patterns, and
+transform applications. Run `neume expand` to inspect the lowered forms.
 
 ## Compression should preserve meaning
 
-Good syntax removes incidental work:
+These forms express common musical relationships directly in source.
 
 - `percussion` removes a magic drum channel;
 - an inline `with synth` target removes a name that nothing else uses;
@@ -36,15 +28,12 @@ Good syntax removes incidental work:
 - root-seed inference removes duplicated seed literals while retaining
   reproducibility.
 
-None of these replaces the underlying abstraction. In particular,
-`punctuation(:theka_teental)` still resolves the registered punctuation and
-`voices from ... using roles` still compiles the registered role transforms.
-Shortening code by copying their current event output would be a semantic
-loss, even if one render sounded identical.
+`punctuation(:theka_teental)` keeps a reference to the registered
+punctuation. `voices from ... using roles` compiles the registered role
+transforms. A copy of the emitted events can sound the same while losing
+both references.
 
 ## Surface-to-core relationships
-
-The lowering can be understood as a set of structure-preserving rewrites:
 
 | Surface | Core responsibility retained |
 | --- | --- |
@@ -58,80 +47,58 @@ The lowering can be understood as a set of structure-preserving rewrites:
 | `voices from e using roles :s` | one source binding plus registered role projections |
 | omitted child seed | deterministic derivation from root seed and source path |
 
-This table is conceptual rather than a promise about internal temporary
-names. The observable contract is scheduled behavior and retained registry
-identity.
+Scheduled behavior and registry identity are observable. Temporary names
+are implementation details.
 
-## Why typed targets matter
+## Typed instrument and percussion targets
 
-The older routing-level view can represent a drum kit as “a synth bus whose
-channel happens to be 10.” That is sufficient for a MIDI backend, but poor
-authoring syntax. It makes a backend convention look like musical intent and
-allows pitch-frame transformations to treat percussion as pitched material.
+A routing declaration on MIDI channel 10 can select a drum kit. A pitched
+transform that sees only a synth bus can still treat its notes as pitched
+material.
 
-`instrument` and `percussion` move the distinction into the source language.
-Lowering may still choose MIDI channels, but analysis and scheduling know the
-classification before backend realization. Explicit `bus` declarations
-remain necessary for external and manually configured routing; the new forms
-do not pretend all destinations are built-in instruments.
+`instrument` and `percussion` let analysis and scheduling classify the voice
+before backend selection. Lowering can still choose a MIDI channel. Use
+`bus` for external or manually configured destinations.
 
-## Why visible bars are semantic
+## Bar boundaries in pattern blocks
 
-A long mini string hides form because whitespace inside it only separates
-tokens. A newline in ordinary source does not necessarily mean a musical bar.
-The `pattern` block makes the unit explicit: every child string denotes one
-bar under the active meter.
+Whitespace separates tokens in a mini string. Inside a `pattern` block,
+each child string spans one bar under the active meter.
 
-That choice improves more than appearance. Formatters can preserve bar
-boundaries, diagnostics can name a failing bar, and later tooling can attach
-selection or history information to a bar without reconstructing it from
-token counts.
+The formatter can preserve each bar, diagnostics can name it, and source
+selection or history tools can address it by the block structure.
 
 ## Why degrees depend on context
 
-`^3` is not a MIDI number and not a universal interval. It means the third
-coordinate of the active modal frame, realized from the active root and
-tuning. Under Rast and Yaman it can denote different intervallic and
-directional material.
+`^3` selects the third coordinate of the active modal frame. The root and
+tuning determine its pitch, so Rast and Yaman can produce different
+intervals or directional material.
 
-This context dependence is intentional. The atom states a relationship to a
-declared frame. Absolute pitch atoms remain available when that relationship
-would be misleading. The ergonomic surface makes the common modal case
-shorter without declaring that every musical tradition is a scale.
+Use an absolute pitch atom when the score calls for a fixed pitch.
 
-## Determinism without seed noise
+## Root and local seeds
 
-Repeated explicit seeds are visually noisy and fragile: copying
-`mode_walk(..., 19)` twice can accidentally create correlated streams.
-Neume instead treats `@seed` as a root. A stochastic operation derives a
-child seed from that root and a stable composition path.
+Two copies of `mode_walk(..., 19)` can produce correlated streams. With
+`@seed`, each stochastic operation derives a seed from the root and its
+stable composition path.
 
-The benefit is local reasoning: the header establishes reproducibility, and a
-call site states only its musical parameters. The trade-off is that structural
-movement can change a path-derived stream. A local `seed=` remains the escape
-hatch for a stream whose identity must survive such refactoring.
+Rearranging the program can change a path-derived stream. Give the call a
+local `seed=` when its stream must survive that kind of refactoring.
 
 ## Formatting, linting, and expansion have different jobs
 
 `fmt` normalizes presentation without changing the abstraction level. It
 preserves `instrument`, `pattern`, and role families.
 
-`lint` identifies valid source whose intent can be stated more directly. Its
-automatic fixes are conservative: removing a redundant default or duplicated
-frame projection is different from guessing that an event list represents a
-named tradition.
+`lint` can fix a redundant default or a duplicate frame projection. It
+requires an explicit choice of tradition when the source provides only
+an event list.
 
-`expand` moves in the other direction. It exposes the core to explain or
-debug lowering. Expanded output is deliberately more verbose and is not the
-canonical authoring style.
+`expand` prints the lowered core for inspection and debugging. Keep the
+concise forms in the source file.
 
-Keeping these jobs separate prevents a formatter from becoming an
-opinionated musical rewrite and prevents an inspection tool from defining
-what humans should type.
+## Retaining references when editing
 
-## The governing constraint
-
-Ergonomics is successful when less source carries at least as much musical
-meaning. Whenever a shorter rewrite would erase provenance, a cycle model, a
-role scheme, a modal frame, or a routing distinction, preserve the
-abstraction and improve how it is wired.
+When shortening a score, retain the references that specify its cycle,
+role scheme, modal frame, and routing. Those references carry meaning
+beyond the events in a single render.

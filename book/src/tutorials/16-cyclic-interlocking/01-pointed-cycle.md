@@ -1,9 +1,8 @@
 # Mark four pulses
 
-Imagine playing A, B, B-flat, C-sharp again and again. I'll count from
-A and group the pattern in twos, so you can count a second group from
-B-flat. A *pointed cycle* has a designated origin. Ours also records
-these two groups.
+Repeat A, B, B-flat, C-sharp in groups of two. The second group begins
+at B-flat. A *pointed cycle* designates an origin, A in this example,
+and this one also records the two groups.
 
 ```neume
 use org.neume.structure.cyclic_interlocking exposing [pointed_cycle, source_event]
@@ -22,7 +21,7 @@ neume play examples/book/cyclic-interlocking/01-four-pulses.neu \
   --output four-pulses.wav --seconds 3
 ```
 
-The file plays the four notes with a literal pattern. Try counting
-`one two, one two` against it. On the next page we'll give the cycle
-two passes, the first with some of the attacks left out.
+The file plays the four notes as a literal pattern. Count `one two, one
+two` against it. Keep that count for the next lesson, when you will hear
+fewer attacks in the first cycle.
 [Next, place two densities in a form](02-hierarchy-and-density.md)

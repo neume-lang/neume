@@ -1,6 +1,8 @@
 # Playback highlighting
 
-As the transport advances, the TUI's source pane lights up the voices and the individual tokens that are firing right now. This is the strudel-style live-feedback feature, generalised so it works across every language view (Native, Lilypond, ABC, SuperCollider, Csound, Tidal, TidalMini). This chapter explains how it works.
+The TUI highlights the active voices and tokens in its source pane as the
+transport runs. Highlighting follows the selected view in Native,
+Lilypond, ABC, SuperCollider, Csound, Tidal, and TidalMini.
 
 ## In plain terms
 
@@ -11,7 +13,8 @@ The TUI knows two things continuously:
 
 For each firing event, the TUI knows where in the source text that event lives (which byte range). It paints that byte range with a "now playing" colour. The painting updates every 33 ms (the TUI's render rate); the visual effect is the source text flickering in time with the music.
 
-For Tidal mini-notation, the per-token highlight goes finer-grained: not just "the voice is firing" but "this specific `bd` token, in this specific position, is firing right now".
+In Tidal mini-notation, each firing event can highlight a specific
+occurrence of a token such as `bd`.
 
 ## Architecture
 
@@ -36,7 +39,7 @@ Two layers of information cross-reference at render time:
 
 Plus, for views with token-level resolution:
 
-- **Voice event spans**: which byte range corresponds to each *firing event* (not just the voice as a whole).
+- **Voice event spans**: the byte range for each firing event.
 
 The implementations live in [`crates/neume-tui/src/playback_highlight.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-tui/src/playback_highlight.rs) (the cross-reference logic) and [`crates/neume-foreign/src/views/voice_spans.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-foreign/src/views/voice_spans.rs) (the per-language span extractors).
 
@@ -75,8 +78,11 @@ Neume's implementation is functionally identical:
 
 The differences from Strudel:
 
-- Neume's bridge between languages preserves token highlighting through view switching: switch to Lilypond and the active token is the Lilypond note, not the mini-notation `bd`.
-- Neume's bridge is full-language (Haskell host parser, not just mini-notation), so Tidal-style host code (`p "kick" $ fast 2 $ ...`) is parsed and the highlight follows the chained transform's output, not the textual source.
+- When switching to Lilypond, playback highlights the corresponding note in
+  that view.
+- The Haskell parser reads Tidal host expressions such as
+  `p "kick" $ fast 2 $ ...`. Playback highlighting follows the event timing
+  produced by the transform chain.
 
 ## Performance
 
@@ -93,7 +99,9 @@ The schedule walk uses binary search (events sorted by tick within each pattern)
 
 ## The R3 invariant
 
-A separate hard rule (R3, from the foreign-bridges architecture) governs the highlight extractors: they read byte spans by walking the parsed schema, *never* by text-pattern-matching the source. This is the same invariant as the foreign-bridge emission code. If a future language gets a new view, its `voice_spans` and `voice_event_spans` extractors are required to walk a real AST.
+The highlight extractors derive byte spans by walking the parsed schema.
+The bridge emitters use the same rule, called R3. A new language view
+needs a span extractor over its schema.
 
 ## See also
 

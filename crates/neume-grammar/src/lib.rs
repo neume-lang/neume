@@ -10,7 +10,7 @@
 //! is regenerated with `tree-sitter generate`. The generated `parser.c`
 //! is checked in so this crate builds without the `tree-sitter` CLI.
 
-#![doc(html_root_url = "https://docs.rs/neume-grammar/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-grammar/0.2.0")]
 // The FFI binding to the tree-sitter C parser is the one place in the
 // neume Rust workspace that legitimately needs unsafe code. The
 // surface is a single function pointer hand-off; we contain the
@@ -39,6 +39,20 @@ unsafe extern "C" {
 /// assert!(!tree.root_node().has_error());
 /// ```
 pub const LANGUAGE: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_neume) };
+
+#[cfg(all(feature = "migration", not(target_family = "wasm")))]
+unsafe extern "C" {
+    fn tree_sitter_neume_v0_1_0() -> *const ();
+    fn tree_sitter_neume_v0_2_0() -> *const ();
+}
+
+/// Frozen parser for `.neu` source from the 0.1.0 release.
+#[cfg(all(feature = "migration", not(target_family = "wasm")))]
+pub const V0_1_0: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_neume_v0_1_0) };
+
+/// Frozen parser for `.neu` source from the 0.2.0 release.
+#[cfg(all(feature = "migration", not(target_family = "wasm")))]
+pub const V0_2_0: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_neume_v0_2_0) };
 
 /// Tree-sitter highlight queries shipped alongside the grammar.
 ///

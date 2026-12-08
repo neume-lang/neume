@@ -184,6 +184,32 @@
         }
       }
     },
+    "destructure": {
+      "type": "object",
+      "required": [
+        "pat",
+        "value",
+        "body"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "pat": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#matchPattern"
+        },
+        "value": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        },
+        "body": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        }
+      }
+    },
     "do": {
       "type": "object",
       "required": [
@@ -208,6 +234,12 @@
         "node": {
           "type": "union",
           "refs": [
+            "org.neumelang.program.expression#lambda",
+            "org.neumelang.program.expression#invoke",
+            "org.neumelang.program.expression#variant",
+            "org.neumelang.program.expression#destructure",
+            "org.neumelang.program.expression#withInstance",
+            "org.neumelang.program.expression#hole",
             "org.neumelang.program.expression#pitchAtom",
             "org.neumelang.program.expression#number",
             "org.neumelang.program.expression#fraction",
@@ -325,6 +357,26 @@
         }
       }
     },
+    "hole": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "annotation": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#typeExpr"
+        }
+      }
+    },
     "identifier": {
       "type": "object",
       "required": [
@@ -375,6 +427,54 @@
           "ref": "org.neumelang.program.expression#expr"
         },
         "index": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        }
+      }
+    },
+    "invoke": {
+      "type": "object",
+      "required": [
+        "callee",
+        "args"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "callee": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.expression#expr"
+          }
+        }
+      }
+    },
+    "lambda": {
+      "type": "object",
+      "required": [
+        "params",
+        "body"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#valueParam"
+          }
+        },
+        "body": {
           "type": "ref",
           "ref": "org.neumelang.program.expression#expr"
         }
@@ -764,6 +864,26 @@
         }
       }
     },
+    "variant": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "payload": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        }
+      }
+    },
     "weightedChoice": {
       "type": "object",
       "required": [
@@ -784,6 +904,32 @@
             "type": "ref",
             "ref": "org.neumelang.program.expression#expr"
           }
+        }
+      }
+    },
+    "withInstance": {
+      "type": "object",
+      "required": [
+        "name",
+        "interface",
+        "body"
+      ],
+      "properties": {
+        "span": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#span"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "interface": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "body": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
         }
       }
     }

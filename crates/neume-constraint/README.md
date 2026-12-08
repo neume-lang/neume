@@ -8,10 +8,9 @@ crossing, melodic leaps, and parallel fifths.
 
 ## Purpose
 
-The checker groups sounding material into *simultaneities* and applies the
-selected `RuleSet`, e.g. to four voices in a chorale.
-Each violation gives you the tick, rule index, and affected voices, so you
-can find the relevant notes in the arrangement.
+The checker groups simultaneous notes and applies the selected `RuleSet`.
+For a four-part chorale, the tick and voice names locate the notes
+involved in each violation. The rule index identifies the failed check.
 
 ## Highlights
 

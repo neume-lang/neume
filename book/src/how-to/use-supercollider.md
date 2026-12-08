@@ -1,10 +1,9 @@
 # Use Neume with SuperCollider
 
-Suppose you want Neume to schedule the notes and SuperCollider to supply the
-synths. In this example `sclang` listens for Neume's velocity and gate
-messages, then controls three synth nodes in `scsynth`. We'll also change a
-Neume synth from the SuperCollider interpreter, so we can check both
-connections by ear.
+Neume schedules the score and sends velocity and gate messages to
+SuperCollider. The `sclang` adapter forwards them to three nodes in
+`scsynth`. To test the connection in the other direction, change the cutoff
+or pan of Neume's own synth from the interpreter.
 
 ## Before you start
 
@@ -24,10 +23,9 @@ If you need to write Neume's profile, get the catalog with `neume play
 <a id="read-the-complete-score"></a>
 ## Follow the bass part
 
-Start with the bass. The address `/neume/sc/bass` selects the corresponding
-synth node in SuperCollider. The other two external voices use different
-addresses on the same port. `neume_voice` uses a built-in Neume synth, which
-gives us a separate target when we try cutoff and pan later.
+The address `/neume/sc/bass` selects the bass node. Bell and air use
+separate addresses on the same UDP port. The built-in synth plays
+`neume_voice` and accepts the cutoff and pan messages below.
 
 ```neume
 bus sc_bass_events @ host='127.0.0.1', port=9012 : osc '/neume/sc/bass'
@@ -35,10 +33,9 @@ let bass_line = "c3 ~ c3 c3" |> repeat(8)
 voice sc_bass on sc_bass_events = bass_line
 ```
 
-The event gives the synth a velocity or says to release the note. In the
-bass part each `c3` has the same pitch, and the adapter gives that node one
-frequency. When you want to see the bell and air parts beside it, use the
-complete score. [Example score](https://github.com/neume-lang/neume/blob/main/examples/integrations/supercollider/score.neu)
+The event supplies a velocity or closes the gate. The adapter sets the
+bass node to a fixed frequency for the repeated `c3`.
+[Example score](https://github.com/neume-lang/neume/blob/main/examples/integrations/supercollider/score.neu)
 
 ## Verify the checked project before opening audio
 

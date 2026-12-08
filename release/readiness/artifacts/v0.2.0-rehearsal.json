@@ -1,0 +1,68 @@
+{
+  "checksum_manifest_sha256": "5cce04458cba51fe927c26d047852b1f89d4d7988e59086ca3c8f5699f603755",
+  "hosts": {
+    "aarch64-apple-darwin": {
+      "bound_report_sha256": "288fa40bbc17491c48482e2743fea46b13f908c9401ca264cc7cc0f37e44263b",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-apple-darwin": {
+      "bound_report_sha256": "3a04c8d04471def88ba282010bb0cb4d86a48e3748b3eaea8d6255c36555dde1",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-pc-windows-msvc": {
+      "bound_report_sha256": "8c6aa9d7d5611ae5d8e523a7a2853581c66df722fbcb7453d5e282295dd829be",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile"
+      ]
+    },
+    "x86_64-unknown-linux-gnu": {
+      "bound_report_sha256": "f96566b1f8cd5da52d681b9728c60c833c57babdedb8c84be6be1e83389a54f4",
+      "checks": [
+        "native_archive",
+        "wheel",
+        "vsix",
+        "first_sound",
+        "tui",
+        "offline_render",
+        "wasm_extension_activation",
+        "audio_profile",
+        "rust_crates",
+        "documentation",
+        "checksums",
+        "csound_open_engine"
+      ]
+    }
+  },
+  "limitations": [
+    "The physical stage soak, governance exercises, and human accessibility reviews are pending.",
+    "Review the installed-artifact reports and SHA256SUMS from the tag run before approving publication."
+  ],
+  "rehearsal_commit": "fdf03c84c7415544e19b7862221196e4a0464b78",
+  "rehearsal_run": "https://github.com/neume-lang/neume/actions/runs/47976715843",
+  "version": "0.2.0"
+}

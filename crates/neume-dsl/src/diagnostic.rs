@@ -173,12 +173,21 @@ impl Diagnostic {
                 );
                 d
             }
-            ScheduleError::Elaboration { summary, .. } => Self::scaffold_with_hint(
-                DiagnosticCode("E_ELABORATION"),
-                format!("typed elaboration failed: {summary}"),
-                path,
-                "resolve the reported package, sort, constructor, or type error before scheduling",
-            ),
+            ScheduleError::Elaboration {
+                summary,
+                diagnostics,
+            } => {
+                let mut diagnostic = Self::scaffold_with_hint(
+                    DiagnosticCode("E_ELABORATION"),
+                    format!("typed elaboration failed: {summary}"),
+                    path,
+                    "resolve the reported package, sort, constructor, or type error before scheduling",
+                );
+                if let Some(first) = diagnostics.first() {
+                    diagnostic.set_byte(diagnostic_byte(Some(first.primary), "", source), source);
+                }
+                diagnostic
+            }
             ScheduleError::StructuralRealization { detail } => Self::scaffold_with_hint(
                 DiagnosticCode("E_REALIZATION"),
                 format!("structural realization failed: {detail}"),
@@ -232,6 +241,19 @@ impl Diagnostic {
                     )),
                 }
                 d
+            }
+            ScheduleError::PatternSelection {
+                voice,
+                source: error,
+            } => {
+                let mut diagnostic = Self::scaffold_with_hint(
+                    DiagnosticCode("E_PATTERN_SELECTION"),
+                    format!("pattern `{voice}`: {error}"),
+                    path,
+                    "use a comparison for a boolean condition and add an unguarded `_` arm to cover other values",
+                );
+                diagnostic.set_byte(find_voice_byte(voice, source), source);
+                diagnostic
             }
             ScheduleError::Mini {
                 voice,

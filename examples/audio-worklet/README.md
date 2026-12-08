@@ -1,10 +1,9 @@
 # Neume in an AudioWorklet
 
-If we put the first note at frame 64, the first 64 samples should be
-silent. Then the worklet should produce the same samples as a second
-instance of the renderer given the same batches. This example compares
-those two signals in an `OfflineAudioContext`, so you can run it without
-audio hardware or a display.
+The first note starts at frame 64, so the first 64 samples should be
+silent. The fixture compares the worklet's output with a second
+renderer given the same batches. It uses an `OfflineAudioContext` and
+runs without audio hardware or a display.
 
 Use Node 22 or later, the Rust `wasm32-unknown-unknown` target, and a
 Chromium executable such as Chrome Headless Shell. The runner starts
@@ -33,7 +32,7 @@ reordered, and duplicate batches. The native tests exercise a full
 queue, repeated or skipped frame windows, and coverage underrun.
 A counting allocator checks the first sounding blocks after setup.
 
-The fixture gives one synth one prepared generation. If you're
-measuring deadlines for your audio device, use a realtime context
-and capture the callback timing there.
+The fixture renders one prepared generation for one synth. To measure
+deadlines on an audio device, capture the callback timing in a realtime
+context.
 [Web Audio AudioWorklet](https://www.w3.org/TR/webaudio-1.1/#AudioWorklet)

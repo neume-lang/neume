@@ -1,6 +1,7 @@
 # Statements
 
-The top-level interpretation. Statements transform a program state (an environment + a bus topology + a schedule + a section list) into the next state.
+Interpreting a statement transforms the environment, bus topology,
+schedule, and section list into the next program state.
 
 ## Surface
 
@@ -16,7 +17,9 @@ The top-level interpretation. Statements transform a program state (an environme
 - `group NAME { MEMBERS } volume=DB pan=X`
 - `param HOST.PARAM = EXPR`
 
-Other forms (`module`, `record`, `transform`, `macro`, `improv kernel`, etc.) follow the same pattern; they are covered in dedicated chapters or omitted for compactness.
+The statement fold below describes the schedule-facing fragment.
+Typed modules, checks, and performance declarations enter through
+preparation before their results reach the schedule or live session.
 
 ## Semantic domain
 
@@ -120,7 +123,7 @@ $$
 \llbracket \mathsf{param}\,h.p = e \rrbracket\,(\rho, B, S, \Sigma, \Theta) = (\rho, B[h \mapsto B(h).\mathsf{set\_param}(p, \llbracket e \rrbracket\,\rho)], S, \Sigma, \Theta).
 $$
 
-When `e` evaluates to a `Value::Evaluator`, the parameter is mapped to a stream rather than a constant.
+When `e` evaluates to a `Value::Evaluator`, the parameter takes its values from a stream.
 
 ## Well-formedness
 
@@ -132,21 +135,33 @@ A program is *well-formed* under a typing context $\Gamma$ and a theory context 
 - Every `group` member is a declared voice / bus.
 - Every `param HOST.PARAM` references a declared host with a parameter named `PARAM`.
 
-The walker enforces these checks at parse time; ill-formed programs surface as `WalkError` variants.
+Parsing establishes statement shape. Import resolution and elaboration
+check definitions and types. Schedule preparation checks that a voice can
+produce a pattern. The native session validates the live destinations,
+including available plugin parameters and input stream requirements.
 
-## Soundness
+## Preparation and admission
 
-The schedule pass at [`crates/neume-dsl/src/schedule.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/schedule.rs) implements the statement interpretation. The property-test harness verifies:
+A module signature states the public contract. Applying a functor
+checks its argument modules and elaborates the resulting definitions.
+A checked law declaration names observations. Its check runs them
+against the supplied finite domains during preparation and yields a
+report or a counterexample.
+[Module signatures and functors](../../reference/typed-definitions.md#module-signatures) ·
+[Effect laws](../../reference/checked-effects.md#effect-laws)
 
-- **Determinism**: $\llbracket P \rrbracket(s_0)$ depends only on $P$ and $s_0$ (no hidden state).
-- **Compositionality**: $\llbracket [s_1, s_2] \rrbracket = \llbracket s_2 \rrbracket \circ \llbracket s_1 \rrbracket$.
-- **Idempotence of well-formedness**: a program that parses runs to a non-$\bot$ state.
+A typed performance macro defines a finite transition from gesture,
+input value, and state to output values and next state. Preparation
+builds the table. Each route block gets its own state. During playback
+the native runtime reads that table, whether the gesture came from an
+immediate MIDI CC or from the latest CV or MIDI value at a downbeat.
+[Typed performance macros](../../reference/declarations.md#typed-performance-macros) ·
+[Choose a reply with CV or MIDI](../../how-to/route-cv-in.md)
 
-## What is intentionally not modelled
-
-- **Module imports**: the `import 'path'` statement triggers a separate parser invocation on the imported file. It operationally merges the imported declarations into the importing program's state; no categorical pushout property is claimed, and we elide the file-system layer here.
-- **Macro expansion**: macros are expanded at parse time; the semantics here treats post-expansion AST. Pre-expansion macros are not part of $\llbracket P \rrbracket$.
-- **Hooks** preserve `@on_load`, `@on_save`, `@on_export`, and `@on_compile` for structural inspection and re-emission. Hosts stage their reports and checks before accepting the corresponding operation. [Lifecycle hooks](../../reference/directives.md#lifecycle-hooks)
+The schedule's algebraic tests cover the composition of prepared
+patterns and the behavior of structural transforms. The editor
+keeps the last admitted schedule when a candidate fails preparation.
+[Verification scopes](../verification-limits.md)
 
 ## See also
 

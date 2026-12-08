@@ -1,9 +1,8 @@
 # Mini-notation
 
-A *mini-notation string* is a double-quoted string where Neume expects
-a `Pattern<MidiEvent>`. In `"bd ~ bd ~"`, the drum named `bd` has
-two onsets and the tildes give it space. The parser turns the string
-into timed events. [Mini-notation parser](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/mini.rs)
+A *mini-notation string* is a double-quoted pattern. In `"bd ~ bd ~"`,
+the bass drum sounds twice and each tilde marks a rest.
+[Mini-notation parser](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/mini.rs)
 
 Neume borrows the single-bar forms below from Tidal Cycles [@mclean2010tidal]
 and Strudel [@roos2023strudel].
@@ -23,7 +22,10 @@ and Strudel [@roos2023strudel].
 | `a@N` | Elongation. Assign the token or group a positive whole-number weight `N`. |
 | `a/N` | Slowdown syntax. In a finite Neume bar, this plays the token in its assigned slot. |
 
-The whole `"..."` string is one bar at the program's `@meter`. With four top-level tokens the bar splits into four quarter notes; with eight, eight; with sixteen, sixteenths. Brackets nest the subdivision further. Put multiple bar strings in a visible `pattern` block rather than concatenating them:
+A `"..."` string occupies one bar in the program's `@meter`. In 4/4,
+four equal top-level tokens fill one quarter note each, and eight fill
+one eighth note each. Brackets subdivide a slot. Use a `pattern` block
+for multiple bars.
 
 ```neume
 voice phrase with synth :pluck = pattern [
@@ -88,10 +90,9 @@ means different pitch material under a different active frame:
 voice answer with synth :pluck = "^1 ^2 ^3 ^4 ^5 ^4 ^3 ^1"
 ```
 
-Degree notation is semantic: it selects a frame coordinate before tuning
-realization. It is not shorthand for twelve-tone semitone arithmetic.
-Numeric MIDI notes and scientific pitch atoms remain available when absolute
-coordinates are the point of the example.
+Degree notation selects a coordinate in the active frame before tuning
+maps it to a pitch. Use MIDI note numbers or scientific pitch names
+to write absolute pitches.
 
 ## Pitched notes
 

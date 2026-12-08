@@ -1,0 +1,25 @@
+====================================
+guarded match arm
+====================================
+
+let figure = match density with
+  n if n >= 3 -> "60 62"
+  _ -> "60"
+
+---
+
+(source_file
+  (let_decl
+    (identifier)
+    (match_expr
+      (identifier)
+      (match_case
+        (identifier)
+        (match_guard
+          (binop_expr
+            (identifier)
+            (number_atom
+              (integer))))
+        (mini_string))
+      (match_case
+        (mini_string)))))

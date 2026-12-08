@@ -8,10 +8,9 @@ play it live, or pass it to another tool.
 
 ## Purpose
 
-Start with the score you want to play. You can parse it to check the syntax,
-expand it to inspect the desugared source, and render a WAV before choosing
-an audio device. The same CLI also inspects project locks, package registries,
-and structural provenance.
+Run `parse` to check syntax, `expand` to inspect the desugared source, and
+`play --output` to render a WAV without an audio device. The CLI can also
+inspect project locks, package registries, and provenance.
 
 ## Highlights
 

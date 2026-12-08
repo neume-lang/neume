@@ -2,9 +2,8 @@
 
 An ornament can call for extra notes, a change of pitch within one note,
 or both. `OrnamentRegistry` takes a named decoration and realizes it
-against the tuning. For instance, a continuous bend is a pitch gesture
-first. The destination chooses its bend range and any MIDI channels
-when it renders that gesture.
+against the tuning. The renderer maps a continuous pitch gesture to the selected bend
+range and any MIDI channels the destination needs.
 
 Start with `OrnamentRegistry::with_builtins` and call `realize_decoration`
 for a decoration carried by an event. If you need another realization,

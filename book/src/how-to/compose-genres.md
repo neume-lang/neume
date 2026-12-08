@@ -1,8 +1,7 @@
 # Compose genres with default-mediated merge
 
-Suppose two genre records set the same field, and we want the value
-from the second record. Use `genres compose` in that order. I'll use
-`techno` and `dub` so we can compare two existing descriptions.
+Run `genres compose` with two registered genres. When the records disagree
+on a scalar field, the default policy uses the second genre's value.
 
 ```console
 neume genres show techno
@@ -12,9 +11,8 @@ neume genres compose techno dub
 
 ## Choose a policy
 
-Look at the description in the last result. The default, `take_right`,
-uses the later value when the scalar values disagree. Run the command
-again with `take_left` to keep the earlier one.
+Compare the description from `take_right` with the description from
+`take_left`. The former uses Dub's description, the latter Techno's.
 
 ```console
 neume genres compose techno dub --policy take_left
@@ -28,10 +26,9 @@ under those policies.
 
 ## Inspect the result
 
-The result is JSON on standard output. It has the name `techno + dub`
-unless you pass `--name`. To make the new record available to a later
-lookup, register it in your application. The CLI leaves each original
-entry in the registry as it found it.
+The CLI prints the merged record as JSON under the name `techno + dub`.
+Pass `--name` to rename it. Register the merged record in your application
+if you want to look it up later.
 
 ## Programmatic API
 
@@ -44,9 +41,9 @@ caller needs to select the policy or supply the name.
 
 ## In a `.neu` file
 
-If all you want is to put a pulse and a skank in the same section,
-import the source modules. Copy `examples/modules/genres` beside the
-score, then choose the recipes you want on each axis.
+Import source modules to put a Techno pulse and a Dub skank in one section.
+Copy `examples/modules/genres` beside the score and choose a recipe for each
+axis.
 
 ```neume
 import 'genres/techno'

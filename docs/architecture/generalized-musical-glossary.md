@@ -1,10 +1,10 @@
 # Semantic glossary
 
-Use these terms for the shared architecture. A package can define a
-narrower term when its own theory needs one. For instance, a *chord* is a
-defined tonal object with package-specific membership, spelling, and
-voicing. A *region* can select a slice of time in any diagram whose
-domain supports that selection. [Musical structure and realization](generalized-musical-architecture.md)
+These terms describe the shared architecture. Packages can define
+more specific objects, such as a tonal chord with membership, spelling,
+and voicing. A region selects a part of a diagram using its declared
+domain, such as a time interval.
+[Musical structure and realization](generalized-musical-architecture.md)
 
 ## Theory, model, and context
 

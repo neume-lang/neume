@@ -1,6 +1,6 @@
 # Expressions
 
-This chapter gives the denotation function for expressions:
+The denotation of an expression is a value computed in an environment.
 
 $$
 \llbracket \cdot \rrbracket : \mathsf{Expr} \to \mathsf{Env} \to \mathsf{Value}.
@@ -82,7 +82,11 @@ $$
 \end{cases}
 $$
 
-where $v_i = \llbracket e_i \rrbracket\,\rho$. Built-in names cover the transform registry (`humanize`, `swing`, ...), the modulator constructors (`lfo`, `env`, `cc`), and helpers like `repeat`, `rest`.
+where $v_i = \llbracket e_i \rrbracket\,\rho$. Built-in names cover the transform registry (`humanize`, `swing`, ...), the modulator constructors (`lfo`, `env`, `cc`), and helpers like `repeat` and `rest`. A `fn` closes over the names
+in scope where it is defined. A call can use the returned closure as
+its callee. Elaboration checks which argument and result types the
+closure admits, including requests in its effect row.
+[First-class functions](../../reference/typed-definitions.md#first-class-functions)
 
 ### Field and index
 
@@ -107,7 +111,13 @@ $$
 \llbracket \mathsf{Match}\,e\,\mathsf{With}\,[p_i \to b_i] \rrbracket\,\rho = \llbracket b_j \rrbracket\,\rho'
 $$
 
-where $j$ is the smallest index such that $p_j$ matches $\llbracket e \rrbracket\,\rho$, $\rho'$ is $\rho$ extended with the bindings $p_j$ introduces, and $\bot$ if no pattern matches.
+Choose the first pattern that matches and whose guard, when present,
+evaluates to true. The guard and body use the environment extended with
+the pattern's bindings. The pure evaluator returns an error when no arm
+matches. The type checker requires exhaustive cases for checked variants.
+Record and tuple patterns also supply the bindings in a destructuring
+`let`. A destructuring `let` evaluates its source once.
+[Typed choices in a phrase](../../how-to/arrange-typed-phrases.md)
 
 ### Do-block
 
@@ -151,7 +161,8 @@ where $\llbracket \cdot \rrbracket_{\mathsf{mini}} : \mathsf{Mini} \to \mathsf{P
 
 ## Typing
 
-The typing judgement $\Gamma \vdash e : \tau$ is straightforward Hindley-Milner-style typing. The walker performs type checking during the parse-to-AST pass:
+The walker checks $\Gamma \vdash e : \tau$ in the parse-to-AST pass
+using Hindley-Milner-style rules.
 
 $$
 \dfrac{\Gamma(x) = \tau}{\Gamma \vdash x : \tau} \quad (\text{var})
@@ -173,23 +184,25 @@ $$
 \dfrac{\Gamma \vdash p_1 : \mathsf{Pattern} \quad \Gamma \vdash p_2 : \mathsf{Pattern}}{\Gamma \vdash p_1 \mathsf{||} p_2 : \mathsf{Pattern}} \quad (\text{stack})
 $$
 
-The full typing rules are in the walker; the system is undecidable in general (because of `match` plus records) but the conservative checker in [`crates/neume-dsl/src/walk.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/walk.rs) covers every case the grammar admits without explicit type annotations.
+The walker checks the tree's form and builds an AST. Elaboration checks
+types, instantiates row variables at calls, and records typed-hole goals
+with the expected type and names in scope. Functions can accept open record
+rows, open variant rows, and open effect rows. Typed module applications
+check each argument against its signature before producing the result
+module.
+[Typed definitions](../../reference/typed-definitions.md) ·
+[Open effect rows](../../reference/checked-effects.md#open-effect-rows)
 
-## Soundness
+## Checks and execution
 
-The implementation in [`crates/neume-dsl/src/eval.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/eval.rs) computes the same values as the denotation function. We claim:
-
-$$
-\Gamma \vdash e : \tau \implies \forall \rho \models \Gamma.\ \mathsf{eval}(e, \rho) = \llbracket e \rrbracket\,\rho.
-$$
-
-This is verified by the property-test harness at [`crates/neume-dsl/tests/`](https://github.com/neume-lang/neume/tree/main/crates/neume-dsl/tests) (`ast_shape_drift.rs`, `round_trip.rs`).
-
-## What is intentionally not modelled
-
-- **Effectful evaluation**: this chapter treats expressions as pure denotations into `Value`. The `perform / branch / commit` forms produce `Term` values but their *execution* against a handler is given in [Effect monad](./07-effects.md), not here.
-- **Stream expressions**: `loop forever`, `cycle`, `weighted_choice` produce stream values whose semantics is coalgebraic; we sketch the model in [Patterns and events](./05-patterns.md) and refer to `crates/neume-rt/src/stream_source.rs` for the implementation.
-- **Polymorphism**: the typing system is monomorphic at the surface level. Generic functions exist but they are not first-class; their polymorphic dispatch happens at parse time, not at run time.
+Parser round-trip tests compare canonical source over their fixture
+corpus. The checked-score tests also exercise row instantiation,
+destructuring, closure results, guard order, and typed-hole diagnostics.
+The portable compiler reduces checked expressions during preparation.
+See the effect chapter for how that reduction interprets requests and
+resumptions. Live MIDI and CV routes read prepared tables during playback.
+[Effects and handlers](./07-effects.md) ·
+[Worked language examples](../../how-to/worked-language-examples.md)
 
 ## See also
 

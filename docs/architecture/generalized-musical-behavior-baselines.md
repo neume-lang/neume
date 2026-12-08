@@ -1,10 +1,8 @@
 # Musical and runtime behavior baselines
 
-A behavior baseline preserves a relationship that a musician can hear
-or inspect. For instance, the Rast fixture preserves which phrase
-ascends, which descends, and where both meet the tonic. The same fixture
-tests canonical formatting by compiling, unparsing, reparsing, and
-comparing the two schedules.
+The Rast fixture checks ascent, descent, and each phrase's relation to
+the tonic. It also tests canonical formatting by comparing the schedule
+with the one produced after unparsing and reparsing the source.
 [Musical baseline tests](../../crates/neume-dsl/tests/architecture_baselines.rs)
 
 ## Musical fixtures
@@ -78,11 +76,11 @@ cargo test --locked -p neume-synth --test rt04_no_alloc
 
 ## Listen to an offline render
 
-The book scores give you a way to hear a change to timing, tuning,
-instrument selection, or automation. For instance, render the Rast
-study through its built-in hosts and check that the audio is finite,
-audible, and unclipped. Absolute peak and RMS can change with a preset
-or mix adjustment. [Rast score](../../examples/book/maqam-rast/04-complete-study.neu) ·
+Use a book score to hear a timing, tuning, instrument, or automation
+change. The command below renders the Rast study with the built-in hosts.
+Check for finite, audible samples without clipping. Preset and mix edits
+can change peak level and RMS.
+[Rast score](../../examples/book/maqam-rast/04-complete-study.neu) ·
 [Built-in synths](../../book/src/reference/synth-presets.md)
 
 ```console

@@ -1,11 +1,9 @@
 # neume-serial
 
-If we reverse [0, 1, 4, 2], we get the same pitch classes in a
-different order. It's the same `PitchClassSet` and a different
-`OrderedSeries`. This distinction matters if, for instance, we
-want to apply a retrograde and still record the positions of the
-results. The package also gives you transposition, inversion,
-multiplication, partitions, and an explicit EDO.
+Reversing [0, 1, 4, 2] preserves membership in the `PitchClassSet`
+and changes the positions in the `OrderedSeries`. Apply retrograde to
+the series to retain the relationship between source and result positions. The package also supplies
+transposition, inversion, multiplication, partitions, and an explicit EDO.
 
 The four-note score shows how the choices separate in Neume
 source. We reverse the series, then supply its register and rhythm.

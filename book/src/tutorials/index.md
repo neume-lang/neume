@@ -1,11 +1,9 @@
 # Tutorials
 
-What we write in a score and what we hear when it plays are different
-things. For instance, we can write down a bar once and ask Neume to
-repeat it four times. Or we can write down a chord by name and have
-Neume pick the notes that voice it. We'll start with the first kind
-of example. Once we can hear where an event goes, we'll look at ways
-of choosing which events go there.
+Start with a kick on beats 1 and 3. From that bar you can build a track,
+leave room for a bass line, and cue the parts on stage. The later
+lessons use the same language to choose a chord voicing, divide a figure
+among players, or bend a pitch within a note.
 
 If you're new to the language, [play one kick](01-first-sound.md).
 We'll use the built-in kit, so all you need is the CLI and an audio
@@ -23,7 +21,6 @@ examples, copy the score and give `neume play` the path to your copy.
 | [One continuous glide](19-continuous-pitch/index.md) | What it takes to specify a pitch that changes during a note, and which other pitch relationships we can specify |
 | [Bronze Flower](16-cyclic-interlocking/index.md) | How a score can specify what several parts do together and let Neume choose their individual notes |
 
-Each link in the table starts a set of lessons. If you're looking for
-one feature, the sequence table tells you where we introduce it and
-what we'll assume you've seen by that point.
+Use the sequence table to find a particular feature and the example that
+introduces it.
 [Tutorial sequence and prerequisites](sequence.md)

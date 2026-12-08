@@ -1,18 +1,19 @@
 # How-to guides
 
-If you've got a score and want to do something with it, start with the
-task below. If you haven't written a score yet, make a short WAV you
-can reuse in the guides. [Your first sound](../tutorials/01-first-sound.md)
+The first tutorial gives you a short score to use in these guides.
+[Your first sound](../tutorials/01-first-sound.md)
 
 ## Set up Neume
 
 - [Install Neume](install.md)
 - [Upgrade from an earlier prerelease](upgrade-prerelease.md)
+- [Migrate score source](migrate-source.md)
 - [Install the VS Code extension](install-vscode-extension.md)
 - [Work from a screen reader or an ordinary terminal](use-neume-nonvisually.md)
 
 ## Edit or check a score
 
+- [Work through typed scores and live controls](worked-language-examples.md)
 - [Find a parse or scheduling error](parse-and-evaluate.md)
 - [Make the source easier to read](write-idiomatic-source.md)
 - [Change the timing or velocity of a pattern](apply-transforms.md)
@@ -41,6 +42,8 @@ can reuse in the guides. [Your first sound](../tutorials/01-first-sound.md)
 
 - [Send MIDI to a device or another app](route-midi-out.md)
 - [Receive MIDI from a keyboard or controller](route-midi-in.md)
+- [Rehearse effect handlers with a MIDI knob](rehearse-effect-handlers.md)
+- [Choose a reply with CV or MIDI](route-cv-in.md)
 - [Send or follow MIDI clock](sync-midi-clock.md)
 - [Register a named device profile](register-device.md)
 - [Follow Ableton Live transport and inspect clips](control-neume-from-ableton-live.md)

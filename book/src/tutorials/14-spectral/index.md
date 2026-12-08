@@ -1,17 +1,14 @@
 # Compose a spectral process with exact ratios
 
-A *partial* is a component of a sound at one frequency. If we describe a
-sound as a sum of sine waves, each of those waves is a partial. Suppose
-one wave completes three cycles in the time the other completes two.
-We can write their frequency ratio as `3/2` without saying how fast
-either one is going.
+A *partial* is a component of a sound at one frequency. If one sine wave
+completes three cycles in the time another takes to complete two, their
+frequency ratio is `3/2`.
 
-I'll start with two components and change that ratio to `8/5` partway
-through. Once we've written the change down, we can ask what a fixed
-MIDI note is able to play and what needs a continuously variable
-frequency. We've already made that distinction for [one gliding note](../19-continuous-pitch/index.md).
-We'll use a package to describe the two components and turn them into a
-voice, as in the [microhouse harmony lesson](../03-microhouse/04-harmony.md).
+Start with two partials and change their ratio from `3/2` to `8/5`. As
+with [one gliding note](../19-continuous-pitch/index.md), compare what a
+fixed MIDI target can play with a continuous rendering. The [microhouse
+harmony lesson](../03-microhouse/04-harmony.md) introduces the same
+package workflow for chord voicing.
 
 1. [Enter two partials](01-spectrum-and-lattice.md) with frequencies and amplitudes in ratio form.
 2. [Retune one partial](02-retuning-trajectory.md) at a second point in time.

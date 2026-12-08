@@ -1,9 +1,8 @@
 # Dwell on Ga
 
-After the Sa we just heard, let's go to Ga, go up to Ma tivra, and come
-back to Ga. In the package I'll call this a `:dwell`. The name `dwell.Ga`
-lets us find our particular movement in the report. The kind and the
-reference to Ga tell the package how to check the position sequence.
+After Sa, go up to Ga, touch Ma tivra, and return to Ga. Specify a
+`:dwell` around Ga so the package can check those positions. The label
+`dwell.Ga` identifies the movement in the report.
 
 Add `movement` and `route` to the import. Keep the `framework` and `sa`
 bindings, then put the two movements in a route in the order we want to
@@ -27,9 +26,8 @@ neume play examples/book/directional-yaman/02-dwell-on-ga.neu \
   --output yaman-dwell.wav --seconds 5
 ```
 
-Try singing along after the first note. Where does the last note take
-you back to? The opening Sa was a movement of its own. It's Ga that
-begins and ends the turn.
+Sing along after the opening Sa and listen for Ga to begin and end the
+turn.
 
 [Previous, establish Sa](01-framework-not-scale.md) ·
 [Next, check the movement](03-structure-and-diagnostics.md)

@@ -1,10 +1,9 @@
 # Language server
 
-When you open a `.neu` file in an editor, `neume-lsp` can tell you
-what a name refers to and where a diagnostic belongs in the source.
-It uses the Language Server Protocol. JSON-RPC messages enter on
-standard input and responses and notifications leave on standard output.
-Both directions use `Content-Length` framing.
+`neume-lsp` provides diagnostics, name lookup, and other Language Server
+Protocol operations for `.neu` files. It reads JSON-RPC on standard input
+and writes responses and notifications on standard output. Both directions
+use `Content-Length` framing.
 
 Run the server from a workspace checkout:
 
@@ -12,8 +11,7 @@ Run the server from a workspace checkout:
 cargo run -p neume-lsp
 ```
 
-Editor integration and packaged extension installation are separate concerns.
-This chapter specifies the server behavior that an editor client can consume.
+[Install the VS Code extension](../how-to/install-vscode-extension.md)
 
 ## Compiler ownership
 
@@ -32,9 +30,9 @@ command line application:
 | Formatting | the canonical `neume-dsl` unparser |
 | Local definitions and occurrences | the parsed tree-sitter syntax tree |
 
-There is no second package registry in the language server. Package IDs,
-versions, component keys, parameters, applicability notes, remediation,
-sources, and modeling limits come from validated package contracts.
+The language server reads package IDs, versions, component keys, parameters,
+applicability, remedies, sources, and modeling limits from validated package
+contracts.
 
 ## Document synchronization
 
@@ -50,11 +48,23 @@ Neume parser diagnostic code. Typed elaboration failures retain package
 applicability, remediation, and partial expanded-core details in the
 diagnostic `data` field.
 
+The same diagnostics report mismatched effect rows and instance interfaces,
+missing operation clauses, invalid forwarding lists, incompatible handler
+layers, and scoped instances that escape. They also cover state updates,
+resumption limits, MIDI mappings, and ambiguous effect rows at calls and masks.
+For `effect ... using NAME`, a missing name or incompatible elaborator type
+is reported at the declaration or request. The existing `using` keyword
+and elaborator name are highlighted in the source editor.
+The language server checks foreign handlers against the runtime providers
+attached by its application. It reports missing provider keys and incompatible
+operation signatures when checking a score.
+On a failed effect law check, the editor marks the `check law` line
+and shows the handler, first counterexample, and differing results.
+[Checked effect rows and handlers](checked-effects.md)
+
 The standard diagnostic `message` also includes every parser hint or typed
-remediation as a `Help:` line. A client does not need to understand Neume's
-extension data to present the corrective action. This is important for editor
-Problems views and assistive tools that expose only the standard range,
-severity, code, and message fields.
+remediation as a `Help:` line. Editor Problems views and assistive tools can display the advice through
+the standard LSP message field.
 
 ## Hover
 
@@ -71,6 +81,19 @@ package component reports:
 The stable core ID lets clients correlate a source term with later compiler
 views even when formatting moves the source range.
 
+Hover over a typed hole to see its goal and the names in scope. The
+server also reports the goal as an informational diagnostic. Its quick
+fixes can fill the selected occurrence with a name of the matching type.
+Each edit targets the document version whose types were checked.
+[Typed holes](typed-definitions.md#typed-holes)
+
+Open `examples/drafts/typed-holes.neu` to try the hover and quick fix
+before filling either blank. To rehearse a failing law, use the changed
+mapping in the effect guide and open the edited score. Read the
+counterexample on the corresponding `check law` line.
+[Fill a typed hole](typed-definitions.md#typed-holes) ·
+[Check a mapping before accepting it](../how-to/rehearse-effect-handlers.md#check-a-mapping-before-accepting-it)
+
 ## Completion
 
 `textDocument/completion` combines local declarations with component records
@@ -85,9 +108,8 @@ The insertion spelling follows the source import:
 - a component from registry-wide discovery inserts its short name so the
   composer can decide which package import to add.
 
-Named component parameters are emitted as editor snippets. Applicability and
-bridge requirements remain visible in the completion detail instead of being
-silently erased.
+The server emits named component parameters as snippets and puts applicability
+and bridge requirements in the completion detail.
 
 After a verified project has been indexed, completion also includes public
 declarations from directly or transitively imported unopened modules. An
@@ -115,6 +137,9 @@ path contains spaces or reserved URI characters.
 References and rename remain document-local because an unopened-file edit
 needs a separate revision and write transaction. An editor must not present
 those two document-local operations as complete workspace results.
+Hover shows the type of a qualified typed module member. Rename and
+reference search skip member names shared across typed modules and their
+signatures. Edit those declarations and uses together in source.
 
 ## Formatting
 
@@ -194,9 +219,8 @@ The projection separates the three extension levels:
   capabilities, license, permissions, and
   `application_build_requirement`.
 
-The latter two labels are intentionally not successful activation claims.
-Only `neume-ext::ActivatedExtensionMetadata` can report the bounded portable
-trust state after host preparation succeeds.
+For the outcome of WebAssembly activation, read
+`neume-ext::ActivatedExtensionMetadata` after host preparation succeeds.
 
 Index replacement is atomic. A stale lock, malformed lock, malformed module,
 content change during preparation, or symbolic link rejects the candidate

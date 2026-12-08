@@ -21,7 +21,7 @@
 //! cached coefficients without locking. None of the effects allocate
 //! during processing.
 
-#![doc(html_root_url = "https://docs.rs/neume-dsp/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-dsp/0.2.0")]
 
 pub mod automate;
 pub mod bit_crush;

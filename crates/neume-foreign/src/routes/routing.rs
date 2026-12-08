@@ -691,6 +691,7 @@ fn unsupported_neume_routing_statement(statement: &Stmt) -> bool {
             | Stmt::SendRoute { .. }
             | Stmt::InputDecl { .. }
             | Stmt::RouteDecl { .. }
+            | Stmt::PerformanceRouteDecl { .. }
             | Stmt::DeviceDecl { .. }
             | Stmt::MidiClockDecl { .. }
     )

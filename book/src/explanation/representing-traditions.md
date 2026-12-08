@@ -1,17 +1,15 @@
 # Representing musical traditions without flattening them
 
-Software needs finite data. Musical traditions are learned, situated
-practices. Neume is useful only if it keeps that mismatch visible.
+A Neume package can encode selected features of a musical practice, such as
+a phrase direction or the positions of strokes in a cycle. Performers also
+learn through a repertoire, oral instruction, and practice with other
+musicians. The tutorial models state which part they cover.
 
-This page explains the design choices behind the tradition tutorials. It is
-not a tutorial and it does not prescribe a single compositional workflow.
+## What a registered model represents
 
-## A registered object is a model, not a culture
-
-Names such as `rast`, `theka_teental`, `colotomy_gendhing`,
-`kotekan_polos_sangsih`, and `son_clave_3_2` identify small computational
-objects. They do not identify whole cultures, genres, or performance
-practices.
+The names `rast`, `theka_teental`, `colotomy_gendhing`,
+`kotekan_polos_sangsih`, and `son_clave_3_2` identify particular registry
+entries for computational models.
 
 For example, the `rast` modal frame can record:
 
@@ -21,14 +19,11 @@ For example, the `rast` modal frame can record:
 - constituent pitch regions;
 - characteristic interval signatures.
 
-It cannot record a performer's enculturation, touch, phrasing, audience,
-regional intonation, or the social meaning of a performance. Calling the
-object a *frame* is intentional. It bounds a computational operation while
-leaving most of the musical practice outside the type.
+The frame can guide a pitch operation. Touch, phrasing, regional
+intonation, and the social meaning of performance remain outside it.
 
-The same caution applies to rhythm. A punctuation table can place strokes at
-cycle phases. It cannot reduce teental, a gendhing, a son performance, or an
-Ottoman usul to those phases.
+A rhythm model can place strokes at cycle phases. The placement is one
+part of performing teental, a gendhing, son, or an Ottoman usul.
 
 ## Shared abstractions should expose differences
 
@@ -43,33 +38,23 @@ The workspace uses shared abstractions where their laws are genuinely shared:
 - `Signal`, `StreamSource`, and `SearchPlan` describe behavior independent of
   a genre registry.
 
-This reuse is not a claim that the musical objects are interchangeable.
-Instead, domain data remain named and inspectable at the boundary. A
-`theka_teental` punctuation and a `son_clave_3_2` punctuation can both be
-scheduled by `punctuate`, while retaining different cycle lengths, stroke
-names, grouping, provenance, and tutorial context.
+`punctuate` schedules both `theka_teental` and `son_clave_3_2`. Each
+registry entry retains its own cycle length, stroke names, grouping,
+and provenance.
 
-The alternative would be one function per tradition. That would hide the
-common scheduling law and make testing inconsistent. The opposite
-alternative, a single anonymous "world rhythm" generator, would erase the
-differences that matter. Neume chooses a shared mechanism with distinct,
-registry-backed data.
+## Pitch membership and melodic direction
 
-## Direction matters more than pitch membership
+In many modal practices, hierarchy, direction, and characteristic phrases
+shape how a melody moves between regions. A pitch list gives only its
+available notes.
 
-A scale-like list says which pitches are available. Many modal practices also
-care about hierarchy, direction, characteristic phrases, and routes between
-regions.
-
-That is why `ModalFrame` has separate ascent and descent carriers and named
-roles. It is also why a successful `quantize(:rast)` or `quantize(:yaman)`
-call proves very little about idiomatic music. The transform guarantees membership
-in the registered carrier. It does not certify a maqam's sayr or a raga's
+A `ModalFrame` stores ascent, descent, and named structural roles.
+`quantize(:rast)` or `quantize(:yaman)` ensures membership in the registered
+pitch carrier. A musician still supplies the maqam's sayr or the raga's
 pakad.
 
-The tutorials therefore treat `mode_walk` as a sketch generator. A
-deterministic walk is valuable for testing and exploration precisely because
-its limitations are audible.
+In the tutorials, use `mode_walk` to generate a repeatable sketch, then
+listen for the characteristics it leaves out.
 
 ## Equal divisions are explicit approximations
 
@@ -80,27 +65,24 @@ their tuning:
 - `sruti_22` for the Hindustani study;
 - ordinary MIDI 12-EDO where pitch is not the lesson.
 
-These names make the approximation reviewable. They do not assert that a
-tradition uses equal divisions in performance. Intonation can depend on
-region, lineage, instrument, melodic direction, and local phrase context.
+The tuning names identify the approximation in the score. Intonation in
+performance can depend on region, lineage, instrument, melodic direction,
+and the phrase being played.
 
-A future tuning implementation can improve the realization without changing
-the modal-transform contract. This separation is another reason to wire existing
-abstractions instead of baking tuning assumptions into each genre adapter.
+Modal transforms use a tuning interface. A revised tuning can change the
+concrete pitches without changing the degree sequence or the transform's
+contract.
 
 ## Determinism is an engineering property
 
-Seeds, canonical registry order, and stable scheduling make examples
-reproducible. Reproducibility lets tests catch drift and lets two readers hear
-the same computational result.
+Seeds, canonical registry order, and stable scheduling give readers and
+tests the same computational result on repeated runs.
 
-It does not confer authenticity. A fixed seed can reproduce a poor phrase
-perfectly. The book tests syntax, scheduling, round-trip behavior, and
-registry integration. The tutorial's listening exercises ask different
-questions:
+Book tests check syntax, scheduling, round trips, and registry integration.
+Listening exercises ask musical questions about the result.
 
 - Is the cycle's grouping audible?
-- Do complementary parts interlock rather than duplicate?
+- Where do the complementary parts interlock?
 - Is a structural pole established and revisited?
 - Does the result preserve the distinction the model was meant to expose?
 - What important musical information remains outside the representation?
@@ -113,14 +95,13 @@ Each tradition tutorial:
 
 1. links claims to institutional, scholarly, or practitioner-authored
    sources;
-2. distinguishes neighboring practices instead of merging them into a broad
-   regional label;
+2. names the specific practice and distinguishes it from neighboring ones;
 3. names what the current Neume object models;
 4. names what it omits;
 5. includes one canonical executable program for each stage.
 
-The source links are not decorative. They make the tutorial's framing
-auditable and give readers a route beyond the software.
+The source links let readers check a claim in context and find material
+beyond the score.
 
 ## What tests can and cannot say
 
@@ -128,9 +109,9 @@ auditable and give readers a route beyond the software.
 program under `examples/book/`. Each one must be included by a new tutorial,
 parse, schedule, unparse, and parse again.
 
-That contract prevents dead examples. It cannot evaluate style, attribution,
-historical accuracy, or cultural responsibility. Those remain documentation
-and review obligations.
+Passing those checks keeps the published programs executable. Review its
+style, attribution, history, and cultural framing against the cited sources
+and, where possible, with practitioners.
 
 ## Related pages
 

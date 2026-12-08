@@ -1,8 +1,7 @@
 # Checked project bundles
 
-A `.neume-bundle` is a deterministic transport envelope for moving one exact,
-verified project to a compatible host. It does not replace or generalize any
-project owner document.
+A `.neume-bundle` packages a verified project for a compatible host while
+preserving the exact bytes of its project files.
 
 | Concern | Authority |
 | --- | --- |
@@ -28,10 +27,8 @@ neume project bundle pack piece.neume-spec.toml \
   --output piece.neume-bundle
 ```
 
-The snapshot must reference its `.neu` source with a relative path. Recorded
-takes must also use relative paths. This restriction is necessary because the
-snapshot bytes remain exact. Rewriting an absolute path during packing would
-silently create a different owner document.
+Use relative paths for the source and recorded takes. Packing copies the
+snapshot bytes exactly, so these paths must resolve after the bundle moves.
 
 Packing performs these checks:
 
@@ -62,8 +59,8 @@ neume project bundle pack piece.neume-spec.toml \
   --output piece.neume-bundle
 ```
 
-The bundle records `stem` and `stem_manifest` as archive roles. It does not
-interpret the audio or duplicate the stem-manifest schema.
+The bundle labels these files with the `stem` and `stem_manifest` archive
+roles and copies them unchanged.
 
 ## Distributable and external content
 
@@ -190,12 +187,10 @@ manifest's `render_input_witness` records:
 - the exact source digest; and
 - a digest over every sorted path, kind, role, length, and file checksum.
 
-This witness proves that a compatible host received identical render inputs.
-It does not claim that different application builds, plugin versions, device
-drivers, or nondeterministic external engines produce identical audio. The
-test suite additionally moves a fixture outside its authoring workspace,
-parses the unpacked source, builds a session with the existing live owner, and
-compares exact offline-render samples with the original host.
+Use the witness to verify the render inputs. Audio can still depend on the
+application build, plugins, drivers, or an external engine. The test suite
+unpacks a fixture outside its original workspace, builds a session from it,
+and compares the rendered samples with the original render.
 
 ## Rust API
 

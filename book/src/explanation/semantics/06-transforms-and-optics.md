@@ -1,14 +1,9 @@
 # Transforms, lenses, and round-trip evidence
 
-Neume separates two structures that were previously given the same name:
-
-1. one-way pattern transforms such as `swing`, `humanize`, and `fade`; and
-2. executable structural optics that expose focus and complement and carry
-   bounded evidence for GetPut, PutGet, PutPut, and complement preservation.
-
-The ergonomic `|>` pipeline uses the first structure. The second lives in the
-typed transform IR and is the only workspace-owned abstraction that claims
-the classical laws.
+`|>` composes one-way pattern transforms such as `swing`, `humanize`,
+and `fade`. The typed transform IR also supplies structural optics with
+focus and complement, checked on bounded carriers for GetPut, PutGet,
+PutPut, and complement preservation.
 
 ## Surface
 
@@ -87,7 +82,15 @@ and commonly satisfies:
 Identity and composition preserve those laws when the component lenses are
 lawful.
 
-Neume's runtime representation makes complement flow explicit:
+A `.neu` lens lowers to get and put closures during preparation.
+For composed lenses $a$ and $b$, the getter is $b.get \circ a.get$.
+The setter first updates the part returned by $a.get$, then uses $a.put$
+to replace that intermediate part in the original whole. An authored
+`check lens` supplies wholes and replacements for the three comparisons
+above. Its report covers those finite domains.
+[Edit a contour and its pulse map](../../reference/compositional-lenses.md)
+
+Package-defined structural optics carry a complement explicitly.
 
 ```rust,ignore
 pub trait StructuralOptic<Whole, Focus, Complement> {
@@ -100,8 +103,8 @@ pub trait StructuralOptic<Whole, Focus, Complement> {
 
 `FocusRegistry::certify_and_register` exhaustively checks the Cartesian
 product of the supplied whole-value and replacement samples. Its
-`FocusLawCertificate` records the exact sample and assertion counts; it is
-bounded evidence, not a universal proof. `get`, `replace`, `update`, and
+`FocusLawCertificate` records the exact sample and assertion counts.
+The certificate covers the supplied domains. `get`, `replace`, `update`, and
 `evaluate_focus` resolve the exact registered witness, and replacement always
 passes the complement produced by `decompose` back to `rebuild`.
 

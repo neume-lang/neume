@@ -1,11 +1,10 @@
 # Synchronize through Ableton Link
 
-A *Link session* lets applications on a local network share tempo and
-agree about where each beat falls. Peers can join and leave independently.
-You can also share start and stop intent. Suppose you're building a Rust
-application around Neume and want it to follow a Link session. Use the
-separate GPL-2.0-or-later provider if that license fits your application.
-The standard MIT Neume binaries ship separately.
+Applications in a *Link session* share tempo and beat phase over a local
+network. Peers can join and leave independently and can share start and
+stop intent. A Rust application that embeds Neume can add Link with the
+separate GPL-2.0-or-later provider. The standard Neume binaries use the
+MIT license.
 [Ableton Link](https://ableton.github.io/link/)
 
 Link is available from Live 9.6, and Link Audio from Live 12.4. If you only
@@ -43,7 +42,7 @@ against the upstream library, use the fork's README.
 
 ## Verify two real peers
 
-Let's start two Link participants and see whether they settle on 137 BPM.
+Start two Link peers at 137 BPM.
 The second argument below is the number of beats in a quantum, which the
 peers use when they compare phase. The last value is the timeout in seconds.
 
@@ -59,9 +58,8 @@ both processes can use the same active network interface.
 
 ## Wire the existing abstraction
 
-In your application, give the provider to `LinkSync` and let `PulseClock`
-select the beat authority. That same clock can select internal time or MIDI
-clock when Link isn't active.
+Pass the provider to `LinkSync`. Use `PulseClock` to select Link, MIDI
+clock, or internal time as the beat authority.
 
 ```rust,ignore
 use std::sync::Arc;

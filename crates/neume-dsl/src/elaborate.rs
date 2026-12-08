@@ -41,8 +41,49 @@ pub enum DslType {
     List(Box<Self>),
     /// Heterogeneous product.
     Tuple(Vec<Self>),
-    /// Open structural record.
+    /// Closed structural record.
     Record(BTreeMap<String, Self>),
+    /// A structural record with the specified fields and a named remainder.
+    OpenRecord {
+        /// Required fields, sorted by label.
+        fields: BTreeMap<String, Self>,
+        /// Universally quantified row variable.
+        tail: String,
+    },
+    /// A tagged alternative drawn from a closed or extensible row.
+    Variant {
+        /// Payload type by label, with `Unit` for payload-free alternatives.
+        alternatives: BTreeMap<String, Self>,
+        /// Optional remainder inferred at each call.
+        tail: Option<String>,
+    },
+    /// A playable score pattern prepared in the consuming voice's context.
+    Pattern,
+    /// A declared finite domain carried as a score value.
+    Axis(Box<neume_structure::FiniteAxis>),
+    /// A point of one nominal axis.
+    Index(Box<neume_structure::FiniteAxis>),
+    /// A total map between two nominal axes.
+    IndexMap {
+        /// Domain in declaration order.
+        source: Box<neume_structure::FiniteAxis>,
+        /// Codomain in declaration order.
+        target: Box<neume_structure::FiniteAxis>,
+    },
+    /// An indexed family with one shared element type.
+    Family {
+        /// Index domain.
+        axis: Box<neume_structure::FiniteAxis>,
+        /// Type of each entry.
+        item: Box<Self>,
+    },
+    /// A finite family whose entry types depend on the index.
+    FamilyBy {
+        /// Index domain.
+        axis: Box<neume_structure::FiniteAxis>,
+        /// Type of the entry at each label.
+        slots: BTreeMap<String, Self>,
+    },
     /// Package-defined object sort.
     Domain {
         /// Exact package identity and version.
@@ -77,13 +118,52 @@ pub enum DslType {
         /// Requested result sort.
         target: Box<Self>,
     },
+    /// A reusable typed focus between a whole and one of its parts.
+    Lens {
+        /// Type read and updated by the lens.
+        whole: Box<Self>,
+        /// Type read from or replaced inside the whole.
+        part: Box<Self>,
+    },
     /// Generic function.
     Function {
         /// Parameter types.
         parameters: Vec<Self>,
         /// Result type.
         result: Box<Self>,
+        /// Authored requests performed when the function is called.
+        #[serde(default, skip_serializing_if = "EffectRow::is_empty")]
+        row: EffectRow,
     },
+    /// An effect interface parameter bound to a nominal identity at a call.
+    EffectInstance {
+        /// Declared operation interface.
+        interface: String,
+        /// Identity of a concrete argument or a function's abstract parameter.
+        identity: String,
+    },
+    /// A reusable handler for one instance.
+    Handler {
+        /// The instance removed when the handler is installed.
+        instance: String,
+        /// Optional concrete answer type, otherwise shared with the computation.
+        answer: Option<Box<Self>>,
+        /// Authored requests made by clauses outside the handler.
+        row: EffectRow,
+        /// Uncovered operations explicitly passed to the next handler.
+        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        forward: BTreeSet<String>,
+    },
+    /// An ordered stack of handler types, outermost first.
+    HandlerStack(Vec<Self>),
+    /// Opaque answer type in a result-polymorphic handler clause.
+    HandlerAnswer,
+}
+
+impl DslType {
+    fn has_open_call_row(&self) -> bool {
+        matches!(self, Self::Function { row, .. } if !row.tails.is_empty())
+    }
 }
 
 impl fmt::Display for DslType {
@@ -95,6 +175,19 @@ impl fmt::Display for DslType {
             Self::Integer => formatter.write_str("Integer"),
             Self::Text => formatter.write_str("String"),
             Self::Symbol => formatter.write_str("Symbol"),
+            Self::Pattern => formatter.write_str("Pattern"),
+            Self::Axis(axis) => write!(formatter, "Axis[{}]", axis.name()),
+            Self::Index(axis) => write!(formatter, "Index[{}]", axis.name()),
+            Self::IndexMap { source, target } => {
+                write!(formatter, "IndexMap[{}, {}]", source.name(), target.name())
+            }
+            Self::Family { axis, item } => write!(formatter, "Family[{}, {item}]", axis.name()),
+            Self::FamilyBy { axis, slots } => write!(
+                formatter,
+                "FamilyBy[{}, {}]",
+                axis.name(),
+                Self::Record(slots.clone())
+            ),
             Self::Variable(name) => formatter.write_str(name),
             Self::List(item) => write!(formatter, "List[{item}]"),
             Self::Tuple(items) => write!(
@@ -115,7 +208,38 @@ impl fmt::Display for DslType {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
+            Self::OpenRecord { fields, tail } => {
+                let fields = fields
+                    .iter()
+                    .map(|(name, ty)| format!("{name}: {ty}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                if fields.is_empty() {
+                    write!(formatter, "{{| {tail}}}")
+                } else {
+                    write!(formatter, "{{{fields} | {tail}}}")
+                }
+            }
+            Self::Variant { alternatives, tail } => {
+                let labels = alternatives
+                    .iter()
+                    .map(|(label, ty)| {
+                        if *ty == Self::Unit {
+                            label.clone()
+                        } else {
+                            format!("{label}: {ty}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                match tail {
+                    Some(tail) if labels.is_empty() => write!(formatter, "<| {tail}>"),
+                    Some(tail) => write!(formatter, "<{labels} | {tail}>"),
+                    None => write!(formatter, "<{labels}>"),
+                }
+            }
             Self::Domain { package, sort } => write!(formatter, "{package}::{sort}"),
+            Self::Lens { whole, part } => write!(formatter, "Lens[{whole}, {part}]"),
             Self::Transform { source, target } => {
                 write!(formatter, "Transform[{source}, {target}]")
             }
@@ -125,15 +249,58 @@ impl fmt::Display for DslType {
             Self::RealizationRequest { source, target } => {
                 write!(formatter, "RealizationRequest[{source}, {target}]")
             }
-            Self::Function { parameters, result } => write!(
+            Self::Function {
+                parameters,
+                result,
+                row,
+            } => {
+                write!(
+                    formatter,
+                    "({}) -> {result}",
+                    parameters
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )?;
+                if !row.is_empty() {
+                    write!(formatter, " {row}")?;
+                }
+                Ok(())
+            }
+            Self::EffectInstance { interface, .. } => write!(formatter, "Instance[{interface}]"),
+            Self::Handler {
+                instance,
+                answer,
+                row,
+                forward,
+            } => {
+                write!(
+                    formatter,
+                    "Handler[{instance}, {}] {row}",
+                    answer
+                        .as_ref()
+                        .map_or_else(|| "A".to_owned(), ToString::to_string)
+                )?;
+                if !forward.is_empty() {
+                    write!(
+                        formatter,
+                        " forward [{}]",
+                        forward.iter().cloned().collect::<Vec<_>>().join(", ")
+                    )?;
+                }
+                Ok(())
+            }
+            Self::HandlerStack(layers) => write!(
                 formatter,
-                "({}) -> {result}",
-                parameters
+                "HandlerStack[{}]",
+                layers
                     .iter()
                     .map(ToString::to_string)
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
+            Self::HandlerAnswer => formatter.write_str("Answer"),
         }
     }
 }
@@ -159,6 +326,22 @@ pub enum EffectClass {
     /// Package-declared capability not recognized as one of the standard
     /// classes.
     Capability(String),
+    /// A request to a source-declared effect instance.
+    Operation(String),
+    /// A request that skips matching handler layers before it can be handled.
+    MaskedOperation {
+        /// Named instance requested by the computation.
+        instance: String,
+        /// Number of matching layers still to skip.
+        layers: u16,
+    },
+    /// An unresolved, scoped remainder of authored requests.
+    RowTail {
+        /// Remainder name.
+        name: String,
+        /// Effect instances the remainder excludes.
+        lacks: BTreeSet<String>,
+    },
 }
 
 impl fmt::Display for EffectClass {
@@ -172,6 +355,15 @@ impl fmt::Display for EffectClass {
             Self::Interactive => formatter.write_str("interactive"),
             Self::Continuous => formatter.write_str("continuous"),
             Self::Capability(key) => formatter.write_str(key),
+            Self::Operation(instance) => write!(formatter, "effect:{instance}"),
+            Self::MaskedOperation { instance, layers } => {
+                write!(formatter, "masked-effect:{instance}[{layers}]")
+            }
+            Self::RowTail { name, lacks } => write!(
+                formatter,
+                "effect-tail:{name}[{}]",
+                lacks.iter().cloned().collect::<Vec<_>>().join(",")
+            ),
         }
     }
 }
@@ -228,6 +420,12 @@ pub struct CoreExpr {
 pub enum CoreForm {
     /// Portable literal.
     Literal(PackageValue),
+    /// Prepared pairs of output and next state for a MIDI CC mapping.
+    MidiCcTransitions(Vec<u8>),
+    /// Bounded, typed performance macro compiled for live input.
+    PerformanceMacro(PerformanceMacroTable),
+    /// An outstanding goal in a draft.
+    Hole(String),
     /// Local reference.
     Reference(String),
     /// Package component as a first-class value or invoked constructor.
@@ -243,6 +441,29 @@ pub enum CoreForm {
     List(Vec<CoreExpr>),
     /// Structural record.
     Record(BTreeMap<String, CoreExpr>),
+    /// Read one statically known record field.
+    Project {
+        /// Record expression.
+        record: Box<CoreExpr>,
+        /// Label to read.
+        field: String,
+    },
+    /// Replace existing fields while retaining the rest of a record.
+    UpdateRecord {
+        /// Original record expression.
+        record: Box<CoreExpr>,
+        /// Replacement values by label.
+        fields: BTreeMap<String, CoreExpr>,
+    },
+    /// Integer arithmetic and comparisons evaluated during preparation.
+    IntegerOp {
+        /// Checked operator spelling.
+        operator: String,
+        /// Left operand.
+        left: Box<CoreExpr>,
+        /// Right operand.
+        right: Box<CoreExpr>,
+    },
     /// Apply a transform to a value.
     Apply {
         /// Input value.
@@ -308,7 +529,184 @@ pub enum CoreForm {
         function: String,
         /// Arguments.
         arguments: Vec<CoreExpr>,
+        /// Visible instances after specializing an open function at this call.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        visible: Option<BTreeSet<String>>,
     },
+    /// Call an expression of function type.
+    Invoke {
+        /// Expression producing the function.
+        callee: Box<CoreExpr>,
+        /// Positional inputs.
+        arguments: Vec<CoreExpr>,
+        /// Visible instances after specializing an open function at this call.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        visible: Option<BTreeSet<String>>,
+    },
+    /// Request an operation from the nearest handler for the instance.
+    Perform {
+        /// Effect instance.
+        instance: String,
+        /// Operation within the instance.
+        operation: String,
+        /// Checked positional arguments.
+        arguments: Vec<CoreExpr>,
+    },
+    /// Bypass one enclosing handler layer for each matching request in a body.
+    Mask {
+        /// The named instance to mask.
+        instance: String,
+        /// Delimited computation whose requests are masked.
+        body: Box<CoreExpr>,
+    },
+    /// Create a fresh instance for each evaluation of this body.
+    WithInstance {
+        /// Compiler-assigned lexical identity.
+        instance: String,
+        /// Operation interface used at the binder.
+        interface: String,
+        /// Computation in the lexical scope of the instance.
+        body: Box<CoreExpr>,
+    },
+    /// Reference to a named effect instance passed to a function.
+    InstanceRef(String),
+    /// Handle an instance while evaluating a computation.
+    Handle {
+        /// Handled effect instance.
+        instance: String,
+        /// One typed function per operation.
+        clauses: BTreeMap<String, CoreExpr>,
+        /// Named instances in an open clause row at installation.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        visible: Option<BTreeSet<String>>,
+        /// Computation evaluated under the handler.
+        body: Box<CoreExpr>,
+    },
+    /// An explicitly resuming reusable handler.
+    HandlerValue {
+        /// Handled instance.
+        instance: String,
+        /// One explicit clause for each operation.
+        clauses: BTreeMap<String, CoreExpr>,
+        /// Initial state supplied when the handler is installed.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        state: Option<Box<CoreExpr>>,
+        /// Maximum resumptions in a clause, checked per request.
+        #[serde(
+            default = "checked_effects::one_shot",
+            skip_serializing_if = "checked_effects::is_one_shot"
+        )]
+        resumes: u8,
+        /// Operations this layer explicitly passes to an enclosing handler.
+        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        forward: BTreeSet<String>,
+    },
+    /// Call a host-installed foreign operation with typed portable data.
+    ForeignCall {
+        /// Stable provider attachment key.
+        provider: StableKey,
+        /// Stable handler key within the provider.
+        handler: StableKey,
+        /// Operation implemented by the attachment.
+        operation: String,
+        /// Promised result of the operation.
+        result: DslType,
+        /// Checked portable arguments.
+        arguments: Vec<CoreExpr>,
+    },
+    /// Construct an ordered stack from handlers and existing stacks.
+    ComposeHandlers(Vec<CoreExpr>),
+    /// Install a reusable handler around a computation.
+    HandleWith {
+        /// Handler evaluated before the computation.
+        handler: Box<CoreExpr>,
+        /// Delimited computation.
+        body: Box<CoreExpr>,
+        /// Per-layer clause visibility in stack order, empty when all rows are closed.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        visible: Vec<Option<BTreeSet<String>>>,
+    },
+    /// Resume the immediately enclosing operation clause once.
+    Resume(Box<CoreExpr>),
+    /// Resume with a branch-local replacement for the handler state.
+    ResumeWith {
+        /// Value returned to the suspended operation.
+        value: Box<CoreExpr>,
+        /// State installed for this branch.
+        state: Box<CoreExpr>,
+    },
+    /// Bind the selected parts of a value in a local scope.
+    Bind {
+        /// Irrefutable binding pattern.
+        pat: crate::MatchPattern,
+        /// Value evaluated before the new names enter scope.
+        value: Box<CoreExpr>,
+        /// Expression in the new scope.
+        body: Box<CoreExpr>,
+    },
+    /// Select the first matching case whose guard succeeds.
+    Select {
+        /// Value examined by every case.
+        value: Box<CoreExpr>,
+        /// Cases in source order.
+        cases: Vec<CoreCase>,
+    },
+    /// Inject one tagged alternative.
+    Variant {
+        /// Alternative label.
+        label: String,
+        /// Optional payload.
+        payload: Option<Box<CoreExpr>>,
+    },
+    /// A mini-notation pattern prepared under the consuming voice's context.
+    ScorePattern(String),
+    /// A prepared call into the score's pattern-transform registry.
+    ScoreTransform {
+        /// Registered name.
+        name: String,
+        /// Positional settings.
+        arguments: Vec<CoreExpr>,
+    },
+    /// Bounded operation over a checked finite domain.
+    Finite {
+        /// Operation to reduce during score preparation.
+        operation: FiniteOp,
+        /// Operands with their nominal index types.
+        arguments: Vec<CoreExpr>,
+    },
+}
+
+/// Operations on finite axes and indexed values.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FiniteOp {
+    /// Construct a table in declaration order.
+    Family,
+    /// Construct a total map from the ordered images.
+    Map,
+    /// Read a family entry or a map image.
+    Lookup,
+    /// Pull an indexed family back along a map.
+    Reindex,
+    /// Follow an index map with another map.
+    ComposeMaps,
+    /// Apply a function to each point of an axis.
+    Tabulate,
+    /// Expose the zero-based position of a point.
+    Ordinal,
+    /// Build a bar of equal subdivisions from a degree family.
+    DegreeGrid,
+}
+
+/// One checked case of a structural selection.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoreCase {
+    /// Pattern to test against the scrutinee.
+    pub pat: crate::MatchPattern,
+    /// Optional condition in the case's scope.
+    pub guard: Option<CoreExpr>,
+    /// Value produced by the selected case.
+    pub body: CoreExpr,
 }
 
 /// Mapping from source ranges to stable core identities.
@@ -377,9 +775,94 @@ pub struct ExpandedProgram {
     pub identities: Vec<SourceCoreIdentity>,
     /// Conservative lints.
     pub lints: Vec<CompileLint>,
+    /// Outstanding goals, available to tooling while editing a draft.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holes: Vec<HoleGoal>,
+    /// Finite effect law checks that passed with this provider snapshot.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub law_checks: Vec<EffectLawReport>,
+    /// Finite lens law checks passed during preparation.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lens_checks: Vec<LensLawReport>,
+}
+
+/// Evidence for one named lens on the supplied finite domains.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LensLawReport {
+    /// Named lens.
+    pub lens: String,
+    /// Number of candidate wholes.
+    pub wholes: usize,
+    /// Number of candidate replacement parts.
+    pub parts: usize,
+    /// Total GetPut, PutGet, and PutPut comparisons.
+    pub cases: usize,
+    /// Stable identity of the two ordered domains.
+    pub domain_id: String,
+}
+
+/// The scope of one successful finite handler law check.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectLawReport {
+    /// Qualified law name.
+    pub law: String,
+    /// Selected handler, stack, or factory.
+    pub handler: String,
+    /// First observation.
+    pub left: String,
+    /// Second observation.
+    pub right: String,
+    /// Number of input assignments checked.
+    pub cases: usize,
+    /// Stable identity of the ordered input domains.
+    pub domain_id: String,
+}
+
+/// The expected type and bindings visible at one expression hole.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct HoleGoal {
+    /// Name written after `?`.
+    pub name: String,
+    /// Source range of this occurrence.
+    pub span: Span,
+    /// Required type of its replacement.
+    pub expected: DslType,
+    /// Names and types in scope at the hole.
+    pub bindings: BTreeMap<String, DslType>,
+}
+
+impl fmt::Display for HoleGoal {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "?{} : {}", self.name, self.expected)?;
+        if !self.bindings.is_empty() {
+            let visible = self
+                .bindings
+                .iter()
+                .map(|(name, ty)| format!("{name} : {ty}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            write!(formatter, " (in scope: {visible})")?;
+        }
+        Ok(())
+    }
 }
 
 impl ExpandedProgram {
+    /// Reject draft goals before playback or export of an executable core.
+    pub fn require_complete(&self) -> Result<(), Vec<CompileDiagnostic>> {
+        if self.holes.is_empty() {
+            return Ok(());
+        }
+        Err(self
+            .holes
+            .iter()
+            .map(|goal| {
+                CompileDiagnostic::new("dsl.unfilled-hole", goal.span, goal.to_string())
+                    .with_remediation("fill this hole before preparing the score")
+            })
+            .collect())
+    }
+
     /// Stable, implementation-independent semantic expansion.
     ///
     /// Source coordinates are intentionally excluded: formatting may move an
@@ -399,6 +882,18 @@ impl ExpandedProgram {
                 expression.canonical()
             ));
         }
+        lines.extend(self.lens_checks.iter().map(|check| {
+            format!(
+                "checked lens {} ({} wholes, {} parts, {} cases, {})",
+                check.lens, check.wholes, check.parts, check.cases, check.domain_id
+            )
+        }));
+        lines.extend(self.law_checks.iter().map(|check| {
+            format!(
+                "checked law {} using {}: {} == {} ({} cases, {})",
+                check.law, check.handler, check.left, check.right, check.cases, check.domain_id
+            )
+        }));
         lines.join("\n")
     }
 
@@ -460,18 +955,62 @@ struct PackageBinding {
 struct Binding {
     ty: DslType,
     core: Option<CoreExpr>,
+    origin: String,
 }
 
 /// Package-aware control-side compiler.
 pub struct Compiler<'registry> {
     registry: &'registry RegistrySnapshot,
+    providers: &'registry crate::RuntimeProviders,
     packages: BTreeMap<String, PackageBinding>,
     exposed: BTreeMap<String, ResolvedComponent>,
     signatures: BTreeMap<String, DslType>,
     bindings: BTreeMap<String, Binding>,
     identities: Vec<SourceCoreIdentity>,
     lints: Vec<CompileLint>,
+    holes: Vec<HoleGoal>,
+    definitions: BTreeMap<String, CoreExpr>,
+    scope: Option<modules::Scope>,
+    typed_modules: modules::ModuleTable,
+    axes: BTreeMap<String, neume_structure::FiniteAxis>,
+    checked_effects: checked_effects::Interfaces,
+    scoped_instances: BTreeMap<String, checked_effects::ScopedInstance>,
+    next_effect_instance: usize,
+    effect_rows: BTreeMap<String, EffectRow>,
+    resumption: Option<checked_effects::ResumptionType>,
 }
+
+#[path = "axes.rs"]
+mod axes;
+#[path = "checked_effects.rs"]
+mod checked_effects;
+#[path = "effect_rows.rs"]
+mod effect_rows;
+pub use effect_rows::EffectRow;
+#[path = "effect_laws.rs"]
+mod effect_laws;
+#[path = "lenses.rs"]
+mod lenses;
+pub(crate) use lenses::is_lens_call;
+#[path = "performance.rs"]
+mod performance;
+pub(crate) use performance::prepared_macros;
+pub use performance::{MAX_PERFORMANCE_GESTURES, MAX_PERFORMANCE_LANES, PerformanceMacroTable};
+#[path = "typed_modules.rs"]
+mod modules;
+#[path = "reduce.rs"]
+mod reduce;
+#[path = "rows.rs"]
+mod rows;
+#[path = "value_forms.rs"]
+mod value_forms;
+pub(crate) use checked_effects::{
+    MAX_HANDLER_LAYERS, has_checked_declaration, midi_cc_maps, midi_cc_transitions,
+    valid_cc_transitions,
+};
+pub(crate) use reduce::prepare_score_terms;
+use rows::{Substitutions, record_fields, substitute, types_compatible, unify};
+pub(crate) use value_forms::score_use_name;
 
 impl<'registry> Compiler<'registry> {
     /// Compile against one immutable, validated registry snapshot.
@@ -479,13 +1018,31 @@ impl<'registry> Compiler<'registry> {
     pub fn new(registry: &'registry RegistrySnapshot) -> Self {
         Self {
             registry,
+            providers: &crate::runtime_providers::EMPTY_PROVIDERS,
             packages: BTreeMap::new(),
             exposed: BTreeMap::new(),
             signatures: BTreeMap::new(),
             bindings: BTreeMap::new(),
             identities: Vec::new(),
             lints: Vec::new(),
+            holes: Vec::new(),
+            definitions: BTreeMap::new(),
+            scope: None,
+            typed_modules: modules::ModuleTable::default(),
+            axes: BTreeMap::new(),
+            checked_effects: BTreeMap::new(),
+            scoped_instances: BTreeMap::new(),
+            next_effect_instance: 0,
+            effect_rows: BTreeMap::new(),
+            resumption: None,
         }
+    }
+
+    /// Use the runtime provider bindings explicitly attached by the host.
+    #[must_use]
+    pub fn with_runtime_providers(mut self, providers: &'registry crate::RuntimeProviders) -> Self {
+        self.providers = providers;
+        self
     }
 
     /// Resolve imports, infer/check every generic definition, and produce a
@@ -506,13 +1063,23 @@ impl<'registry> Compiler<'registry> {
                 diagnostics.push(diagnostic);
             }
         }
+        self.declare_axes(program, &mut diagnostics);
+        self.declare_effects(program, &mut diagnostics);
         for statement in &program.statements {
             if let Stmt::TypeSignatureDecl {
                 span,
                 name,
                 annotation,
+                effects,
+                effect_tail,
             } = statement
             {
+                if let Some(row) = effects
+                    && let Err(error) =
+                        self.declare_effect_row(name, row, effect_tail.as_ref(), *span)
+                {
+                    diagnostics.push(error);
+                }
                 match self.resolve_type(annotation) {
                     Ok(ty) => {
                         if self.signatures.insert(name.clone(), ty).is_some() {
@@ -526,10 +1093,26 @@ impl<'registry> Compiler<'registry> {
                     Err(diagnostic) => diagnostics.push(diagnostic),
                 }
             }
+            if let Stmt::ModuleSignatureDecl {
+                span,
+                name,
+                members,
+            } = statement
+                && let Err(error) = self.declare_module_signature(name, members, *span)
+            {
+                diagnostics.push(error);
+            }
         }
 
         let mut definitions = Vec::new();
         for statement in &program.statements {
+            if let Some(result) = self.elaborate_module(statement) {
+                match result {
+                    Ok(items) => definitions.extend(items),
+                    Err(error) => diagnostics.push(error),
+                }
+                continue;
+            }
             let outcome = match statement {
                 Stmt::ValueDecl {
                     span,
@@ -545,7 +1128,55 @@ impl<'registry> Compiler<'registry> {
             }
         }
 
+        self.validate_elaborators(program, &mut diagnostics);
+        let mut score_uses = BTreeMap::new();
+        for statement in &program.statements {
+            if let Stmt::VoiceDecl { body, span, .. }
+            | Stmt::InlineVoiceDecl { body, span, .. }
+            | Stmt::OnCueDecl { body, span, .. }
+            | Stmt::LetDecl {
+                value: body, span, ..
+            } = statement
+                && let Err(error) =
+                    self.compile_score_uses(body, &DslType::Pattern, *span, &mut score_uses)
+            {
+                diagnostics.push(error);
+            }
+        }
+        definitions.extend(score_uses);
+
+        if program.statements.iter().any(score_has_hole) {
+            for statement in &program.statements {
+                if let Err(error) = self.score_holes(statement) {
+                    diagnostics.push(error);
+                }
+            }
+        }
+        let prior_diagnostics = diagnostics.len();
+        let law_checks = if diagnostics.is_empty() && self.holes.is_empty() {
+            self.check_effect_laws(program, &mut diagnostics)
+        } else {
+            Vec::new()
+        };
+        let lens_checks = if diagnostics.is_empty() && self.holes.is_empty() {
+            self.check_lens_laws(program, &mut diagnostics)
+        } else {
+            Vec::new()
+        };
+        if prior_diagnostics == diagnostics.len() {
+            self.compile_midi_routes(program, &mut definitions, &mut diagnostics);
+        }
+        if diagnostics.is_empty() && self.holes.is_empty() {
+            self.compile_performance_macros(program, &mut definitions, &mut diagnostics);
+        }
+
         if diagnostics.is_empty() {
+            self.holes
+                .sort_by_key(|goal| (goal.span.start, goal.span.end));
+            self.holes.dedup_by(|left, right| {
+                (left.span.start, left.span.end) == (right.span.start, right.span.end)
+                    && left.name == right.name
+            });
             Ok(ExpandedProgram {
                 packages: self
                     .packages
@@ -561,6 +1192,9 @@ impl<'registry> Compiler<'registry> {
                 definitions,
                 identities: self.identities,
                 lints: self.lints,
+                holes: self.holes,
+                law_checks,
+                lens_checks,
             })
         } else {
             Err(diagnostics)
@@ -648,7 +1282,46 @@ impl<'registry> Compiler<'registry> {
     }
 
     fn resolve_type(&self, source: &TypeExpr) -> Result<DslType, CompileDiagnostic> {
+        if source.path.as_slice() == ["Instance"] && !source.arguments.is_empty() {
+            return Err(checked_effects::instance_parameter(source.span));
+        }
+        if source.effects.is_some() && source.path.as_slice() != ["Function"] {
+            return Err(CompileDiagnostic::new(
+                "dsl.effect-row-type",
+                source.span,
+                "only Function types carry an effect row",
+            ));
+        }
+        if let Some(row) = source.row.as_ref().or(source.variant.as_deref()) {
+            let mut fields = BTreeMap::new();
+            for field in &row.fields {
+                let ty = self.resolve_type(&field.annotation)?;
+                if fields.insert(field.name.clone(), ty).is_some() {
+                    return Err(CompileDiagnostic::new(
+                        "dsl.duplicate-field",
+                        field.annotation.span,
+                        format!("type repeats label `{}`", field.name),
+                    ));
+                }
+            }
+            if source.variant.is_some() {
+                return Ok(DslType::Variant {
+                    alternatives: fields,
+                    tail: row.tail.clone(),
+                });
+            }
+            return Ok(match &row.tail {
+                Some(tail) => DslType::OpenRecord {
+                    fields,
+                    tail: tail.clone(),
+                },
+                None => DslType::Record(fields),
+            });
+        }
         let name = source.path.join(".");
+        if let Some(ty) = self.resolve_finite_type(&name, &source.arguments, source.span) {
+            return ty;
+        }
         let arguments = source
             .arguments
             .iter()
@@ -689,9 +1362,43 @@ impl<'registry> Compiler<'registry> {
                 arity(0)?;
                 Ok(DslType::Symbol)
             }
+            "Pattern" => {
+                arity(0)?;
+                Ok(DslType::Pattern)
+            }
+            "Function" if !arguments.is_empty() => {
+                let mut parameters = arguments;
+                let result = Box::new(parameters.pop().expect("at least the result type"));
+                let row = source
+                    .effects
+                    .as_ref()
+                    .map(|row| {
+                        self.resolve_effect_row(&row.instances, row.tail.as_ref(), source.span)
+                    })
+                    .transpose()?
+                    .unwrap_or_default();
+                Ok(DslType::Function {
+                    parameters,
+                    result,
+                    row,
+                })
+            }
+            "Function" => Err(CompileDiagnostic::new(
+                "dsl.type-arity",
+                source.span,
+                "Function requires the result type after any parameter types",
+            )),
             "List" => {
                 arity(1)?;
                 Ok(DslType::List(Box::new(arguments[0].clone())))
+            }
+            "Tuple" if arguments.len() >= 2 => Ok(DslType::Tuple(arguments)),
+            "Lens" => {
+                arity(2)?;
+                Ok(DslType::Lens {
+                    whole: Box::new(arguments[0].clone()),
+                    part: Box::new(arguments[1].clone()),
+                })
             }
             "Transform" => {
                 arity(2)?;
@@ -800,21 +1507,118 @@ impl<'registry> Compiler<'registry> {
         value: &Expr,
         span: Span,
     ) -> Result<(String, CoreExpr), CompileDiagnostic> {
-        let mut parameter_types = Vec::new();
-        let mut shadowed = Vec::new();
-        for parameter in params {
-            let ty = parameter.annotation.as_ref().map_or_else(
-                || Ok(DslType::Variable(parameter.name.clone())),
-                |annotation| self.resolve_type(annotation),
-            )?;
-            parameter_types.push((parameter.name.clone(), ty.clone()));
-            shadowed.push((
-                parameter.name.clone(),
-                self.bindings
-                    .insert(parameter.name.clone(), Binding { ty, core: None }),
-            ));
+        let declared = self
+            .signatures
+            .get(name)
+            .cloned()
+            .or_else(|| self.elaborator_signature(name));
+        let core = if let Some(core) = self.axis_definition(name, params, value, span) {
+            core
+        } else if params.is_empty() {
+            self.compile_expected(value, span, declared.as_ref())?
+        } else {
+            self.compile_function(params, value, span, declared.as_ref())?
+        };
+        self.check_definition_effects(name, &core, span)?;
+        self.finish_binding(name, core, span)
+    }
+
+    fn compile_function(
+        &mut self,
+        params: &[ValueParam],
+        value: &Expr,
+        span: Span,
+        expected: Option<&DslType>,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        let instances = self.instance_parameters(params)?;
+        let shadowed = instances
+            .iter()
+            .map(|(name, instance)| {
+                (
+                    name.clone(),
+                    self.scoped_instances.insert(name.clone(), instance.clone()),
+                )
+            })
+            .collect::<Vec<_>>();
+        let outcome = self.compile_function_body(params, value, span, expected, &instances);
+        for (name, previous) in shadowed {
+            if let Some(previous) = previous {
+                self.scoped_instances.insert(name, previous);
+            } else {
+                self.scoped_instances.remove(&name);
+            }
         }
-        let body = self.compile_expr(value, span);
+        outcome
+    }
+
+    fn compile_function_body(
+        &mut self,
+        params: &[ValueParam],
+        value: &Expr,
+        span: Span,
+        expected: Option<&DslType>,
+        instances: &BTreeMap<String, checked_effects::ScopedInstance>,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        let (expected_parameters, expected_result) = match expected {
+            Some(DslType::Function {
+                parameters, result, ..
+            }) => (
+                parameters.as_slice(),
+                (!matches!(result.as_ref(), DslType::Unknown)).then_some(result.as_ref()),
+            ),
+            _ => (&[][..], None),
+        };
+        let mut seen = BTreeSet::new();
+        let parameter_types = params
+            .iter()
+            .enumerate()
+            .map(|(index, parameter)| {
+                if !seen.insert(&parameter.name) {
+                    return Err(CompileDiagnostic::new(
+                        "dsl.duplicate-parameter",
+                        span,
+                        format!("parameter `{}` is repeated", parameter.name),
+                    ));
+                }
+                let ty = if let Some(instance) = instances.get(&parameter.name) {
+                    DslType::EffectInstance {
+                        identity: instance.identity.clone(),
+                        interface: instance.interface.clone(),
+                    }
+                } else {
+                    parameter.annotation.as_ref().map_or_else(
+                        || {
+                            Ok(expected_parameters
+                                .get(index)
+                                .cloned()
+                                .unwrap_or_else(|| DslType::Variable(parameter.name.clone())))
+                        },
+                        |annotation| self.resolve_type(annotation),
+                    )?
+                };
+                Ok((parameter.name.clone(), ty))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let shadowed: Vec<_> = parameter_types
+            .iter()
+            .map(|(parameter, ty)| {
+                (
+                    parameter.clone(),
+                    self.bindings.insert(
+                        parameter.clone(),
+                        Binding {
+                            ty: ty.clone(),
+                            core: None,
+                            origin: match ty {
+                                DslType::EffectInstance { identity, .. } => identity.clone(),
+                                _ => local_origin(parameter),
+                            },
+                        },
+                    ),
+                )
+            })
+            .collect();
+        let body = self.compile_expected(value, span, expected_result);
         for (parameter, previous) in shadowed {
             if let Some(previous) = previous {
                 self.bindings.insert(parameter, previous);
@@ -823,36 +1627,42 @@ impl<'registry> Compiler<'registry> {
             }
         }
         let body = body?;
-        let core = if parameter_types.is_empty() {
-            body
-        } else {
-            let ty = DslType::Function {
-                parameters: parameter_types.iter().map(|(_, ty)| ty.clone()).collect(),
-                result: Box::new(body.ty.clone()),
-            };
-            self.node(
-                span,
-                ty,
-                body.effects.clone(),
-                CoreForm::Function {
-                    parameters: parameter_types,
-                    body: Box::new(body),
-                },
-                None,
-            )
+        let ty = DslType::Function {
+            parameters: parameter_types.iter().map(|(_, ty)| ty.clone()).collect(),
+            result: Box::new(body.ty.clone()),
+            row: EffectRow::from_effects(&body.effects),
         };
-        self.finish_binding(name, params.to_vec(), core, span)
+        Ok(self.node(
+            span,
+            ty,
+            body.effects
+                .iter()
+                .filter(|effect| {
+                    !matches!(
+                        effect,
+                        EffectClass::Operation(_)
+                            | EffectClass::MaskedOperation { .. }
+                            | EffectClass::RowTail { .. }
+                    )
+                })
+                .cloned()
+                .collect(),
+            CoreForm::Function {
+                parameters: parameter_types,
+                body: Box::new(body),
+            },
+            None,
+        ))
     }
 
     fn finish_binding(
         &mut self,
         name: &str,
-        _params: Vec<ValueParam>,
         core: CoreExpr,
         span: Span,
     ) -> Result<(String, CoreExpr), CompileDiagnostic> {
         if let Some(declared) = self.signatures.get(name)
-            && !types_compatible(declared, &core.ty)
+            && !Self::definition_type_matches(declared, &core.ty)
         {
             return Err(CompileDiagnostic::new(
                 "dsl.signature-mismatch",
@@ -874,14 +1684,20 @@ impl<'registry> Compiler<'registry> {
                 format!("`{name}` is defined more than once"),
             ));
         }
+        let origin = self
+            .scope
+            .as_ref()
+            .map_or_else(|| name.to_owned(), |scope| scope.qualify(name));
+        self.definitions.insert(origin.clone(), core.clone());
         self.bindings.insert(
             name.to_owned(),
             Binding {
                 ty: core.ty.clone(),
                 core: Some(core.clone()),
+                origin: origin.clone(),
             },
         );
-        Ok((name.to_owned(), core))
+        Ok((origin, core))
     }
 
     fn compile_expr(
@@ -889,8 +1705,34 @@ impl<'registry> Compiler<'registry> {
         source: &Expr,
         fallback: Span,
     ) -> Result<CoreExpr, CompileDiagnostic> {
+        self.compile_expected(source, fallback, None)
+    }
+
+    fn compile_expected(
+        &mut self,
+        source: &Expr,
+        fallback: Span,
+        expected: Option<&DslType>,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
         let span = source.span().unwrap_or(fallback);
         match source {
+            Expr::Lambda { params, body, .. } => {
+                let resumption = self.resumption.take();
+                let outcome = self.compile_function(params, body, span, expected);
+                self.resumption = resumption;
+                let function = outcome?;
+                checked_effects::require_handled(&function, "function value")?;
+                Ok(function)
+            }
+            Expr::Perform { op, args } => self.compile_request(op, args, span),
+            Expr::Invoke { callee, args, .. } => self.compile_invoke(callee, args, span),
+            Expr::Variant { label, payload, .. } => self.compile_variant(label, payload.as_deref(), span, expected),
+            Expr::Destructure { pat, value, body, .. } => self.compile_bind(pat, value, body, span, expected),
+            Expr::WithInstance { name, interface, body, .. } => self.compile_scoped_instance(name, interface, body, span, expected),
+            Expr::Let { name, value, body } => self.compile_bind(&crate::MatchPattern::Identifier { name: name.clone() }, value, body, span, expected),
+            Expr::Match { scrutinee, cases } => self.compile_select(scrutinee, cases, span, expected),
+            Expr::If { cond, then, otherwise } => self.compile_if(cond, then, otherwise, span, expected),
+            Expr::Hole { name, annotation, .. } => self.compile_hole(name, annotation.as_ref(), span, expected),
             Expr::Number {
                 value,
                 is_float,
@@ -899,6 +1741,9 @@ impl<'registry> Compiler<'registry> {
                 span,
                 DslType::Integer,
                 PackageValue::Integer(*value as i64),
+            )),
+            Expr::MiniString { source } if expected == Some(&DslType::Pattern) => Ok(self.node(
+                span, DslType::Pattern, BTreeSet::new(), CoreForm::ScorePattern(source.clone()), None,
             )),
             Expr::StringLit { value } | Expr::MiniString { source: value } => Ok(self.literal(
                 span,
@@ -911,15 +1756,74 @@ impl<'registry> Compiler<'registry> {
                 PackageValue::Text(name.clone()),
             )),
             Expr::Identifier { name, .. } => {
+                if !self.bindings.contains_key(name) && !self.exposed.contains_key(name) {
+                    if matches!(name.as_str(), "true" | "false") {
+                        return Ok(self.compile_bool(name == "true", span));
+                    }
+                    if expected.is_some_and(value_forms::is_score_transform) && builtin_score_transform(name) {
+                        return self.compile_score_transform(name, &[], &[], span);
+                    }
+                }
                 self.compile_reference(std::slice::from_ref(name), span)
             }
             Expr::QualifiedIdent { parts, .. } => self.compile_reference(parts, span),
+            Expr::FieldAccess { obj, field_name } => {
+                if let Some(path) = expression_path(source)
+                    && (self.bindings.contains_key(&path.join(".")) || self.module_namespace(&path[0]))
+                {
+                    return self.compile_reference(&path, span);
+                }
+                let record = self.compile_expr(obj, span)?;
+                self.compile_projection(record, field_name, span)
+            }
+            Expr::Index { obj, index } => self.compile_index_lookup(obj, index, span),
+            Expr::BinOp { op, left, right } if matches!(op.as_str(), "+" | "-" | "*" | "<" | "<=" | ">" | ">=" | "==" | "!=") => {
+                let left = self.compile_expected(left, span, Some(&DslType::Integer))?;
+                let right = self.compile_expected(right, span, Some(&left.ty))?;
+                self.compile_integer_op(op, left, right, span)
+            }
+            Expr::Unary { op, operand } if op == "-" => {
+                let value = self.compile_expected(operand, span, Some(&DslType::Integer))?;
+                let zero = self.literal(span, DslType::Integer, PackageValue::Integer(0));
+                self.compile_integer_op("-", zero, value, span)
+            }
             Expr::Call {
                 func,
                 args,
                 kwargs,
                 ..
             } => {
+                if func == "handle" && !self.bindings.contains_key(func) && !self.exposed.contains_key(func) {
+                    return self.compile_handler(args, kwargs, span, expected);
+                }
+                if func == "mask" && !self.bindings.contains_key(func) && !self.exposed.contains_key(func) {
+                    return self.compile_mask(args, kwargs, span, expected);
+                }
+                if func == "handler" && !self.bindings.contains_key(func) && !self.exposed.contains_key(func) {
+                    return self.compile_handler_value(args, kwargs, span);
+                }
+                if func == "foreign_handler" && !self.bindings.contains_key(func) && !self.exposed.contains_key(func) {
+                    return self.compile_foreign_handler(args, kwargs, span);
+                }
+                if func == "compose_handlers" && !self.bindings.contains_key(func) && !self.exposed.contains_key(func) {
+                    return self.compile_handler_stack(args, kwargs, span);
+                }
+                if func == "resume" && (self.resumption.is_some() || (!self.bindings.contains_key(func) && !self.exposed.contains_key(func))) {
+                    return self.compile_resume(args, kwargs, span);
+                }
+                if !self.bindings.contains_key(func) && !self.exposed.contains_key(func)
+                    && is_lens_call(func)
+                {
+                    return self.compile_lens_call(func, args, kwargs, expected, span);
+                }
+                if !self.bindings.contains_key(func) && !self.exposed.contains_key(func)
+                    && let Some(result) = self.compile_finite_call(func, args, kwargs, expected, span)
+                {
+                    return result;
+                }
+                if func == "update" && !self.bindings.contains_key(func) && !self.exposed.contains_key(func) {
+                    return self.compile_record_update(args, kwargs, span);
+                }
                 if func == "focus" {
                     return self.compile_focus(args, kwargs, span);
                 }
@@ -929,9 +1833,31 @@ impl<'registry> Compiler<'registry> {
                 if func == "realize" {
                     return self.compile_realize(args, kwargs, span);
                 }
+                let path = func.split('.').map(str::to_owned).collect::<Vec<_>>();
+                let direct = self.bindings.get(func).map(|binding| binding.ty.clone());
+                let projected = if direct.is_none() && path.len() > 1 && self.bindings.contains_key(&path[0]) {
+                    Some(self.compile_reference(&path, span)?)
+                } else {
+                    None
+                };
+                let local = direct.or_else(|| projected.as_ref().map(|callee| callee.ty.clone()));
+                if local.is_none() && !self.exposed.contains_key(func) && builtin_score_transform(func) {
+                    return self.compile_score_transform(func, args, kwargs, span);
+                }
+                if local.is_none()
+                    && let Some((module, member)) = func.split_once('.')
+                    && self.module_namespace(module)
+                {
+                    return Err(unavailable_module_member(module, member, span));
+                }
+                let expected_arguments = match &local {
+                    Some(DslType::Function { parameters, .. }) => parameters.as_slice(),
+                    _ => &[],
+                };
                 let arguments = args
                     .iter()
-                    .map(|argument| self.compile_expr(argument, span))
+                    .enumerate()
+                    .map(|(index, argument)| self.compile_argument(argument, span, expected_arguments.get(index)))
                     .collect::<Result<Vec<_>, _>>()?;
                 let parameters = kwargs
                     .iter()
@@ -940,39 +1866,53 @@ impl<'registry> Compiler<'registry> {
                             .map(|value| (argument.key.clone(), value))
                     })
                     .collect::<Result<BTreeMap<_, _>, _>>()?;
-                let path = func.split('.').map(str::to_owned).collect::<Vec<_>>();
-                if path.len() > 1 || self.exposed.contains_key(func) {
+                if let Some(callee) = projected {
+                    return self.compile_invocation(callee, arguments, &parameters, span);
+                }
+                if local.is_none() && (path.len() > 1 || self.exposed.contains_key(func)) {
                     self.compile_component(&path, arguments, parameters, span)
                 } else {
                     self.compile_local_call(func, arguments, &parameters, span)
                 }
             }
             Expr::Pipe { left, right, .. } => {
-                let value = self.compile_expr(left, span)?;
-                let transform = self.compile_expr(right, span)?;
+                let pattern = expected == Some(&DslType::Pattern) || matches!(left.as_ref(), Expr::MiniString { .. });
+                let value = self.compile_expected(left, span, pattern.then_some(&DslType::Pattern))?;
+                let transform_type = value_forms::score_transform_type();
+                let transform = self.compile_expected(right, span, (value.ty == DslType::Pattern).then_some(&transform_type))?;
                 self.apply_transform(value, transform, span)
             }
-            Expr::Compose { left, right } => {
-                let first = self.compile_expr(left, span)?;
-                let second = self.compile_expr(right, span)?;
-                self.compose(first, second, span)
-            }
-            Expr::Stack { left, right } => {
-                let left = self.compile_expr(left, span)?;
-                let right = self.compile_expr(right, span)?;
-                self.parallel(left, right, span)
+            Expr::Compose { left, right } | Expr::Stack { left, right } => {
+                let pattern = expected == Some(&DslType::Pattern) || matches!(left.as_ref(), Expr::MiniString { .. });
+                let left = self.compile_expected(left, span, pattern.then_some(&DslType::Pattern))?;
+                let right_type = (left.ty == DslType::Pattern || value_forms::is_score_transform(&left.ty)).then_some(&left.ty);
+                let right = self.compile_expected(right, span, right_type)?;
+                let sequential = matches!(source, Expr::Compose { .. });
+                if left.ty == DslType::Pattern && right.ty == DslType::Pattern {
+                    let effects = merged_effects([&left, &right]);
+                    let (left, right) = (Box::new(left), Box::new(right));
+                    let form = if sequential { CoreForm::Sequential { first: left, second: right } } else { CoreForm::Parallel { left, right } };
+                    Ok(self.node(span, DslType::Pattern, effects, form, None))
+                } else if sequential {
+                    self.compose(left, right, span)
+                } else {
+                    self.parallel(left, right, span)
+                }
             }
             Expr::ListExpr { items } => {
+                let item_type = match expected { Some(DslType::List(item)) => Some(item.as_ref()), _ => None };
                 let items = items
                     .iter()
-                    .map(|item| self.compile_expr(item, span))
+                    .map(|item| self.compile_expected(item, span, item_type))
                     .collect::<Result<Vec<_>, _>>()?;
                 self.compile_list(items, span)
             }
             Expr::TupleExpr { items } => {
+                let expected_items = match expected { Some(DslType::Tuple(items)) => items.as_slice(), _ => &[] };
                 let items = items
                     .iter()
-                    .map(|item| self.compile_expr(item, span))
+                    .enumerate()
+                    .map(|(index, item)| self.compile_expected(item, span, expected_items.get(index)))
                     .collect::<Result<Vec<_>, _>>()?;
                 let ty = DslType::Tuple(items.iter().map(|item| item.ty.clone()).collect());
                 let value = package_values(&items).map(PackageValue::List);
@@ -980,19 +1920,20 @@ impl<'registry> Compiler<'registry> {
                 Ok(self.node(span, ty, effects, CoreForm::List(items), value))
             }
             Expr::RecordExpr { name, fields, .. } => {
-                let fields = fields
-                    .iter()
-                    .map(|field| {
-                        self.compile_expr(&field.value, span)
-                            .map(|value| (field.key.clone(), value))
-                    })
-                    .collect::<Result<BTreeMap<_, _>, _>>()?;
+                let mut checked = BTreeMap::new();
+                for field in fields {
+                    let field_type = expected.and_then(record_fields).and_then(|fields| fields.get(&field.key));
+                    let value = self.compile_expected(&field.value, span, field_type)?;
+                    if checked.insert(field.key.clone(), value).is_some() {
+                        return Err(CompileDiagnostic::new("dsl.duplicate-field", span, format!("record repeats field `{}`", field.key)));
+                    }
+                }
                 if name.is_empty() {
-                    Ok(self.compile_record(fields, span))
+                    Ok(self.compile_record(checked, span))
                 } else if self.resolve_component(name, span).is_ok() {
-                    self.compile_component(name, Vec::new(), fields, span)
+                    self.compile_component(name, Vec::new(), checked, span)
                 } else {
-                    Ok(self.compile_record(fields, span))
+                    Ok(self.compile_record(checked, span))
                 }
             }
             _ => Err(CompileDiagnostic::new(
@@ -1006,20 +1947,400 @@ impl<'registry> Compiler<'registry> {
         }
     }
 
+    fn hole_goal(
+        &mut self,
+        name: &str,
+        annotation: Option<&TypeExpr>,
+        span: Span,
+        expected: Option<&DslType>,
+    ) -> Result<DslType, CompileDiagnostic> {
+        let annotated = annotation
+            .map(|source| self.resolve_type(source))
+            .transpose()?;
+        let expected = expected.filter(|ty| !matches!(ty, DslType::Unknown | DslType::Variable(_)));
+        if let Some((annotation, expected)) = annotated.as_ref().zip(expected)
+            && !types_compatible(expected, annotation)
+        {
+            return Err(CompileDiagnostic::new(
+                "dsl.hole-type",
+                span,
+                format!("?{name} is annotated `{annotation}` but this position needs `{expected}`"),
+            ));
+        }
+        let expected = annotated.or_else(|| expected.cloned()).ok_or_else(|| {
+            CompileDiagnostic::new(
+                "dsl.hole-needs-type",
+                span,
+                format!("cannot infer a type for ?{name}"),
+            )
+            .with_remediation(format!(
+                "write (?{name}: Type) or declare the type of its definition"
+            ))
+        })?;
+        self.holes.push(HoleGoal {
+            name: name.to_owned(),
+            span,
+            expected: expected.clone(),
+            bindings: self
+                .bindings
+                .iter()
+                .map(|(name, binding)| (name.clone(), binding.ty.clone()))
+                .collect(),
+        });
+        Ok(expected)
+    }
+
+    fn compile_hole(
+        &mut self,
+        name: &str,
+        annotation: Option<&TypeExpr>,
+        span: Span,
+        expected: Option<&DslType>,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        let ty = self.hole_goal(name, annotation, span, expected)?;
+        Ok(self.node(
+            span,
+            ty,
+            BTreeSet::new(),
+            CoreForm::Hole(name.to_owned()),
+            None,
+        ))
+    }
+
+    fn score_holes(&mut self, statement: &Stmt) -> Result<(), CompileDiagnostic> {
+        match statement {
+            Stmt::VoiceDecl { body, .. } | Stmt::InlineVoiceDecl { body, .. } => {
+                self.pattern_holes(body, Some(&DslType::Pattern))
+            }
+            Stmt::LetDecl { name, value, .. } => {
+                self.pattern_holes(value, None)?;
+                if let Some(ty) = self.score_binding_type(value) {
+                    self.bindings.insert(
+                        name.clone(),
+                        Binding {
+                            ty,
+                            core: None,
+                            origin: name.clone(),
+                        },
+                    );
+                } else {
+                    self.bindings.remove(name);
+                }
+                Ok(())
+            }
+            Stmt::ModuleDecl {
+                signature: None,
+                body,
+                ..
+            } => {
+                let surrounding = self.bindings.clone();
+                let result = body.iter().try_for_each(|stmt| self.score_holes(stmt));
+                self.bindings = surrounding;
+                result
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn pattern_holes(
+        &mut self,
+        expr: &Expr,
+        expected: Option<&DslType>,
+    ) -> Result<(), CompileDiagnostic> {
+        match expr {
+            Expr::Hole {
+                name,
+                annotation,
+                span,
+            } => {
+                if !self.holes.iter().any(|goal| {
+                    (goal.span.start, goal.span.end) == (span.start, span.end) && goal.name == *name
+                }) {
+                    self.hole_goal(name, annotation.as_ref(), *span, expected)?;
+                }
+            }
+            Expr::If {
+                cond,
+                then,
+                otherwise,
+            } => {
+                self.pattern_holes(cond, Some(&DslType::Bool))?;
+                self.pattern_holes(then, expected)?;
+                self.pattern_holes(otherwise, expected)?;
+            }
+            Expr::Match { scrutinee, cases } => {
+                self.pattern_holes(scrutinee, None)?;
+                let ty = self.score_binding_type(scrutinee);
+                for case in cases {
+                    let binding = match (&case.pat, &ty) {
+                        (crate::MatchPattern::Identifier { name }, Some(ty)) => {
+                            Some((name.as_str(), ty.clone()))
+                        }
+                        _ => None,
+                    };
+                    self.with_score_binding(binding, |compiler| {
+                        if let Some(guard) = &case.guard {
+                            compiler.pattern_holes(guard, Some(&DslType::Bool))?;
+                        }
+                        compiler.pattern_holes(&case.body, expected)
+                    })?;
+                }
+            }
+            Expr::Let { name, value, body } => {
+                self.pattern_holes(value, None)?;
+                let binding = self.score_binding_type(value).map(|ty| (name.as_str(), ty));
+                self.with_score_binding(binding, |compiler| {
+                    compiler.pattern_holes(body, expected)
+                })?;
+            }
+            Expr::Call {
+                func, args, kwargs, ..
+            } if func == "scan" => {
+                for (index, argument) in args.iter().enumerate() {
+                    self.pattern_holes(argument, (index == 0).then_some(&DslType::Integer))?;
+                }
+                for argument in kwargs {
+                    self.pattern_holes(
+                        &argument.value,
+                        (argument.key == "count").then_some(&DslType::Integer),
+                    )?;
+                }
+            }
+            Expr::Pipe { left, right, .. } => {
+                self.pattern_holes(left, expected)?;
+                self.pattern_holes(right, None)?;
+            }
+            Expr::Compose { left, right } | Expr::Stack { left, right } => {
+                self.pattern_holes(left, expected)?;
+                self.pattern_holes(right, expected)?;
+            }
+            _ => {
+                for child in crate::transform_checks::expr_children(expr) {
+                    self.pattern_holes(child, None)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn score_binding_type(&self, value: &Expr) -> Option<DslType> {
+        match value {
+            Expr::MiniString { .. } => Some(DslType::Pattern),
+            Expr::StringLit { .. } => Some(DslType::Text),
+            Expr::Symbol { .. } => Some(DslType::Symbol),
+            Expr::Number {
+                is_float: false,
+                unit,
+                ..
+            } if unit.is_empty() => Some(DslType::Integer),
+            _ => expression_path(value).and_then(|parts| {
+                self.bindings
+                    .get(&parts.join("."))
+                    .map(|binding| binding.ty.clone())
+            }),
+        }
+    }
+
+    fn with_score_binding(
+        &mut self,
+        binding: Option<(&str, DslType)>,
+        f: impl FnOnce(&mut Self) -> Result<(), CompileDiagnostic>,
+    ) -> Result<(), CompileDiagnostic> {
+        let Some((name, ty)) = binding else {
+            return f(self);
+        };
+        let previous = self.bindings.insert(
+            name.to_owned(),
+            Binding {
+                ty,
+                core: None,
+                origin: name.to_owned(),
+            },
+        );
+        let result = f(self);
+        self.bindings.remove(name);
+        if let Some(binding) = previous {
+            self.bindings.insert(name.to_owned(), binding);
+        }
+        result
+    }
+
+    fn compile_record_update(
+        &mut self,
+        args: &[Expr],
+        replacements: &[crate::KwArg],
+        span: Span,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        let [original] = args else {
+            return Err(CompileDiagnostic::new(
+                "dsl.record-update",
+                span,
+                "write update(record, field=value)",
+            ));
+        };
+        if replacements.is_empty() {
+            return Err(CompileDiagnostic::new(
+                "dsl.record-update",
+                span,
+                "update needs at least one replacement field",
+            ));
+        }
+        let record = self.compile_expr(original, span)?;
+        let available = record_fields(&record.ty).ok_or_else(|| {
+            CompileDiagnostic::new(
+                "dsl.record-update",
+                span,
+                format!("cannot update a value of type `{}`", record.ty),
+            )
+        })?;
+        let mut fields = BTreeMap::new();
+        for replacement in replacements {
+            let expected = available.get(&replacement.key).ok_or_else(|| {
+                CompileDiagnostic::new(
+                    "dsl.record-field",
+                    span,
+                    format!("cannot update unknown record field `{}`", replacement.key),
+                )
+            })?;
+            let value = self.compile_expected(&replacement.value, span, Some(expected))?;
+            if &value.ty != expected {
+                return Err(CompileDiagnostic::new(
+                    "dsl.record-update-type",
+                    value.span,
+                    format!(
+                        "field `{}` needs `{expected}`, found `{}`",
+                        replacement.key, value.ty
+                    ),
+                ));
+            }
+            if fields.insert(replacement.key.clone(), value).is_some() {
+                return Err(CompileDiagnostic::new(
+                    "dsl.duplicate-field",
+                    span,
+                    format!("update repeats field `{}`", replacement.key),
+                ));
+            }
+        }
+        let ty = record.ty.clone();
+        let effects = merged_effects(std::iter::once(&record).chain(fields.values()));
+        let form = CoreForm::UpdateRecord {
+            record: Box::new(record),
+            fields,
+        };
+        let value = self.fold_form(&form, span)?;
+        Ok(self.node(span, ty, effects, form, value))
+    }
+
+    fn compile_projection(
+        &mut self,
+        record: CoreExpr,
+        field: &str,
+        span: Span,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        if let DslType::Axis(axis) = &record.ty {
+            return self.compile_axis_label(axis, field, span);
+        }
+        let ty = record_fields(&record.ty)
+            .and_then(|fields| fields.get(field))
+            .cloned()
+            .ok_or_else(|| {
+                CompileDiagnostic::new(
+                    "dsl.record-field",
+                    span,
+                    format!("`{}` has no known field `{field}`", record.ty),
+                )
+            })?;
+        let effects = record.effects.clone();
+        let form = CoreForm::Project {
+            record: Box::new(record),
+            field: field.to_owned(),
+        };
+        let value = self.fold_form(&form, span)?;
+        Ok(self.node(span, ty, effects, form, value))
+    }
+
+    fn compile_integer_op(
+        &mut self,
+        operator: &str,
+        left: CoreExpr,
+        right: CoreExpr,
+        span: Span,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        let comparison = !matches!(operator, "+" | "-" | "*");
+        if comparison
+            && (matches!(left.ty, DslType::Index(_)) || matches!(right.ty, DslType::Index(_)))
+            && left.ty != right.ty
+        {
+            return Err(CompileDiagnostic::new(
+                "dsl.index-axis",
+                span,
+                format!("cannot compare `{}` with `{}`", left.ty, right.ty),
+            ));
+        }
+        if !(left.ty == DslType::Integer && right.ty == DslType::Integer
+            || comparison && left.ty == right.ty && matches!(left.ty, DslType::Index(_)))
+        {
+            return Err(CompileDiagnostic::new(
+                "dsl.integer-operands",
+                span,
+                format!(
+                    "`{operator}` needs two Integer operands, found `{}` and `{}`",
+                    left.ty, right.ty
+                ),
+            ));
+        }
+        let effects = merged_effects([&left, &right]);
+        let value = integer_result(operator, left.value.as_ref(), right.value.as_ref(), span)?;
+        let ty = if comparison {
+            DslType::Bool
+        } else {
+            DslType::Integer
+        };
+        Ok(self.node(
+            span,
+            ty,
+            effects,
+            CoreForm::IntegerOp {
+                operator: operator.to_owned(),
+                left: Box::new(left),
+                right: Box::new(right),
+            },
+            value,
+        ))
+    }
+
     fn compile_reference(
         &mut self,
         path: &[String],
         span: Span,
     ) -> Result<CoreExpr, CompileDiagnostic> {
-        if path.len() == 1
-            && let Some(binding) = self.bindings.get(&path[0])
-        {
+        if let Some(binding) = self.bindings.get(&path.join(".")) {
+            if let Some(core) = &binding.core {
+                checked_effects::require_handled(core, "value reference")?;
+            }
             return Ok(self.node(
                 span,
                 binding.ty.clone(),
                 BTreeSet::new(),
-                CoreForm::Reference(path[0].clone()),
+                CoreForm::Reference(binding.origin.clone()),
                 binding.core.as_ref().and_then(|core| core.value.clone()),
+            ));
+        }
+        if let Some(split) = (1..path.len())
+            .rev()
+            .find(|split| self.bindings.contains_key(&path[..*split].join(".")))
+        {
+            let mut record = self.compile_reference(&path[..split], span)?;
+            for label in &path[split..] {
+                record = self.compile_projection(record, label, span)?;
+            }
+            return Ok(record);
+        }
+        if path.len() > 1 && self.module_namespace(&path[0]) {
+            return Err(unavailable_module_member(
+                &path[0],
+                &path[1..].join("."),
+                span,
             ));
         }
         let component = self.resolve_component(path, span)?;
@@ -1211,46 +2532,87 @@ impl<'registry> Compiler<'registry> {
                 "define the name, expose it explicitly, or qualify it with a package alias",
             )
         })?;
-        let DslType::Function { parameters, result } = &binding.ty else {
-            return Err(CompileDiagnostic::new(
-                "dsl.not-callable",
-                span,
-                format!("`{function}` has type `{}` and is not callable", binding.ty),
-            ));
+        let (result, row) = call_result(function, &binding.ty, &arguments, span)?;
+        let visible = call_visibility(&binding.ty, &row, span)?;
+        let origin = binding.origin.clone();
+        let mut effects = merged_effects(&arguments);
+        effects.extend(row.into_effects());
+        if let Some(core) = &binding.core {
+            effects.extend(core.effects.iter().cloned());
+        }
+        let form = CoreForm::Call {
+            function: origin,
+            arguments,
+            visible,
         };
-        if parameters.len() != arguments.len() {
+        let value = self.fold_form(&form, span)?;
+        Ok(self.node(span, result, effects, form, value))
+    }
+
+    fn compile_invoke(
+        &mut self,
+        source: &Expr,
+        args: &[Expr],
+        span: Span,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        let callee = self.compile_expr(source, span)?;
+        let expected = match &callee.ty {
+            DslType::Function { parameters, .. } => parameters.as_slice(),
+            _ => &[],
+        };
+        let arguments = args
+            .iter()
+            .enumerate()
+            .map(|(index, arg)| self.compile_argument(arg, span, expected.get(index)))
+            .collect::<Result<Vec<_>, _>>()?;
+        self.compile_invocation(callee, arguments, &BTreeMap::new(), span)
+    }
+
+    fn compile_argument(
+        &mut self,
+        source: &Expr,
+        span: Span,
+        expected: Option<&DslType>,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        if matches!(expected, Some(DslType::EffectInstance { .. })) {
+            return self.instance_reference(source, span);
+        }
+        self.compile_expected(source, span, expected)
+    }
+
+    fn compile_invocation(
+        &mut self,
+        callee: CoreExpr,
+        arguments: Vec<CoreExpr>,
+        named: &BTreeMap<String, CoreExpr>,
+        span: Span,
+    ) -> Result<CoreExpr, CompileDiagnostic> {
+        if !named.is_empty() {
             return Err(CompileDiagnostic::new(
-                "dsl.call-arity",
+                "dsl.local-call-named-arguments",
                 span,
-                format!(
-                    "`{function}` expects {} arguments, found {}",
-                    parameters.len(),
-                    arguments.len()
-                ),
+                "function values take positional arguments",
             ));
         }
-        let mut substitutions = BTreeMap::new();
-        for (expected, actual) in parameters.iter().zip(&arguments) {
-            unify(expected, &actual.ty, &mut substitutions).map_err(|detail| {
-                CompileDiagnostic::new(
-                    "dsl.call-type-mismatch",
-                    actual.span,
-                    format!("argument to `{function}` is ill-typed: {detail}"),
-                )
-            })?;
-        }
-        let result = substitute(result, &substitutions);
-        let effects = merged_effects(&arguments);
-        Ok(self.node(
-            span,
-            result,
-            effects,
-            CoreForm::Call {
-                function: function.to_owned(),
-                arguments,
-            },
-            None,
-        ))
+        let (result, row) = call_result("function value", &callee.ty, &arguments, span)?;
+        let visible = call_visibility(&callee.ty, &row, span)?;
+        let mut effects = merged_effects(std::iter::once(&callee).chain(&arguments));
+        effects.extend(row.into_effects());
+        let form = CoreForm::Invoke {
+            callee: Box::new(callee),
+            arguments,
+            visible,
+        };
+        let value = self.fold_form(&form, span)?;
+        Ok(self.node(span, result, effects, form, value))
+    }
+
+    fn fold_form(
+        &self,
+        form: &CoreForm,
+        span: Span,
+    ) -> Result<Option<PackageValue>, CompileDiagnostic> {
+        reduce::package_value(form, &self.definitions, self.providers, span)
     }
 
     fn apply_transform(
@@ -1959,6 +3321,39 @@ impl CoreExpr {
     pub fn canonical(&self) -> String {
         let body = match &self.form {
             CoreForm::Literal(value) => canonical_value(value),
+            CoreForm::MidiCcTransitions(table) => {
+                format!(
+                    "midi_cc_transitions({},{})",
+                    table.len(),
+                    stable_bytes_id(table)
+                )
+            }
+            CoreForm::PerformanceMacro(table) => {
+                let bytes = serde_json::to_vec(table).expect("performance table serializes");
+                format!("performance_macro({})", stable_bytes_id(&bytes))
+            }
+            CoreForm::Hole(name) => format!("?{name}"),
+            CoreForm::Project { record, field } => {
+                format!("project({}, {field})", record.canonical())
+            }
+            CoreForm::UpdateRecord { record, fields } => format!(
+                "update({}, {})",
+                record.canonical(),
+                fields
+                    .iter()
+                    .map(|(key, value)| format!("{key}={}", value.canonical()))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            CoreForm::IntegerOp {
+                operator,
+                left,
+                right,
+            } => format!(
+                "int:{operator}({}, {})",
+                left.canonical(),
+                right.canonical()
+            ),
             CoreForm::Reference(name) => format!("local::{name}"),
             CoreForm::Component {
                 identity,
@@ -2056,14 +3451,170 @@ impl CoreExpr {
             CoreForm::Call {
                 function,
                 arguments,
+                visible,
             } => format!(
-                "call(local::{function},[{}])",
+                "call(local::{function},[{}]){}",
                 arguments
                     .iter()
                     .map(CoreExpr::canonical)
                     .collect::<Vec<_>>()
+                    .join(","),
+                canonical_visibility(visible.as_ref()),
+            ),
+            CoreForm::Invoke {
+                callee,
+                arguments,
+                visible,
+            } => format!(
+                "invoke({},[{}]){}",
+                callee.canonical(),
+                canonical_children(arguments),
+                canonical_visibility(visible.as_ref()),
+            ),
+            CoreForm::Perform {
+                instance,
+                operation,
+                arguments,
+            } => {
+                format!(
+                    "perform({instance}.{operation},[{}])",
+                    canonical_children(arguments)
+                )
+            }
+            CoreForm::WithInstance {
+                instance,
+                interface,
+                body,
+            } => {
+                format!("with_instance({instance},{interface},{})", body.canonical())
+            }
+            CoreForm::Mask { instance, body } => format!("mask({instance},{})", body.canonical()),
+            CoreForm::InstanceRef(identity) => format!("instance_ref({identity})"),
+            CoreForm::Handle {
+                instance,
+                clauses,
+                body,
+                visible,
+            } => format!(
+                "handle({instance},[{}],{}){}",
+                clauses
+                    .iter()
+                    .map(|(name, clause)| format!("{name}={}", clause.canonical()))
+                    .collect::<Vec<_>>()
+                    .join(","),
+                body.canonical(),
+                canonical_visibility(visible.as_ref()),
+            ),
+            CoreForm::HandlerValue {
+                instance,
+                clauses,
+                state,
+                resumes,
+                forward,
+            } => format!(
+                "handler({instance}{}{},[{}])",
+                if state.is_some() || !checked_effects::is_one_shot(resumes) {
+                    format!(
+                        ",state={},resumes={resumes}",
+                        state
+                            .as_ref()
+                            .map_or_else(|| "_".to_owned(), |initial| initial.canonical())
+                    )
+                } else {
+                    String::new()
+                },
+                if forward.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        ",forward=[{}]",
+                        forward.iter().cloned().collect::<Vec<_>>().join(",")
+                    )
+                },
+                clauses
+                    .iter()
+                    .map(|(name, clause)| format!("{name}={}", clause.canonical()))
+                    .collect::<Vec<_>>()
                     .join(",")
             ),
+            CoreForm::ComposeHandlers(operands) => {
+                format!("compose_handlers([{}])", canonical_children(operands))
+            }
+            CoreForm::ForeignCall {
+                provider,
+                handler,
+                operation,
+                result,
+                arguments,
+            } => format!(
+                "foreign_call({provider},{handler},{operation},{result},[{}])",
+                canonical_children(arguments)
+            ),
+            CoreForm::HandleWith {
+                handler,
+                body,
+                visible,
+            } => {
+                let suffix = if visible.is_empty() {
+                    String::new()
+                } else {
+                    let layers = visible
+                        .iter()
+                        .map(|layer| canonical_visibility(layer.as_ref()))
+                        .collect::<Vec<_>>()
+                        .join(";");
+                    format!(" layers [{layers}]")
+                };
+                format!(
+                    "handle_with({},{}){suffix}",
+                    handler.canonical(),
+                    body.canonical()
+                )
+            }
+            CoreForm::Resume(value) => format!("resume({})", value.canonical()),
+            CoreForm::ResumeWith { value, state } => {
+                format!("resume({},{})", value.canonical(), state.canonical())
+            }
+            CoreForm::Bind { pat, value, body } => format!(
+                "bind({}, {}, {})",
+                crate::unparse::unparse_match_pattern(pat),
+                value.canonical(),
+                body.canonical()
+            ),
+            CoreForm::Select { value, cases } => format!(
+                "select({}, [{}])",
+                value.canonical(),
+                cases
+                    .iter()
+                    .map(|case| {
+                        let guard = case
+                            .guard
+                            .as_ref()
+                            .map_or_else(String::new, CoreExpr::canonical);
+                        format!(
+                            "{} {guard} -> {}",
+                            crate::unparse::unparse_match_pattern(&case.pat),
+                            case.body.canonical()
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            CoreForm::Variant { label, payload } => format!(
+                "variant:{label}({})",
+                payload
+                    .as_deref()
+                    .map_or_else(String::new, CoreExpr::canonical)
+            ),
+            CoreForm::ScorePattern(source) => format!("pattern({source:?})"),
+            CoreForm::ScoreTransform { name, arguments } => format!(
+                "score-transform:{name}([{}])",
+                canonical_children(arguments)
+            ),
+            CoreForm::Finite {
+                operation,
+                arguments,
+            } => format!("finite:{operation:?}([{}])", canonical_children(arguments)),
         };
         let effects = self
             .effects
@@ -2204,6 +3755,7 @@ fn component_type(component: &ResolvedComponent) -> (DslType, BTreeSet<EffectCla
         ComponentKind::Analysis | ComponentKind::Diagnostic => DslType::Function {
             parameters: vec![input],
             result: Box::new(output),
+            row: EffectRow::default(),
         },
     };
     let mut effects = BTreeSet::new();
@@ -2251,6 +3803,35 @@ fn merged_effects<'a>(values: impl IntoIterator<Item = &'a CoreExpr>) -> BTreeSe
         .collect()
 }
 
+pub(crate) fn expr_has_hole(expr: &Expr) -> bool {
+    matches!(expr, Expr::Hole { .. })
+        || crate::transform_checks::expr_children(expr)
+            .into_iter()
+            .any(expr_has_hole)
+}
+
+pub(crate) fn score_has_hole(stmt: &Stmt) -> bool {
+    match stmt {
+        Stmt::VoiceDecl { body, .. }
+        | Stmt::InlineVoiceDecl { body, .. }
+        | Stmt::LetDecl { value: body, .. } => expr_has_hole(body),
+        Stmt::ModuleDecl {
+            signature: None,
+            body,
+            ..
+        } => body.iter().any(score_has_hole),
+        _ => false,
+    }
+}
+
+fn unavailable_module_member(module: &str, member: &str, span: Span) -> CompileDiagnostic {
+    CompileDiagnostic::new(
+        "dsl.module-member",
+        span,
+        format!("`{member}` is outside module `{module}`'s public signature"),
+    )
+}
+
 fn keyword<'a>(arguments: &'a [crate::ast::KwArg], name: &str) -> Option<&'a Expr> {
     arguments
         .iter()
@@ -2267,129 +3848,194 @@ fn source_scalar(source: &Expr) -> Option<String> {
     }
 }
 
-fn types_compatible(expected: &DslType, actual: &DslType) -> bool {
-    match (expected, actual) {
-        (DslType::Unknown | DslType::Variable(_), _)
-        | (_, DslType::Unknown | DslType::Variable(_)) => true,
-        (DslType::List(left), DslType::List(right))
-        | (DslType::Constraint(left), DslType::Constraint(right))
-        | (DslType::Policy(left), DslType::Policy(right)) => types_compatible(left, right),
-        (
-            DslType::Transform {
-                source: left_source,
-                target: left_target,
-            }
-            | DslType::Realizer {
-                source: left_source,
-                target: left_target,
-            }
-            | DslType::RealizationRequest {
-                source: left_source,
-                target: left_target,
-            },
-            DslType::Transform {
-                source: right_source,
-                target: right_target,
-            }
-            | DslType::Realizer {
-                source: right_source,
-                target: right_target,
-            }
-            | DslType::RealizationRequest {
-                source: right_source,
-                target: right_target,
-            },
-        ) => {
-            types_compatible(left_source, right_source)
-                && types_compatible(left_target, right_target)
+fn expression_path(expr: &Expr) -> Option<Vec<String>> {
+    match expr {
+        Expr::Identifier { name, .. } => Some(vec![name.clone()]),
+        Expr::QualifiedIdent { parts, .. } => Some(parts.clone()),
+        Expr::FieldAccess { obj, field_name } => {
+            let mut path = expression_path(obj)?;
+            path.push(field_name.clone());
+            Some(path)
         }
-        (DslType::Tuple(left), DslType::Tuple(right)) => {
-            left.len() == right.len()
-                && left
-                    .iter()
-                    .zip(right)
-                    .all(|(left, right)| types_compatible(left, right))
-        }
-        (DslType::Record(left), DslType::Record(right)) => {
-            left.len() == right.len()
-                && left.iter().all(|(name, left)| {
-                    right
-                        .get(name)
-                        .is_some_and(|right| types_compatible(left, right))
-                })
-        }
-        _ => expected == actual,
+        _ => None,
     }
 }
 
-fn unify(
-    expected: &DslType,
-    actual: &DslType,
-    substitutions: &mut BTreeMap<String, DslType>,
-) -> Result<(), String> {
-    if let DslType::Variable(variable) = expected {
-        if let Some(previous) = substitutions.get(variable) {
-            if types_compatible(previous, actual) {
-                return Ok(());
-            }
-            return Err(format!(
-                "type variable `{variable}` was `{previous}` and cannot also be `{actual}`"
-            ));
-        }
-        substitutions.insert(variable.clone(), actual.clone());
-        return Ok(());
-    }
-    if types_compatible(expected, actual) {
-        Ok(())
-    } else {
-        Err(format!("expected `{expected}`, found `{actual}`"))
-    }
+fn integer_result(
+    operator: &str,
+    left: Option<&PackageValue>,
+    right: Option<&PackageValue>,
+    span: Span,
+) -> Result<Option<PackageValue>, CompileDiagnostic> {
+    let (Some(PackageValue::Integer(left)), Some(PackageValue::Integer(right))) = (left, right)
+    else {
+        return Ok(None);
+    };
+    let comparison = match operator {
+        "<" => left < right,
+        "<=" => left <= right,
+        ">" => left > right,
+        ">=" => left >= right,
+        "==" => left == right,
+        "!=" => left != right,
+        _ => return checked_arithmetic(operator, *left, *right, span),
+    };
+    Ok(Some(PackageValue::Bool(comparison)))
 }
 
-fn substitute(ty: &DslType, substitutions: &BTreeMap<String, DslType>) -> DslType {
-    match ty {
-        DslType::Variable(variable) => substitutions
-            .get(variable)
-            .cloned()
-            .unwrap_or_else(|| ty.clone()),
-        DslType::List(item) => DslType::List(Box::new(substitute(item, substitutions))),
-        DslType::Tuple(items) => DslType::Tuple(
-            items
-                .iter()
-                .map(|item| substitute(item, substitutions))
-                .collect(),
-        ),
-        DslType::Transform { source, target } => DslType::Transform {
-            source: Box::new(substitute(source, substitutions)),
-            target: Box::new(substitute(target, substitutions)),
-        },
-        DslType::Constraint(source) => {
-            DslType::Constraint(Box::new(substitute(source, substitutions)))
-        }
-        DslType::Policy(source) => DslType::Policy(Box::new(substitute(source, substitutions))),
-        DslType::Realizer { source, target } => DslType::Realizer {
-            source: Box::new(substitute(source, substitutions)),
-            target: Box::new(substitute(target, substitutions)),
-        },
-        DslType::RealizationRequest { source, target } => DslType::RealizationRequest {
-            source: Box::new(substitute(source, substitutions)),
-            target: Box::new(substitute(target, substitutions)),
-        },
-        DslType::Function { parameters, result } => DslType::Function {
-            parameters: parameters
-                .iter()
-                .map(|parameter| substitute(parameter, substitutions))
-                .collect(),
-            result: Box::new(substitute(result, substitutions)),
-        },
-        DslType::Record(fields) => DslType::Record(
-            fields
-                .iter()
-                .map(|(name, value)| (name.clone(), substitute(value, substitutions)))
-                .collect(),
-        ),
-        _ => ty.clone(),
+fn checked_arithmetic(
+    operator: &str,
+    left: i64,
+    right: i64,
+    span: Span,
+) -> Result<Option<PackageValue>, CompileDiagnostic> {
+    let value = match operator {
+        "+" => left.checked_add(right),
+        "-" => left.checked_sub(right),
+        "*" => left.checked_mul(right),
+        _ => None,
+    };
+    value
+        .map(|integer| Some(PackageValue::Integer(integer)))
+        .ok_or_else(|| {
+            CompileDiagnostic::new(
+                "dsl.integer-overflow",
+                span,
+                format!("integer computation `{left} {operator} {right}` overflows"),
+            )
+        })
+}
+
+fn call_result(
+    function: &str,
+    ty: &DslType,
+    arguments: &[CoreExpr],
+    span: Span,
+) -> Result<(DslType, EffectRow), CompileDiagnostic> {
+    let DslType::Function {
+        parameters,
+        result,
+        row,
+    } = ty
+    else {
+        return Err(CompileDiagnostic::new(
+            "dsl.not-callable",
+            span,
+            format!("`{function}` has type `{ty}` and is not callable"),
+        ));
+    };
+    if parameters.len() != arguments.len() {
+        return Err(CompileDiagnostic::new(
+            "dsl.call-arity",
+            span,
+            format!(
+                "`{function}` expects {} arguments, found {}",
+                parameters.len(),
+                arguments.len()
+            ),
+        ));
     }
+    let mut substitutions = Substitutions::default();
+    for (expected, actual) in parameters.iter().zip(arguments) {
+        rows::bind_instance_parameter(expected, &actual.ty, &mut substitutions).map_err(
+            |detail| {
+                CompileDiagnostic::new(
+                    "dsl.effect-instance-interface",
+                    actual.span,
+                    format!("argument to `{function}` is ill-typed: {detail}"),
+                )
+            },
+        )?;
+    }
+    let pairs = parameters.iter().zip(arguments);
+    // A whole argument can fix the row of a lens parameter. Instantiate
+    // polymorphic lens arguments after those concrete types are available.
+    let mut ordered = pairs
+        .clone()
+        .filter(|(expected, _)| !matches!(expected, DslType::Lens { .. }))
+        .chain(pairs.filter(|(expected, _)| matches!(expected, DslType::Lens { .. })));
+    for (expected, actual) in &mut ordered {
+        let contextual_callback;
+        let expected = if matches!(
+            expected,
+            DslType::Function { .. } | DslType::EffectInstance { .. }
+        ) {
+            contextual_callback = rows::contextual_callback(expected, &substitutions)
+                .map_err(|detail| CompileDiagnostic::new("dsl.row-instantiation", span, detail))?;
+            &contextual_callback
+        } else {
+            expected
+        };
+        unify(expected, &actual.ty, &mut substitutions).map_err(|detail| {
+            CompileDiagnostic::new(
+                "dsl.call-type-mismatch",
+                actual.span,
+                format!("argument to `{function}` is ill-typed: {detail}"),
+            )
+        })?;
+    }
+    let row_error = |detail| CompileDiagnostic::new("dsl.row-instantiation", span, detail);
+    Ok((
+        substitute(result, &substitutions).map_err(row_error)?,
+        rows::substitute_effects(row, &substitutions).map_err(row_error)?,
+    ))
+}
+
+fn visible_instances(
+    row: &EffectRow,
+    span: Span,
+) -> Result<Option<BTreeSet<String>>, CompileDiagnostic> {
+    if row.tails.is_empty() {
+        return Ok(None);
+    }
+    let instances = row.named_instances().cloned().collect::<BTreeSet<_>>();
+    if let Some(instance) = instances.iter().find(|name| row.tail_may_contain(name)) {
+        return Err(CompileDiagnostic::new(
+            "dsl.effect-tunnel-overlap",
+            span,
+            format!(
+                "call can request `{}` both by name and through an open tail",
+                checked_effects::instance_label(instance)
+            ),
+        )
+        .with_remediation("give the callback tail a lacks constraint for that instance"));
+    }
+    Ok(Some(instances))
+}
+
+fn call_visibility(
+    callee: &DslType,
+    row: &EffectRow,
+    span: Span,
+) -> Result<Option<BTreeSet<String>>, CompileDiagnostic> {
+    if !callee.has_open_call_row() {
+        return Ok(None);
+    }
+    let visible = visible_instances(row, span)?;
+    Ok(Some(visible.unwrap_or_else(|| {
+        row.named_instances().cloned().collect()
+    })))
+}
+
+fn canonical_visibility(visible: Option<&BTreeSet<String>>) -> String {
+    visible.map_or_else(String::new, |names| {
+        format!(
+            " tunnel_except [{}]",
+            names.iter().cloned().collect::<Vec<_>>().join(",")
+        )
+    })
+}
+
+fn builtin_score_transform(name: &str) -> bool {
+    static NAMES: std::sync::OnceLock<BTreeSet<String>> = std::sync::OnceLock::new();
+    NAMES
+        .get_or_init(|| {
+            neume_pattern_transform::default_registry()
+                .names()
+                .into_iter()
+                .collect()
+        })
+        .contains(name)
 }
 
 fn expected_transform(span: Span, position: &str, core: &CoreExpr) -> CompileDiagnostic {
@@ -2400,6 +4046,18 @@ fn expected_transform(span: Span, position: &str, core: &CoreExpr) -> CompileDia
     )
     .with_expanded_core(core.canonical())
     .with_remediation("select a package component of kind `typed_transform`")
+}
+
+fn canonical_children(items: &[CoreExpr]) -> String {
+    items
+        .iter()
+        .map(CoreExpr::canonical)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn local_origin(name: &str) -> String {
+    format!("$local.{name}")
 }
 
 fn canonical_value(value: &PackageValue) -> String {
@@ -2431,11 +4089,15 @@ fn canonical_value(value: &PackageValue) -> String {
 }
 
 pub(crate) fn stable_core_id(canonical: &str) -> String {
+    stable_bytes_id(canonical.as_bytes())
+}
+
+fn stable_bytes_id(bytes: &[u8]) -> String {
     // FNV-1a is intentionally specified here rather than delegated to
     // `DefaultHasher`, whose output is not a stable interoperability contract.
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
-    for byte in canonical.bytes() {
-        hash ^= u64::from(byte);
+    for byte in bytes {
+        hash ^= u64::from(*byte);
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     format!("core:{hash:016x}")
@@ -2504,12 +4166,14 @@ fn collect_contexts(
             collect_contexts(first, theories, models);
             collect_contexts(second, theories, models);
         }
-        CoreForm::Parallel { left, right } => {
+        CoreForm::Parallel { left, right } | CoreForm::IntegerOp { left, right, .. } => {
             collect_contexts(left, theories, models);
             collect_contexts(right, theories, models);
         }
         CoreForm::Focus { transform, .. } => collect_contexts(transform, theories, models),
-        CoreForm::Context { value, .. } => collect_contexts(value, theories, models),
+        CoreForm::Context { value, .. } | CoreForm::Resume(value) => {
+            collect_contexts(value, theories, models);
+        }
         CoreForm::Realize {
             value,
             realizer,
@@ -2526,13 +4190,83 @@ fn collect_contexts(
                 collect_contexts(constraint, theories, models);
             }
         }
-        CoreForm::Function { body, .. } => collect_contexts(body, theories, models),
-        CoreForm::Call { arguments, .. } => {
+        CoreForm::Function { body, .. }
+        | CoreForm::WithInstance { body, .. }
+        | CoreForm::Mask { body, .. } => {
+            collect_contexts(body, theories, models);
+        }
+        CoreForm::Call { arguments, .. }
+        | CoreForm::Perform { arguments, .. }
+        | CoreForm::ScoreTransform { arguments, .. }
+        | CoreForm::ForeignCall { arguments, .. }
+        | CoreForm::ComposeHandlers(arguments)
+        | CoreForm::Finite { arguments, .. } => {
             for argument in arguments {
                 collect_contexts(argument, theories, models);
             }
         }
-        CoreForm::Literal(_) | CoreForm::Reference(_) => {}
+        CoreForm::Literal(_)
+        | CoreForm::MidiCcTransitions(_)
+        | CoreForm::PerformanceMacro(_)
+        | CoreForm::Reference(_)
+        | CoreForm::InstanceRef(_)
+        | CoreForm::Hole(_)
+        | CoreForm::ScorePattern(_) => {}
+        CoreForm::Invoke {
+            callee, arguments, ..
+        } => {
+            collect_contexts(callee, theories, models);
+            for argument in arguments {
+                collect_contexts(argument, theories, models);
+            }
+        }
+        CoreForm::Handle { body, clauses, .. } => {
+            collect_contexts(body, theories, models);
+            for clause in clauses.values() {
+                collect_contexts(clause, theories, models);
+            }
+        }
+        CoreForm::HandlerValue { clauses, state, .. } => {
+            if let Some(state) = state {
+                collect_contexts(state, theories, models);
+            }
+            for clause in clauses.values() {
+                collect_contexts(clause, theories, models);
+            }
+        }
+        CoreForm::ResumeWith { value, state } => {
+            collect_contexts(value, theories, models);
+            collect_contexts(state, theories, models);
+        }
+        CoreForm::HandleWith { handler, body, .. } => {
+            collect_contexts(handler, theories, models);
+            collect_contexts(body, theories, models);
+        }
+        CoreForm::Bind { value, body, .. } => {
+            collect_contexts(value, theories, models);
+            collect_contexts(body, theories, models);
+        }
+        CoreForm::Select { value, cases } => {
+            collect_contexts(value, theories, models);
+            for case in cases {
+                if let Some(guard) = &case.guard {
+                    collect_contexts(guard, theories, models);
+                }
+                collect_contexts(&case.body, theories, models);
+            }
+        }
+        CoreForm::Variant { payload, .. } => {
+            if let Some(payload) = payload {
+                collect_contexts(payload, theories, models);
+            }
+        }
+        CoreForm::Project { record, .. } => collect_contexts(record, theories, models),
+        CoreForm::UpdateRecord { record, fields } => {
+            collect_contexts(record, theories, models);
+            for field in fields.values() {
+                collect_contexts(field, theories, models);
+            }
+        }
     }
 }
 

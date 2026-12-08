@@ -1,32 +1,31 @@
 # Neume
 
-Neume is a language and a set of tools for composing and performing music.
-A `.neu` file can describe a pattern, a piece arranged along a timeline,
-or clips that you launch in a performance. The same source can feed MIDI,
-notation, an audio render, or a live session.
+Neume is a language for composing and performing music. Write patterns,
+arrange sections along a timeline, or build clips to launch onstage. A
+`.neu` score can produce MIDI, notation, and rendered audio, or run in a
+live session.
 
 ## Start with a sound
 
-I’ll use the built-in synth for the first step. Render one short pattern
-to a WAV so you can hear what your source says before you configure audio
-hardware. Then we can add a voice, route it, and choose whether to arrange
-it on a timeline or launch it as a clip. [Your first sound](tutorials/01-first-sound.md) · [Your first track](tutorials/02-first-track.md)
+Render a short pattern to WAV with the built-in synth. Then add a voice
+and route it to play on a timeline or launch as a clip.
+[Your first sound](tutorials/01-first-sound.md) · [Your first track](tutorials/02-first-track.md)
 
 ## Choose a path
 
 | If you want to… | Read |
 | --- | --- |
 | Write and hear a piece | [Tutorials](tutorials/index.md) |
+| Rework a phrase or put it under a physical control | [Worked language examples](how-to/worked-language-examples.md) |
 | Solve one task, such as routing MIDI or rendering stems | [How-to guides](how-to/index.md) |
 | Find a command, syntax form, or wire format | [Reference](reference/index.md) |
 | Find a feature by topic | [Feature map](reference/feature-map.md) |
 | Understand how scheduling, realization, or translation works | [Explanation](explanation/index.md) |
 
-A *realization* gives musical structure one concrete form. For example, a
-harmonic frame can constrain several possible voicings. A package supplies
-the relevant rules, the solver chooses a voicing, and the scheduler puts
-its events in time. Once you can tell these operations apart, you can
-change a rule while keeping the same authored frame. [The realization boundary](explanation/realization-boundary.md)
+A harmonic frame can allow several voicings. A package supplies the
+rules, realization chooses a voicing, and scheduling assigns times to
+its events. You can change the rules and keep the harmonic frame.
+[The realization boundary](explanation/realization-boundary.md)
 
 ## Check your setup
 

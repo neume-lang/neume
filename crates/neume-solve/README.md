@@ -17,10 +17,9 @@ over finite domains.
 cargo run --locked -p neume-cli -- parse examples/solve.neu
 ```
 
-This is the workspace solver for finite-domain holes. For a
-package's musical realization policy, including retained
-source-to-output correspondence, use the separate realization
-engine.
+Use this solver for holes with finite domains. The realization
+engine applies a package's musical policy and records source-to-output
+correspondence.
 [Constraint solver laws](tests/laws.rs) ·
 [Generative surfaces](../../book/src/reference/generative-surfaces.md) ·
 [Realization engine](../neume-realize/README.md)

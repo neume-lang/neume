@@ -1,11 +1,9 @@
 # neume-pattern-transform
 
-Once a pattern contains events with pitches and times, you can use a
-`PatternTransform` to change those values. For instance, swing shifts
-offbeat events, while accent changes velocity. Some transforms work on
-a phrase or increase its density. Each receives typed arguments and a
-`PatternTransformContext`, which carries the timing and seed information
-it needs for repeatable results.
+A `PatternTransform` works on timed MIDI events. Swing shifts offbeats,
+accent changes velocity, and other transforms change phrase timing or
+density. Each receives typed arguments and a `PatternTransformContext`
+with timing and seed information.
 
 Use `PatternTransformRegistry::apply` to invoke an installed transform
 by name. To see the transforms available in the standard CLI assembly,

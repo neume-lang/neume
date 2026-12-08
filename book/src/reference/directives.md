@@ -1,8 +1,11 @@
 # Directives
 
-Directives are composition-level metadata attached to the program rather than to any one voice. Each directive starts with `@`. The grammar's `directive_name` non-terminal is a closed list; only the names below parse.
+Directives configure the whole composition. Each starts with `@`. The
+grammar's `directive_name` rule accepts only the listed names.
 
-The value of a directive is an expression (the grammar uses `_expr`). In practice each directive expects a specific shape; ill-typed values fail at the semantic-check pass (`crates/neume-dsl/src/walk.rs`) rather than at the parser.
+The parser reads a directive's value as an expression using `_expr`.
+The semantic-check pass in `crates/neume-dsl/src/walk.rs` checks whether
+that expression has the type the directive expects.
 
 ## Metadata directives
 

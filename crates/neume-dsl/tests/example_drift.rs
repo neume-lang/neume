@@ -9,7 +9,7 @@
 
 use std::path::PathBuf;
 
-use neume_dsl::{denote::denote, schedule::schedule, walk::parse};
+use neume_dsl::{ScheduleError, denote::denote, schedule::schedule, walk::parse};
 
 /// Path suffixes of examples that legitimately fail to schedule.
 /// Each entry must return `Err` from `schedule` (never panic); the
@@ -26,19 +26,9 @@ const EXPECT_SCHEDULE_ERR: &[&str] = &[
     // realization/scheduling tests for this score; the package-neutral DSL
     // scheduler must return a typed missing-binding error here.
     "examples/compositions/microhouse_d_dorian.neu",
-    // Voice body is a bare `if` expression, which the schedule
-    // evaluator does not accept as a playable voice body.
-    "examples/small/expressions/if_expr.neu",
-    // Voice body is a bare `let ... in` expression, likewise not a
-    // playable voice body.
-    "examples/small/expressions/let_in_expr.neu",
     // Voice body is an `at` region-selector expression, not a playable
     // voice body form.
     "examples/small/expressions/at_selector.neu",
-    // Top-level `let` bindings of arithmetic expressions with no playable
-    // voice or section; the evaluator reports the binding body as
-    // unschedulable.
-    "examples/small/expressions/binops_demo.neu",
     // Top-level `let` bound to a `do` block; the schedule evaluator does
     // not resolve `do`-local bindings, so `yield base` is an unknown
     // binding.
@@ -46,18 +36,12 @@ const EXPECT_SCHEDULE_ERR: &[&str] = &[
     // Voice body is `cycle [ ... ]` over a list literal, which the
     // schedule evaluator does not accept as a playable voice body.
     "examples/small/expressions/loop_cycle_exprs.neu",
-    // Top-level `let` bound to a `match` expression with no playable
-    // voice or section.
-    "examples/small/expressions/match_expr.neu",
     // Voice body is a `quote <name> into <transform>` expression, not a
     // playable voice body form.
     "examples/small/expressions/quote_into.neu",
     // Top-level `let` bindings of tuple and list literals with no playable
     // voice or section.
     "examples/small/expressions/tuples_lists.neu",
-    // Top-level `let` bindings of unit-suffixed number atoms with no
-    // playable voice or section.
-    "examples/small/expressions/units_suffix.neu",
     // `on cue` action references `crossfade`, which is not a schedulable
     // pattern function; the file demonstrates cue and on-cue syntax.
     "examples/small/structure/cue_demo.neu",
@@ -69,6 +53,14 @@ const EXPECT_SCHEDULE_ERR: &[&str] = &[
     // not resolve the `humanize` transform constructor called in a `let`
     // binding position.
     "examples/smoke/full_surface.neu",
+];
+
+// These scores prepare through the standard application, which supplies
+// the provider. The package-neutral scheduler must report the missing key.
+const REQUIRES_STANDARD_PROVIDER: &[&str] = &[
+    "examples/small/effects/foreign_delay.neu",
+    "examples/small/effects/law_checked_delay.neu",
+    "examples/small/performance/two_knob_phrases.neu",
 ];
 
 fn workspace_root() -> PathBuf {
@@ -157,7 +149,22 @@ fn every_example_schedules_or_returns_typed_error() {
         let expected_err = EXPECT_SCHEDULE_ERR
             .iter()
             .any(|suffix| path_str.ends_with(suffix));
-        match schedule(&prog) {
+        let result = schedule(&prog);
+        if REQUIRES_STANDARD_PROVIDER
+            .iter()
+            .any(|suffix| path_str.ends_with(suffix))
+        {
+            if !matches!(&result, Err(ScheduleError::Elaboration { diagnostics, .. })
+                if diagnostics.iter().any(|error| error.code.as_ref() == "dsl.foreign-provider-missing"))
+            {
+                failed.push((
+                    path,
+                    format!("expected a missing provider diagnostic, got {result:?}"),
+                ));
+            }
+            continue;
+        }
+        match result {
             Ok(_) if expected_err => {
                 failed.push((
                     path,

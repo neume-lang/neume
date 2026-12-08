@@ -1,20 +1,16 @@
 # Shape a Yaman motif
 
-I want to write a phrase in terms of Ni, Re, and Ga, so that
-we can read how they relate to Sa directly from the source.
-A *degree* is a position in the active pitch frame. For
-instance, `^7` refers to the seventh position. The root,
-frame, and tuning together determine what pitch sounds for
-that position.
+Write Ni, Re, and Ga as degrees of Yaman. A degree is a position in the
+active pitch frame. For instance, `^7` selects position seven. The root,
+frame, and tuning determine which pitch sounds.
 
 ```neume
 {{#include ../../../../examples/book/hindustani/lesson-01-motif.neu:frame}}
 ```
 
-I'll use `^8` as our middle Sa. Thus `^7` is the Ni below
-it, while `^9` and `^10` give us Re and Ga on the other side
-of Sa. The `sruti_22` table gives us a fixed way to sound
-these choices in the example.
+Take `^8` as middle Sa. Use `^7` for Ni below Sa and `^9` and `^10` for
+Re and Ga above it. The `sruti_22` table fixes the pitches for this
+example.
 
 ```neume
 {{#include ../../../../examples/book/hindustani/lesson-01-motif.neu:phrase}}

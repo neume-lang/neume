@@ -1,8 +1,8 @@
 # Generalized structural system
 
-This page is the reference inventory for Neume's theory-neutral structural
-architecture. It describes public carriers and extension contracts, not the
-musical meaning assigned to them by a package. For a guided workflow, use
+Neume defines the structure of diagrams, transformations, and realization
+requests. Packages supply the vocabulary and musical rules for those
+structures.
 [Build and realize structure with a package](../how-to/use-structural-packages.md).
 
 ## Phase map
@@ -19,10 +19,9 @@ musical meaning assigned to them by a package. For a guided workflow, use
 | Export | schedule | MIDI, MusicXML, Lilypond, RPP, or audio | `neume-output`, `neume-cli` |
 | Inspect | structural JSON | stable textual or graph views | `neume-cli`, `neume-olog` |
 
-The parse phase is intentionally unaware of chord symbols, pitch-class sets,
-ratios, modal routes, cyclic layers, or any other package vocabulary.
-Elaboration resolves that vocabulary by stable component key. Realization is
-the only phase that chooses concrete material from abstract structure.
+Parsing recognizes the language's syntax. Elaboration resolves package
+vocabulary such as chord symbols, pitch-class sets, ratios, and modal
+routes by stable component key. Realization chooses concrete material.
 
 ## Stable identities
 
@@ -85,8 +84,8 @@ does not acquire a package-specific default in the universal carrier.
 | explicit frequencies | `FrequencyTuning` and `Frequency` |
 | named external tuning | `NamedTuningRef` |
 
-The structural layer does not assume twelve divisions or MIDI note numbers.
-A twelve-tone model must own that assumption explicitly.
+Declare twelve-tone divisions or MIDI pitch coordinates in the models
+that use them.
 
 ## Diagrams, entities, relations, and regions
 
@@ -323,16 +322,13 @@ therefore changes identity even when its start and duration do not.
 
 ## Panproto schemas
 
-`neume-panproto` owns the generalized structural codecs listed below: it is the
-single interchange boundary for identities, contexts, diagrams, regions,
-analyses, typed transforms, realization evidence, and package contracts.
-That responsibility does not make it the workspace's only Panproto consumer.
-For example, `neume-core` declares schemas and migrations for concrete event
-and timeline carriers, `neume-dsl` denotes programs, and the history, foreign
-language, effect, and olog subsystems use their purpose-specific Panproto
-interfaces. These are control-side boundaries; native semantic and
-materialized values remain the runtime representation, and no Panproto work
-runs in the audio callback.
+`neume-panproto` is the single interchange boundary for identities,
+contexts, diagrams, regions, analyses, typed transforms, realization
+evidence, and package contracts. `neume-core` defines Panproto schemas and migrations for concrete
+events and timelines. `neume-dsl` uses Panproto to denote programs, and
+history, foreign-language, effect, and olog code use their own interfaces.
+These operations run on the control side. The audio callback works with
+native semantic and materialized values.
 
 | Family | Protocol/schema constructors | Native coverage |
 | --- | --- | --- |
@@ -422,7 +418,7 @@ reinterpret a value as a chord, scale, row, mode, ratio, or cycle.
 | `neume export ... --provenance DIR` | export plus composition-history provenance |
 
 Run `neume COMMAND --help` for exact arguments. Every visible leaf command
-contains an executable-shaped `EXAMPLES` block.
+includes an `EXAMPLES` section.
 
 ## Source of truth
 

@@ -1,8 +1,8 @@
 # Recipe registries
 
-A *recipe* names a choice on one axis of a musical model. For example,
-`four_on_floor` gives the rhythm axis a grid from which a generator
-can read its pulse structure.
+A *recipe* names a feature record for one musical axis. The
+`four_on_floor` rhythm recipe gives a generator a grid with a defined
+pulse structure.
 
 | Axis | Module | What it parameterises |
 | --- | --- | --- |
@@ -51,11 +51,9 @@ neume recipes --axis rhythm show four_on_floor
 The generic recipe registry resolves a genre key into a bundle and projects a
 bundle back to its key. Its finite checker verifies
 `project(lift(g)) = g` and that resolution commutes with the declared
-default-mediated merge. These are section and merge-homomorphism laws, not by
-themselves a Grothendieck fibration. See
+default-mediated merge. The checker covers section and merge-homomorphism laws. The morphism-level
+abstraction for Grothendieck fibrations lives in `neume-cat`.
 [Recipe sections, projections, and realization lifts](../explanation/recipe-section-merge.md)
-for the exact boundary and the stronger morphism-level abstraction in
-`neume-cat`.
 
 ## Recipe sample (pitch axis)
 

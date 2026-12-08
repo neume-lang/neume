@@ -1,0 +1,26 @@
+@bpm 116
+@root 'C4'
+@scale :major
+
+signature SetLength where
+    copies : Integer
+    add_break : Function[Integer, Integer]
+
+module Rehearsal : SetLength where
+    short_set = 2
+    copies = short_set
+    add_break(n: Integer) = n + 2
+
+module Extend(Source : SetLength) : SetLength where
+    copies = Source.add_break(Source.copies)
+    add_break(n: Integer) = Source.add_break(n)
+
+module Tonight = Extend(Rehearsal)
+
+get_copies(settings: {copies: Integer | rest}) = settings.copies
+add_entrance(settings: {copies: Integer | rest}) = update(settings, copies=settings.copies + 1)
+
+with_notes = add_entrance({copies=Rehearsal.copies + 1, label='rising answer'})
+enter = get_copies(with_notes)
+voice lead on default = "^1 ^2" |> scan(count=Tonight.copies, step=transpose(2))
+voice second on default = "^4" |> octave(-1) |> scan(count=enter, step=transpose(2))

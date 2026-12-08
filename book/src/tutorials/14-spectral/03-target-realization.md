@@ -1,9 +1,9 @@
 # Play the opening with fixed MIDI notes
 
-Suppose I give you a keyboard whose pitches are fixed in twelve-tone equal
-temperament. You could play the reference pitch with MIDI note 45. To find
-the closest keyboard note to the upper partial, compare the interval `3/2`
-(about 702 cents) with seven semitones (700 cents). We'd play MIDI note 52.
+On a twelve-tone equal-tempered keyboard, MIDI note 45 gives the
+reference pitch. The upper partial's interval of `3/2` is about 702
+cents. Seven equal-tempered semitones give 700 cents, so the nearest key
+is MIDI note 52.
 
 Add `midi_approximation` to `exposing` and use it when you realize
 `shaped`. We can give the resulting notes to a synth voice.
@@ -22,10 +22,9 @@ neume play examples/book/spectral/03-fixed-midi.neu \
 ```
 
 Read `signed_error_millicents` for note 52. The report gives `-1955`, so
-the equal-tempered note is 1.955 cents flat relative to `3/2`. Look also
-for `retuning_points`, which is still 2. Those points describe the
-source, while the two sounding notes come from the approximation of its
-opening.
+the equal-tempered note is 1.955 cents flat relative to `3/2`.
+`retuning_points` still reads 2 because it counts the points in the
+source. The sounding notes approximate the opening only.
 
 If you change `turn` from tick 960 to tick 1440 and render again, the two
 fixed pitches will sound the same. Keep that edit in mind for the next

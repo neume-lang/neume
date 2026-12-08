@@ -270,6 +270,11 @@ pub fn render_value(value: &Value) -> String {
         Value::Symbol(value) => format!(":{value}"),
         Value::Pitch(midi) => midi.to_string(),
         Value::Mini(source) => format!("\"{source}\""),
+        Value::PreparedScore(term) => unparse_expr(term),
+        Value::Variant { label, payload } => payload.as_ref().map_or_else(
+            || format!("variant :{label}"),
+            |value| format!("variant :{label}({})", render_value(value)),
+        ),
         Value::Fraction(numerator, denominator) => format!("{numerator}/{denominator}"),
         Value::List(values) => format!(
             "[{}]",

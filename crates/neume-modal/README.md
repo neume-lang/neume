@@ -1,11 +1,9 @@
 # neume-modal
 
-If we write down where a phrase rests, we've fixed a destination.
-We still have a choice about how to get there. A `DirectionalFramework`
-gives us places to emphasize and characteristic gestures, and a
-`MelodicRoute` supplies the order and direction of the moves. Use
-`analyze_route` to ask whether those moves follow the framework and
-`project_route` to carry them into Neume's structural model.
+A `DirectionalFramework` specifies points of emphasis and characteristic
+gestures. A `MelodicRoute` gives their order and direction. Use
+`analyze_route` to check the moves against the framework and
+`project_route` to represent them in a musical diagram.
 
 Try the short Yaman opening from the repository root. The example keeps
 the route and realization policy in the score, so you can compare the

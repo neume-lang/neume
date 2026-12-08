@@ -102,7 +102,7 @@ fn write_summary(out: &mut String, prog: &neume_dsl::Program, sched: Option<&neu
         match s {
             Stmt::Directive { .. } => directives += 1,
             Stmt::ConstraintDecl { .. } => constraints += 1,
-            Stmt::MacroDecl { .. } => macros_n += 1,
+            Stmt::MacroDecl { .. } | Stmt::PerformanceMacroDecl { .. } => macros_n += 1,
             Stmt::ModuleDecl { .. } => modules += 1,
             Stmt::ImportDecl { .. } => imports += 1,
             Stmt::ExportDecl { .. } => exports += 1,

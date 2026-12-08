@@ -1,9 +1,7 @@
 # neume-sdk
 
-Use the Neume SDK when your host already has a prepared Neume
-schedule and wants to render it against its own sample clock.
-Build the workspace's static library and include `neume_sdk.h` in
-your host.
+The Neume SDK renders a prepared schedule against a host's sample
+clock. Build the workspace's static library and include `neume_sdk.h`.
 
 ```sh
 cargo build --locked -p neume-sdk --lib

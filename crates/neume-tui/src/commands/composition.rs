@@ -663,7 +663,7 @@ fn eval_expr(ctx: &mut CommandContext<'_>, args: &[String]) -> Result<(), anyhow
         let mut program = ctx.app.eval_session.program().clone();
         let handler = neume_dsl::parse(&format!("on cue '__eval_solver__' : {source}\n"))?;
         program.statements.extend(handler.statements);
-        let schedule = neume_dsl::schedule(&program)?;
+        let schedule = neume_standard::schedule(&program)?;
         let body = schedule
             .cues
             .get("__eval_solver__")

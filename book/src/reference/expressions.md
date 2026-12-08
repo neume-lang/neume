@@ -1,9 +1,8 @@
 # Expressions
 
-An *expression* produces a value. In a voice body the value is usually a
-pattern. In a `let` binding it might be a number, a record, or a typed
-structural value. Read `EXPR` in other pages as a placeholder for the
-forms here. The precedence table tells you how they group.
+An *expression* produces a value such as a pattern, number, record, or
+package-defined structural value. Examples use `EXPR` to stand for any
+expression that yields a value of the expected type.
 
 ## Precedence table
 
@@ -62,10 +61,9 @@ voice bass with synth :deep_bass = pattern [
 ]
 ```
 
-Every mini string inside the visible block is one complete bar. This keeps bar arithmetic
-visible in source, avoids one long opaque string, and lets diagnostics point
-at the bar that failed. Use a standalone mini string for one bar and a
-`pattern` block for two or more.
+Each mini-notation string in a `pattern` block represents one bar.
+Write a single-bar pattern as a standalone string. A block gives each bar
+in a longer pattern its own diagnostic location.
 
 The source constructors `punctuation`, `hits`, and `mode_walk` build patterns
 without a dummy input:
@@ -76,8 +74,7 @@ let kick_hits = hits([1, 5, 9, 13], pitch=:bd, velocity=96, steps=16)
 let walk = mode_walk(:rast, steps=16, step=1)
 ```
 
-Named arguments are preferred whenever a numeric argument is not
-self-explanatory.
+Name numeric arguments you might otherwise mix up.
 
 ### Pipe and combinators
 
@@ -96,7 +93,9 @@ See [Reference: composition operators](./composition-operators.md).
 if COND then EXPR else EXPR
 ```
 
-`COND` is any boolean-valued expression. The `else` arm is required.
+`COND` must evaluate to a boolean. A voice or pattern binding checks the
+condition during score preparation and builds the selected branch. Use
+a comparison such as `density >= 3` to test a number.
 
 ### Local binding
 
@@ -104,18 +103,32 @@ if COND then EXPR else EXPR
 let NAME = EXPR in BODY
 ```
 
-`BODY` may use `NAME`. The whole form is an expression, not a top-level statement. (Top-level `let NAME = EXPR` is the declaration form; see [Reference: declarations](./declarations.md).)
+`NAME` is in scope within `BODY`. For a file-wide binding, use the
+top-level declaration `let NAME = EXPR`.
+[Declarations](./declarations.md)
 
 ### Pattern match
 
 ```text
 match EXPR with
-  pattern1 -> body1
-  pattern2 -> body2
-  _        -> default
+  pattern if CONDITION -> BODY
+  pattern              -> BODY
+  _                    -> DEFAULT
 ```
 
-Indented block. Patterns include literals, identifiers (which bind), tuples, lists, record constructors, and wildcards (`_`).
+Arms run in source order. A pattern can be an integer, symbol, single-quoted
+string, name, or `_`. A name binds the scrutinee for that arm. The optional
+`if` has access to the binding and must return a boolean. A false guard
+continues to the next arm. If nothing matches, score preparation reports
+an error. Use an unguarded `_` for a default.
+
+In a score, the scrutinee and guard can use scalar literals, earlier scalar
+`let` bindings, arithmetic, comparisons, `!`, `&&`, and scalar `if` and
+`let … in` expressions. That evaluation takes place before notes reach the
+transport. Both the score preparer and the expression evaluator use the
+same arm order and guard scope. The structural package compiler and the
+improvisation kernel have separate expression subsets. See
+[Vary a phrase before playback](../how-to/prepare-variations.md).
 
 ### Do block
 
@@ -173,7 +186,8 @@ arc [VALUE1, VALUE2, ...] curve :SYM
 automate :CURVE from VALUE to VALUE over N UNIT
 ```
 
-Both produce a parameter value stream over time. `arc` interpolates between explicit values with a named curve shape; `automate` ramps between two endpoints with a curve over a duration.
+`arc` interpolates between specified values using a named curve.
+`automate` applies a curve between two endpoint values over a duration.
 
 ```neume
 param bus.cutoff = arc [0.0, 0.5, 1.0] curve :ease
@@ -230,6 +244,9 @@ SORT  := IDENT                           -- bare identifier
 Example: `Pattern[MidiEvent]` is a parametric sort. `Carnatic.Raga` is qualified.
 
 ## See also
+
+- [Typed holes, record rows, and module members](typed-definitions.md)
+- [Function values, destructuring, and variant cases](typed-definitions.md#first-class-functions)
 
 - [Reference: grammar](./grammar.md)
 - [Reference: composition operators](./composition-operators.md)

@@ -1,6 +1,8 @@
 # Composition history and merge
 
-A neume composition is a program, not a recording. The program can be versioned at the *schema* level rather than at the text level: revisions live in a content-addressed DAG, diffs are structural, three-way merges are schema merges, blame is per-vertex. This chapter explains how, and why the schema-level view beats the text-level view for music.
+Composition history stores revisions of a program's schema in a
+content-addressed directed acyclic graph. Diffs and three-way merges work
+on schema elements. Blame can follow an individual vertex.
 
 ## In plain terms
 
@@ -117,11 +119,11 @@ Useful for finding the commit that broke a voice or a transform. The bisect expl
 
 The blame walks vertex-by-vertex, so a rename does not break the chain (the vertex id is stable across renames; only the `name` field changes).
 
-## Why this matters
+## Uses of structural history
 
-Three things become possible that are awkward in a text-VCS workflow:
+Use structural history for edits and queries tied to score entities.
 
-- **Rename refactors are atomic.** Rename a voice from `kick` to `kick_909`; one schema edit. The diff shows one change. Reviewers see the intent, not the noise.
+- **Rename refactors are atomic.** Rename a voice from `kick` to `kick_909`; one schema edit. The diff shows one change. The diff ties all renamed references to one vertex.
 - **Three-way merge is reliable.** Two people editing different voices in the same file produce a clean merge automatically.
 - **Olog and bisect compose with the version control.** "Show me the olog at the revision that first introduced `bus stab`" is one command.
 

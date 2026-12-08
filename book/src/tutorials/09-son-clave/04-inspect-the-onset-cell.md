@@ -1,20 +1,18 @@
 # Bring in a response
 
-Suppose one player starts a phrase and another finishes it. We
-can write both parts in one pattern and give each player some of
-its attacks. In this example the players are two synth voices.
-`call_response` is the *role scheme* that assigns the attacks.
-Listen to either synth first and then to the two together.
+Give the first part of a phrase to one synth and the last part to
+another. Write it as one pattern and assign its attacks with the
+`call_response` role scheme. Solo each voice in turn, then play the two
+together.
 
 ```neume
 {{#include ../../../../examples/book/son-clave/lesson-04-response.neu:exchange}}
 ```
 
-I'll add a bell that enters after the first two bars. We can
-do this the same way we delayed the kick's return in the
-[microhouse arrangement](../03-microhouse/05-arrangement.md), by
-putting rests before its part. The second section starts at
-bar 2 (counting from 0), just where the bell runs out of rests.
+Give the bell two bars of rests before its first note, as with the kick
+in the [microhouse arrangement](../03-microhouse/05-arrangement.md). The
+bell enters at bar 2 (counting from zero), at the start of the second
+section.
 
 ```neume
 {{#include ../../../../examples/book/son-clave/lesson-04-response.neu:bell}}
@@ -36,11 +34,5 @@ neume play examples/book/son-clave/lesson-04-response.neu --output /tmp/lesson-0
 ## Full scores
 
 - [Eight-bar canto and montuno study](https://github.com/neume-lang/neume/blob/main/examples/book/son-clave/04-onset-map.neu)
-
-[Compose with a cycle whose groups have unequal lengths](../10-ottoman-aksak/index.md).
-
-[Compose with a cycle whose groups have unequal lengths](../10-ottoman-aksak/index.md).
-
-[Compose with a cycle whose groups have unequal lengths](../10-ottoman-aksak/index.md).
 
 [Compose with a cycle whose groups have unequal lengths](../10-ottoman-aksak/index.md).

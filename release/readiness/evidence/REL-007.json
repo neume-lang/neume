@@ -1,10 +1,10 @@
 {
   "candidate": {
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "evidence": {
-    "path": "artifacts/v0.1.0-rehearsal.json",
-    "sha256": "7468d7e85b2ef2573acc51784aae45ba0efee0051aef12a36df1c824b4664c8b"
+    "path": "artifacts/v0.2.0-rehearsal.json",
+    "sha256": "f25e65bb6f59d58216df4f80929cf1921e58830e9119a12cd73ba4e8f3e042c6"
   },
   "item": "REL-007",
   "kind": "neume_release_readiness_evidence",
@@ -13,8 +13,8 @@
     "Review the installed-artifact reports and SHA256SUMS from the tag run before approving publication."
   ],
   "review": {
-    "decision_ref": "https://github.com/neume-lang/neume/actions/runs/47970033445",
-    "reviewed_at": "2026-12-08T03:06:25Z",
+    "decision_ref": "https://github.com/neume-lang/neume/actions/runs/47976715843",
+    "reviewed_at": "2026-12-08T04:04:47Z",
     "reviewers": [
       "aaronstevenwhite"
     ],

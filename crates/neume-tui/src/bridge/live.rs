@@ -11,7 +11,7 @@ use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
 use neume_dsl::Program;
 use neume_live::param_runtime::Evaluator;
 use neume_live::undo::{UndoableCommand, VisibilityCommand};
-use neume_live::{LaunchQuantize, LivePlugins, Session, from_program, live_plugins};
+use neume_live::{LaunchQuantize, LivePlugins, Session, from_program_with_scheduler, live_plugins};
 
 /// One mutating intent flowing UI -> audio thread.
 #[derive(Clone, Debug)]
@@ -280,7 +280,7 @@ pub fn channel() -> (CommandTx, CommandRx) {
 /// [`session_and_plugins_from_program`] so that VST3 / CLAP buses get
 /// their hosts wired and their `param ... = ...` mappings compiled.
 pub fn session_from_program(program: &Program, name: &str) -> Result<Session, anyhow::Error> {
-    let session = from_program(program, name)?;
+    let session = from_program_with_scheduler(program, name, neume_standard::schedule)?;
     Ok(session)
 }
 
@@ -293,7 +293,7 @@ pub fn session_and_plugins_from_program(
     program: &Program,
     name: &str,
 ) -> Result<(Session, LivePlugins), anyhow::Error> {
-    let mut session = from_program(program, name)?;
+    let mut session = session_from_program(program, name)?;
     let plugins = live_plugins::from_program(program, &mut session);
     Ok((session, plugins))
 }

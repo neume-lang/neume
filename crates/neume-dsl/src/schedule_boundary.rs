@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use neume_core::{MidiEvent, Pattern, Ticks};
+use neume_package::PackageValue;
 use neume_realize::MaterializationPlan;
 
 use crate::elaborate::{DslType, ExpandedProgram};
@@ -246,9 +247,14 @@ impl NamedMaterialization {
 }
 
 /// Validated materializations ready for the ordinary pattern scheduler.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct PreparedMaterializations {
     bindings: BTreeMap<String, ScheduledMaterialization>,
+    selectors: Option<BTreeMap<String, (DslType, PackageValue)>>,
+    score_terms: BTreeMap<String, Arc<crate::Expr>>,
+    pub(crate) midi_cc_maps: BTreeMap<String, [u8; 128]>,
+    pub(crate) midi_cc_transitions: BTreeMap<String, Arc<[u8]>>,
+    pub(crate) performance_macros: BTreeMap<String, Arc<crate::PerformanceMacroTable>>,
 }
 
 impl PreparedMaterializations {
@@ -259,6 +265,7 @@ impl PreparedMaterializations {
     pub(crate) fn prepare(
         expanded: &ExpandedProgram,
         materializations: Vec<NamedMaterialization>,
+        providers: &crate::RuntimeProviders,
     ) -> Result<Self, ScheduleError> {
         let definitions = expanded
             .definitions
@@ -291,10 +298,133 @@ impl PreparedMaterializations {
                 binding: binding.to_owned(),
             });
         }
-        Ok(Self { bindings })
+        let mut selectors = BTreeMap::new();
+        for (name, expression) in &expanded.definitions {
+            if !name.starts_with('$')
+                && let Some(value) = &expression.value
+            {
+                collect_selectors(&mut selectors, name, &expression.ty, value);
+            }
+        }
+        let score_terms = crate::elaborate::prepare_score_terms(expanded, providers)
+            .map_err(|diagnostic| crate::schedule::elaboration_failure(vec![diagnostic]))?
+            .into_iter()
+            .map(|(name, term)| (name, term.expr))
+            .collect();
+        Ok(Self {
+            bindings,
+            selectors: Some(selectors),
+            score_terms,
+            midi_cc_maps: crate::elaborate::midi_cc_maps(expanded)
+                .map_err(|diagnostic| crate::schedule::elaboration_failure(vec![diagnostic]))?,
+            midi_cc_transitions: crate::elaborate::midi_cc_transitions(expanded)
+                .map_err(|diagnostic| crate::schedule::elaboration_failure(vec![diagnostic]))?,
+            performance_macros: crate::elaborate::prepared_macros(expanded),
+        })
     }
 
     pub(crate) fn bindings(&self) -> &BTreeMap<String, ScheduledMaterialization> {
         &self.bindings
     }
+
+    pub(crate) fn has_elaboration(&self) -> bool {
+        self.selectors.is_some()
+    }
+
+    pub(crate) fn selector_env(&self) -> crate::eval::Env {
+        use crate::eval::Value;
+        let inline = self
+            .score_terms
+            .keys()
+            .any(|name| name.starts_with("$score."))
+            .then_some(("$score".to_owned(), Value::Bool(true)));
+        crate::eval::Env::empty().bind_many(
+            self.selectors
+                .iter()
+                .flatten()
+                .filter_map(|(name, (ty, value))| {
+                    selector_value(ty, value).map(|value| (name.clone(), value))
+                })
+                .chain(inline)
+                .chain(
+                    self.score_terms
+                        .iter()
+                        .map(|(name, term)| (name.clone(), Value::PreparedScore(Arc::clone(term)))),
+                ),
+        )
+    }
+}
+
+fn collect_selectors(
+    out: &mut BTreeMap<String, (DslType, PackageValue)>,
+    name: &str,
+    ty: &DslType,
+    value: &PackageValue,
+) {
+    match (ty, value) {
+        (DslType::Record(types), PackageValue::Record(values)) => {
+            out.insert(name.to_owned(), (ty.clone(), value.clone()));
+            for (label, value) in values {
+                if let Some(ty) = types.get(label.as_str()) {
+                    collect_selectors(out, &format!("{name}.{label}"), ty, value);
+                }
+            }
+        }
+        (
+            DslType::Integer
+            | DslType::Bool
+            | DslType::Text
+            | DslType::Symbol
+            | DslType::Variant { .. }
+            | DslType::Tuple(_),
+            _,
+        ) => {
+            out.insert(name.to_owned(), (ty.clone(), value.clone()));
+        }
+        _ => {}
+    }
+}
+
+fn selector_value(ty: &DslType, data: &PackageValue) -> Option<crate::eval::Value> {
+    use crate::eval::Value;
+    Some(match (ty, data) {
+        (DslType::Integer, PackageValue::Integer(value)) => Value::Number(*value as f64),
+        (DslType::Bool, PackageValue::Bool(value)) => Value::Bool(*value),
+        (DslType::Text, PackageValue::Text(value)) => Value::Str(value.clone()),
+        (DslType::Symbol, PackageValue::Text(value)) => Value::Symbol(value.clone()),
+        (DslType::Record(types), PackageValue::Record(fields)) => Value::Record {
+            name: Vec::new(),
+            fields: fields
+                .iter()
+                .map(|(label, value)| {
+                    Some((
+                        label.as_str().to_owned(),
+                        selector_value(types.get(label.as_str())?, value)?,
+                    ))
+                })
+                .collect::<Option<_>>()?,
+        },
+        (DslType::Tuple(types), PackageValue::List(items)) if types.len() == items.len() => {
+            Value::Tuple(
+                types
+                    .iter()
+                    .zip(items)
+                    .map(|(ty, item)| selector_value(ty, item))
+                    .collect::<Option<_>>()?,
+            )
+        }
+        (DslType::Variant { alternatives, .. }, PackageValue::Variant { tag, value }) => {
+            let ty = alternatives.get(tag.as_str())?;
+            let payload = if *ty == DslType::Unit {
+                None
+            } else {
+                Some(Box::new(selector_value(ty, value)?))
+            };
+            Value::Variant {
+                label: tag.as_str().to_owned(),
+                payload,
+            }
+        }
+        _ => return None,
+    })
 }

@@ -1,21 +1,19 @@
 # Hear the larger cycle
 
-Take the four pulses we used and divide each into four 120-tick phases.
-We can now give the players sixteen possible attacks over the same bar.
-I'll keep two groups, now eight phases apiece. The longer example also
-lets us hear the density changes a few times, using three cycles at
-half density, six at full density, and then three at half density again.
+Divide each of the four pulses into four 120-tick phases. The players
+now have sixteen slots over the same bar, in two groups of eight. The
+longer example runs three cycles at half density, six at full density,
+and three more at half density.
 
 ```sh
 neume play examples/book/cyclic-interlocking/cycle-flower.neu \
   --output cycle-flower.wav --seconds 30
 ```
 
-At 96 BPM the bar takes 2.5 seconds. Jump to 7.5 seconds in and see
-if you can follow the gong as the full-density pattern comes in. Now
-listen to the previous bar. Is the beginning of the cycle easier to
-find there? You could add a second marker at the midpoint and compare
-the two versions.
+At 96 BPM the bar takes 2.5 seconds. Listen for the gong at 7.5 seconds,
+when the full-density pattern enters. Compare the previous bar and see
+in which one you find the gong more quickly. Try a second marker at the
+midpoint and listen again.
 
 ## Hear the paired audio target
 

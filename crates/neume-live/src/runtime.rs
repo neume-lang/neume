@@ -75,7 +75,7 @@ use crate::hardware_routing::{
 };
 use crate::launcher::{
     Launcher, LauncherStateProjection, LauncherStateTransfer, LauncherStateTransferReport,
-    LauncherTransferError,
+    LauncherTransferError, SceneBankOrigin,
 };
 use crate::live_plugins::{
     LivePluginPrepareError, LivePlugins, ParameterMappingSlot, ParameterMappingTransfer,
@@ -92,7 +92,7 @@ use crate::routing::{
     MixDown, MixDownRuntimeStateProjection, MixDownStateTransfer, MixDownStateTransferReport,
     MixDownTransferError,
 };
-use crate::session::{MidiClockSessionConfig, Session, SessionTempoMap};
+use crate::session::{GestureInput, MidiClockSessionConfig, Session, SessionTempoMap};
 use crate::state_transfer::{
     AuthoredState, ManualLiveState, ManualOverrideField, ManualOverrideProvenance,
     PluginInstanceFingerprint, PreparedStateTransfer, StateTransferCandidate, StateTransferError,
@@ -180,6 +180,9 @@ pub enum RuntimeError {
     /// Initial authored-state capture rejected an invalid session identity.
     #[error(transparent)]
     StateTransfer(#[from] StateTransferError),
+    /// A checked MIDI route does not resolve to a live parameter.
+    #[error(transparent)]
+    Route(#[from] SessionRouteError),
     /// A resolved device profile has no usable MIDI port role.
     #[error("device profile `{profile}` has no {direction} MIDI port role")]
     DeviceRoute {
@@ -237,6 +240,22 @@ pub enum SessionRouteError {
     /// A parameter route names no candidate plugin host.
     #[error("route parameter host `{0}` does not match a candidate plugin track")]
     UnknownParameterHost(String),
+    /// A checked route names a parameter the host does not publish.
+    #[error("route target `{host}.{name}` does not match a parameter on the host")]
+    UnknownMappedParameter {
+        /// Parameter host.
+        host: String,
+        /// Authored parameter name.
+        name: String,
+    },
+    /// A supplied lookup table does not cover every seven-bit MIDI input and state.
+    #[error(
+        "checked route from `{0}` needs a complete seven-bit lookup and a parameter or scene bank target"
+    )]
+    InvalidCcMapping(String),
+    /// A performance macro route supplied an invalid table or binding.
+    #[error("performance macro `{0}` has an invalid route binding")]
+    InvalidPerformanceMacro(String),
     /// A scene route uses an out-of-range scene index.
     #[error("route scene index {index} is out of range for {scene_count} candidate scenes")]
     UnknownScene {
@@ -776,16 +795,22 @@ impl LiveAudioBlock<'_> {
 pub type LiveAudioOutputTap = Box<dyn FnMut(&mut LiveAudioBlock<'_>) + Send>;
 
 fn derive_audio_source_intent(session: &Session) -> AudioSourceIntent {
+    let cv_channels = session
+        .performance_routes
+        .iter()
+        .flat_map(|route| &route.controls)
+        .filter_map(|control| control.cv.map(|cv| cv.channel))
+        .max();
     AudioSourceIntent {
         // The live mixdown contract renders interleaved stereo before the
         // device boundary. Mono hardware remains possible only through an
         // explicit channel fallback in the selected profile.
         minimum_output_channels: 2,
-        minimum_input_channels: 1,
+        minimum_input_channels: cv_channels.unwrap_or(1),
         // A pre-armed track means recording is part of authored startup
         // intent. Otherwise profile input remains optional and may still be
         // opened for later interactive arming.
-        require_input: session.tracks.iter().any(|track| track.armed),
+        require_input: cv_channels.is_some() || session.tracks.iter().any(|track| track.armed),
         required_roles: neume_rt::AudioChannelRoleRequest::default(),
     }
 }
@@ -1980,6 +2005,7 @@ struct AudioWorld {
     hardware_input_map: Option<ResolvedHardwareInputMap>,
     /// Independent-device input adapted into the output callback domain.
     input_clock_bridge: Option<InputClockBridge>,
+    input_levels: Option<neume_rt::audio_in::AudioInputLevels>,
     launcher: Launcher,
     /// Fully materialized clip-slot replacements waiting for their
     /// policy-resolved musical boundary.
@@ -2199,6 +2225,9 @@ fn silence_audio_fault_boundary(
     // The replacement callback consumes this before it renders plugin audio.
     // No plugin call is attempted from the fault-observing control thread.
     world.pending_plugin_silence = true;
+    for route in &mut world.session.performance_routes {
+        route.inputs.fill(GestureInput::default());
+    }
     engine.flush_external_notes_off();
     context
 }
@@ -2699,13 +2728,32 @@ impl MidiInputs {
     }
 }
 
-fn validate_session_routes(
+fn validate_session_routes<'a>(
     session: &Session,
     plugins: &LivePlugins,
-    extra_routes: &[crate::session::InputRoute],
+    routes: impl IntoIterator<Item = &'a crate::session::InputRoute>,
 ) -> Result<(), SessionRouteError> {
     use neume_dsl::ast::RouteTarget;
-    for route in session.routes.iter().chain(extra_routes) {
+    use neume_dsl::schedule::{MIDI_CC_TRANSITION_BYTES, MIDI_CC_VALUES};
+    for route in routes {
+        if let Some(table) = &route.cc_map
+            && (!matches!(table.len(), MIDI_CC_VALUES | MIDI_CC_TRANSITION_BYTES)
+                || !table.is_ascii()
+                || route.cc_state > 127
+                || !matches!(
+                    route.filter,
+                    neume_dsl::ast::RouteFilter::Cc {
+                        number: 0..=127,
+                        ..
+                    }
+                )
+                || !matches!(
+                    route.target,
+                    RouteTarget::Param { .. } | RouteTarget::SceneBank { .. }
+                ))
+        {
+            return Err(SessionRouteError::InvalidCcMapping(route.source.clone()));
+        }
         if !session
             .inputs
             .iter()
@@ -2719,16 +2767,8 @@ fn validate_session_routes(
                     return Err(SessionRouteError::UnknownBus(name.clone()));
                 }
             }
-            RouteTarget::Param { host, .. } => {
-                let valid = session
-                    .tracks
-                    .iter()
-                    .position(|track| track.name == *host)
-                    .and_then(|index| plugins.instruments.get(index))
-                    .is_some_and(Option::is_some);
-                if !valid {
-                    return Err(SessionRouteError::UnknownParameterHost(host.clone()));
-                }
+            RouteTarget::Param { host, name } => {
+                validate_parameter_route(session, plugins, host, name, route.cc_map.is_some())?;
             }
             RouteTarget::Command { name } => {
                 if !matches!(
@@ -2744,6 +2784,11 @@ fn validate_session_routes(
                         index: *index,
                         scene_count: session.scenes.len(),
                     });
+                }
+            }
+            RouteTarget::SceneBank { .. } => {
+                if !route.scene_bank_is_valid(session) {
+                    return Err(SessionRouteError::InvalidCcMapping(route.source.clone()));
                 }
             }
             RouteTarget::LaunchClip { track, scene } => {
@@ -2762,6 +2807,54 @@ fn validate_session_routes(
                 }
             }
         }
+    }
+    for route in &session.performance_routes {
+        if !route.uses_cv()
+            && !session
+                .inputs
+                .iter()
+                .any(|input| input.name == route.source)
+        {
+            return Err(SessionRouteError::UnknownSource(route.source.clone()));
+        }
+        if !route.valid(session) {
+            return Err(SessionRouteError::InvalidPerformanceMacro(
+                route.name.clone(),
+            ));
+        }
+        for target in &route.outputs {
+            if let RouteTarget::Param { host, name } = target {
+                validate_parameter_route(session, plugins, host, name, true)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_parameter_route(
+    session: &Session,
+    plugins: &LivePlugins,
+    host: &str,
+    name: &str,
+    mapped: bool,
+) -> Result<(), SessionRouteError> {
+    let plugin = session
+        .tracks
+        .iter()
+        .position(|track| track.name == host)
+        .and_then(|index| plugins.instruments.get(index))
+        .and_then(Option::as_ref)
+        .ok_or_else(|| SessionRouteError::UnknownParameterHost(host.to_owned()))?;
+    if mapped
+        && !plugin
+            .params()
+            .iter()
+            .any(|param| param.name.eq_ignore_ascii_case(name))
+    {
+        return Err(SessionRouteError::UnknownMappedParameter {
+            host: host.to_owned(),
+            name: name.to_owned(),
+        });
     }
     Ok(())
 }
@@ -3411,6 +3504,15 @@ impl LiveRuntime {
             logical_channels: bridged_input_channels,
         } = prepare_input_clock_bridge(&clock_plan, logical_input_channels, device_max_frames)?;
         plugins.prepare_for_device(session.tracks.len(), device_sample_rate, device_max_frames)?;
+        validate_session_routes(
+            &session,
+            &plugins,
+            session
+                .routes
+                .iter()
+                .chain(&options.extra_midi_routes)
+                .filter(|route| route.cc_map.is_some()),
+        )?;
         let initial_mapping_states = plugins.parameter_mapping_states(&session)?;
         let authored = AuthoredState::capture(
             &session,
@@ -3667,6 +3769,7 @@ impl LiveRuntime {
             hardware_output_map,
             hardware_input_map,
             input_clock_bridge,
+            input_levels: None,
             launcher,
             pending_swaps: Vec::with_capacity(MAX_PENDING_SCHEDULE_SWAPS),
             deferred_session_load: None,
@@ -3778,16 +3881,15 @@ impl LiveRuntime {
         let audio_clock_plan = active_audio.clock_plan.clone();
         let audio_sink = active_audio.output;
         let audio_input = active_audio.input;
-        if let Some(consumer) = active_audio.input_consumer {
-            let sample_rate = audio_input
-                .as_ref()
-                .expect("input consumer is paired with an input stream")
-                .sample_rate();
+        if let Some(input) = &audio_input {
             let mut guard = match world.lock() {
                 Ok(guard) => guard,
                 Err(error) => error.into_inner(),
             };
-            guard.audio_recorder = Some(LoopRecorder::new(consumer, sample_rate));
+            guard.input_levels = Some(input.levels());
+            if let Some(consumer) = active_audio.input_consumer {
+                guard.audio_recorder = Some(LoopRecorder::new(consumer, input.sample_rate()));
+            }
         }
 
         // Open the slave-side MIDI input after the transport is
@@ -4801,7 +4903,11 @@ impl LiveRuntime {
         let max_frames = source.mix_projection.max_frames;
         plugins.prepare_for_device(session.tracks.len(), sample_rate, max_frames)?;
         let mut plugins = CandidatePluginOwner::new(plugins);
-        validate_session_routes(&session, &plugins, &source.extra_routes)?;
+        validate_session_routes(
+            &session,
+            &plugins,
+            session.routes.iter().chain(&source.extra_routes),
+        )?;
         let candidate_mapping_states = plugins.parameter_mapping_states(&session)?;
         let plugin_instances = plugins.plugin_instances().to_vec();
 
@@ -5217,6 +5323,16 @@ impl LiveRuntime {
     #[must_use]
     pub fn audio_input_open(&self) -> bool {
         self.audio_input.is_some()
+    }
+
+    /// Latest normalized physical input level for patching and calibration.
+    #[must_use]
+    pub fn audio_input_level(&self, channel: u16) -> Option<f32> {
+        let input = self
+            .audio_input
+            .as_ref()
+            .filter(|input| !input.stream_failed())?;
+        input.levels().latest(channel).map(|(sample, _)| sample)
     }
 
     /// Requested, negotiated, and fallback facts retained from startup or the
@@ -6329,6 +6445,10 @@ impl LiveRuntime {
             }
             return Err(error.into());
         }
+        world.input_levels = active.input.as_ref().map(AudioInput::levels);
+        for route in &mut world.session.performance_routes {
+            route.inputs.fill(GestureInput::default());
+        }
         drop(world);
         self.audio_sink = active.output;
         self.audio_input = active.input;
@@ -6792,6 +6912,7 @@ fn render_offline_inner(
         hardware_output_map: None,
         hardware_input_map: None,
         input_clock_bridge: None,
+        input_levels: None,
         launcher,
         pending_swaps: Vec::with_capacity(MAX_PENDING_SCHEDULE_SWAPS),
         deferred_session_load: None,
@@ -7026,7 +7147,7 @@ fn open_input_bundle(
 /// per dispatched event.
 #[allow(clippy::too_many_arguments)]
 fn dispatch_routed_event(
-    bundle_name: &str,
+    cc_map: Option<(&[u8], &mut u8)>,
     msg: &MidiInputMessage,
     target: &neume_dsl::ast::RouteTarget,
     session: &Session,
@@ -7037,9 +7158,9 @@ fn dispatch_routed_event(
     diagnostics: &RuntimeDiagnosticAuthority,
     plugin_generation: u64,
     cmd_tx_for_self: &CommandSender,
+    frame_offset: u32,
 ) {
     use neume_dsl::ast::RouteTarget;
-    let _ = bundle_name;
     match target {
         RouteTarget::Bus { name } => {
             // Find the track whose name matches the bus / voice name
@@ -7119,9 +7240,22 @@ fn dispatch_routed_event(
             else {
                 return;
             };
+            let mut state_change = None;
             let value = match msg {
-                MidiInputMessage::Cc { value, .. }
-                | MidiInputMessage::ChannelPressure { value, .. } => f32::from(*value) / 127.0,
+                MidiInputMessage::Cc { value, .. } => {
+                    let mapped = match cc_map {
+                        Some((table, state)) => {
+                            let Some((mapped, next)) = map_cc(table, *state, *value) else {
+                                return;
+                            };
+                            state_change = Some((state, next));
+                            mapped
+                        }
+                        None => *value,
+                    };
+                    f32::from(mapped) / 127.0
+                }
+                MidiInputMessage::ChannelPressure { value, .. } => f32::from(*value) / 127.0,
                 MidiInputMessage::PitchBend { value, .. } => (f32::from(*value) + 8192.0) / 16383.0,
                 MidiInputMessage::NoteOn { velocity, .. } => f32::from(*velocity) / 127.0,
                 _ => return,
@@ -7134,8 +7268,11 @@ fn dispatch_routed_event(
                 events.push(PluginEvent::ParamValue {
                     id: param.id,
                     value: scaled,
-                    frame: 0,
+                    frame: frame_offset,
                 });
+                if let Some((state, next)) = state_change {
+                    *state = next;
+                }
             } else {
                 diagnostics.record_plugin_callback(
                     RuntimePluginFailure::ParameterQueueFull,
@@ -7166,12 +7303,294 @@ fn dispatch_routed_event(
             // appears in the arrangement.
             let _ = launcher.launch_scene_at(session, *index, 0, None);
         }
+        RouteTarget::SceneBank { .. } => {}
         RouteTarget::LaunchClip { track, scene } => {
             if let Some(idx) = session.tracks.iter().position(|t| &t.name == track) {
                 let _ = launcher.launch_clip(session, idx, *scene, 0);
             }
         }
     }
+}
+
+fn map_cc(table: &[u8], state: u8, value: u8) -> Option<(u8, u8)> {
+    use neume_dsl::schedule::{MIDI_CC_TRANSITION_BYTES, MIDI_CC_VALUES};
+    if !value.is_ascii() || !state.is_ascii() {
+        return None;
+    }
+    if table.len() == MIDI_CC_TRANSITION_BYTES {
+        let offset = (usize::from(state) * MIDI_CC_VALUES + usize::from(value)) * 2;
+        let output = table[offset];
+        let next = table[offset + 1];
+        return (output.is_ascii() && next.is_ascii()).then_some((output, next));
+    }
+    if table.len() != MIDI_CC_VALUES {
+        return None;
+    }
+    let output = table[usize::from(value)];
+    output.is_ascii().then_some((output, state))
+}
+
+fn dispatch_scene_bank(
+    route: &mut crate::session::InputRoute,
+    route_index: usize,
+    message: &MidiInputMessage,
+    session: &Session,
+    launcher: &mut Launcher,
+    now: Ticks,
+) -> bool {
+    let neume_dsl::ast::RouteTarget::SceneBank { scenes } = &route.target else {
+        return false;
+    };
+    let MidiInputMessage::Cc { value, .. } = message else {
+        return true;
+    };
+    let Some((slot, next)) = route
+        .cc_map
+        .as_deref()
+        .and_then(|table| map_cc(table, route.cc_state, *value))
+    else {
+        return true;
+    };
+    if select_scene_bank(
+        scenes,
+        slot,
+        &mut route.cc_selection,
+        SceneBankOrigin::MidiRoute(route_index),
+        session,
+        launcher,
+        now,
+        false,
+    ) {
+        route.cc_state = next;
+    }
+    true
+}
+
+#[allow(clippy::too_many_arguments)]
+fn select_scene_bank(
+    scenes: &[String],
+    slot: u8,
+    last: &mut Option<u8>,
+    origin: SceneBankOrigin,
+    session: &Session,
+    launcher: &mut Launcher,
+    now: Ticks,
+    exact: bool,
+) -> bool {
+    if !exact && *last == Some(slot) {
+        return true;
+    }
+    let Some(name) = scenes.get(usize::from(slot)) else {
+        return false;
+    };
+    let Some(index) = session.scenes.iter().position(|scene| scene.name == *name) else {
+        return false;
+    };
+    let launch = if exact {
+        launcher.launch_scene_from_at(session, index, now, now, Some(origin))
+    } else {
+        launcher.launch_scene_from(session, index, now, Some(origin))
+    };
+    if launch.is_ok() {
+        *last = Some(slot);
+        return true;
+    }
+    false
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "dispatch uses the same prepared owners as ordinary routes"
+)]
+fn dispatch_performance_route(
+    route: &mut crate::session::PerformanceRoute,
+    binding: usize,
+    message: &MidiInputMessage,
+    source_channel: Option<u8>,
+    session: &Session,
+    engine: &Engine,
+    launcher: &mut Launcher,
+    plugin_snapshot: &WorldSnapshot,
+    plugin_event_scratch: &mut [Vec<PluginEvent>],
+    diagnostics: &RuntimeDiagnosticAuthority,
+    plugin_generation: u64,
+    commands: &CommandSender,
+    now: Ticks,
+) {
+    let MidiInputMessage::Cc { value, .. } = *message else {
+        return;
+    };
+    let Some((index, control)) = route.controls.iter().enumerate().find(|(_, control)| {
+        control.cv.is_none() && route_matches(message, source_channel, &control.filter)
+    }) else {
+        return;
+    };
+    if control.on_downbeat() {
+        route.inputs[index].midi = Some(value);
+        return;
+    }
+    dispatch_performance_value(
+        route,
+        binding,
+        index,
+        value,
+        session,
+        engine,
+        launcher,
+        plugin_snapshot,
+        plugin_event_scratch,
+        diagnostics,
+        plugin_generation,
+        commands,
+        now,
+        None,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn dispatch_performance_value(
+    route: &mut crate::session::PerformanceRoute,
+    binding: usize,
+    control_index: usize,
+    value: u8,
+    session: &Session,
+    engine: &Engine,
+    launcher: &mut Launcher,
+    plugin_snapshot: &WorldSnapshot,
+    plugin_event_scratch: &mut [Vec<PluginEvent>],
+    diagnostics: &RuntimeDiagnosticAuthority,
+    plugin_generation: u64,
+    commands: &CommandSender,
+    now: Ticks,
+    downbeat_frame: Option<u32>,
+) {
+    let control = &route.controls[control_index];
+    let Some((next, outputs)) = route.table.step(&control.gesture, route.state, value) else {
+        return;
+    };
+    // One transition for the gesture, with every lane read from the same row.
+    route.state = next;
+    for (lane, (target, &output)) in route.outputs.iter().zip(outputs).enumerate() {
+        if let neume_dsl::ast::RouteTarget::SceneBank { scenes } = target {
+            select_scene_bank(
+                scenes,
+                output,
+                &mut route.selections[lane],
+                SceneBankOrigin::PerformanceLane { binding, lane },
+                session,
+                launcher,
+                now,
+                downbeat_frame.is_some(),
+            );
+        } else {
+            dispatch_routed_event(
+                None,
+                &MidiInputMessage::Cc {
+                    channel: 0,
+                    cc: 0,
+                    value: output,
+                },
+                target,
+                session,
+                engine,
+                launcher,
+                plugin_snapshot,
+                plugin_event_scratch,
+                diagnostics,
+                plugin_generation,
+                commands,
+                downbeat_frame.unwrap_or(0),
+            );
+        }
+    }
+}
+
+fn downbeat_in_window(window: BlockWindow, bar_ticks: Ticks) -> Option<Ticks> {
+    let offset = window.start_tick.rem_euclid(bar_ticks);
+    let boundary = if offset == 0 {
+        window.start_tick
+    } else {
+        window.start_tick.checked_add(bar_ticks - offset)?
+    };
+    (boundary < window.end_tick).then_some(boundary)
+}
+
+fn dispatch_downbeat_macros(world: &mut AudioWorld, deps: &AudioDeps, window: BlockWindow) {
+    let bar_ticks = world.session.bar_ticks(deps.transport.ppq());
+    let Some(mut tick) = downbeat_in_window(window, bar_ticks) else {
+        return;
+    };
+    if !world.session.performance_routes.iter().any(|route| {
+        route
+            .controls
+            .iter()
+            .any(neume_dsl::ast::PerformanceControl::on_downbeat)
+    }) {
+        return;
+    }
+    let mut routes = std::mem::take(&mut world.session.performance_routes);
+    let snapshot = deps.world_snapshot.load();
+    while tick < window.end_tick {
+        let downbeat_frame = neume_engine::scheduler::frame_in_block(
+            window.start_tick,
+            window.end_tick,
+            window.frames,
+            tick,
+        );
+        if downbeat_frame.is_none() {
+            break;
+        }
+        let mut dispatched = false;
+        for (binding, route) in routes.iter_mut().enumerate() {
+            for index in 0..route.controls.len() {
+                let control = &route.controls[index];
+                if !control.on_downbeat() {
+                    continue;
+                }
+                let input = &mut route.inputs[index];
+                let value = if let Some(cv) = control.cv {
+                    world
+                        .input_levels
+                        .as_ref()
+                        .and_then(|levels| levels.latest(cv.channel))
+                        .filter(|&(_, revision)| revision != input.capture_revision)
+                        .and_then(|(sample, revision)| {
+                            input.capture_revision = revision;
+                            cv.measure(sample)
+                        })
+                } else {
+                    input.midi
+                };
+                if let Some(value) = value {
+                    dispatch_performance_value(
+                        route,
+                        binding,
+                        index,
+                        value,
+                        &world.session,
+                        &deps.engine,
+                        &mut world.launcher,
+                        &snapshot,
+                        &mut world.plugin_event_scratch,
+                        &deps.metrics.diagnostics,
+                        world.plugins_generation,
+                        &deps.cmd_tx_self,
+                        tick,
+                        downbeat_frame,
+                    );
+                    dispatched = true;
+                }
+            }
+        }
+        if dispatched {
+            world.launcher.flush(&world.session, &deps.engine, tick);
+        }
+        let Some(next) = tick.checked_add(bar_ticks) else {
+            break;
+        };
+        tick = next;
+    }
+    world.session.performance_routes = routes;
 }
 
 /// Open a dedicated [`MidiSink`] on the master clock's port and
@@ -8323,22 +8742,35 @@ fn audio_tick(world: &mut AudioWorld, deps: &AudioDeps, out: &mut [f32], window:
         out
     };
     if drained_inputs.iter().any(|(_, _, ev)| !ev.is_empty()) {
-        // Concatenate session routes + extra routes; the audio thread
-        // owns both lists so this is allocation-cheap.
-        let session_routes = world.session.routes.clone();
-        let extra_routes = world.extra_routes.clone();
         let plugin_snapshot = deps.world_snapshot.load();
         let plugin_generation = world.plugins_generation;
+        // Move the route vector so dispatch can update each controller's state
+        // while sharing the session with the scene launcher.
+        let mut routes = std::mem::take(&mut world.session.routes);
+        let mut performance_routes = std::mem::take(&mut world.session.performance_routes);
         for (source_name, channel_filter, drain) in drained_inputs {
             for ev in drain.into_events() {
-                for route in session_routes
-                    .iter()
-                    .chain(extra_routes.iter())
-                    .filter(|r| r.source == source_name)
+                for (route_index, route) in routes
+                    .iter_mut()
+                    .chain(&mut world.extra_routes)
+                    .enumerate()
+                    .filter(|(_, route)| route.source == source_name)
                 {
-                    if route_matches(&ev.message, channel_filter, &route.filter) {
+                    if route_matches(&ev.message, channel_filter, &route.filter)
+                        && !dispatch_scene_bank(
+                            route,
+                            route_index,
+                            &ev.message,
+                            &world.session,
+                            &mut world.launcher,
+                            window.start_tick,
+                        )
+                    {
                         dispatch_routed_event(
-                            &source_name,
+                            route
+                                .cc_map
+                                .as_deref()
+                                .map(|table| (table, &mut route.cc_state)),
                             &ev.message,
                             &route.target,
                             &world.session,
@@ -8349,11 +8781,35 @@ fn audio_tick(world: &mut AudioWorld, deps: &AudioDeps, out: &mut [f32], window:
                             &deps.metrics.diagnostics,
                             plugin_generation,
                             &deps.cmd_tx_self,
+                            0,
                         );
                     }
                 }
+                for (binding, route) in performance_routes
+                    .iter_mut()
+                    .enumerate()
+                    .filter(|(_, route)| route.source == source_name && !route.uses_cv())
+                {
+                    dispatch_performance_route(
+                        route,
+                        binding,
+                        &ev.message,
+                        channel_filter,
+                        &world.session,
+                        engine_for_audio,
+                        &mut world.launcher,
+                        &plugin_snapshot,
+                        &mut world.plugin_event_scratch,
+                        &deps.metrics.diagnostics,
+                        plugin_generation,
+                        &deps.cmd_tx_self,
+                        window.start_tick,
+                    );
+                }
             }
         }
+        world.session.routes = routes;
+        world.session.performance_routes = performance_routes;
     }
 
     // Per-block: drain the input ring into the active recorder.
@@ -8403,6 +8859,7 @@ fn audio_tick(world: &mut AudioWorld, deps: &AudioDeps, out: &mut [f32], window:
         world
             .launcher
             .flush(&world.session, engine_for_audio, start);
+        dispatch_downbeat_macros(world, deps, window);
     }
 
     // Apply the audio-clip playback edits the launcher produced this
@@ -13920,7 +14377,7 @@ mod tests {
         assert!(now > 0, "transport must have advanced past 0");
 
         dispatch_routed_event(
-            "keys",
+            None,
             &MidiInputMessage::NoteOn {
                 channel: 0,
                 key: 64,
@@ -13937,6 +14394,7 @@ mod tests {
             &diagnostics,
             0,
             &cmd_tx,
+            0,
         );
 
         // The routed event was scheduled at the current tick, so the
@@ -13975,7 +14433,7 @@ mod tests {
         let (cmd_tx, _cmd_rx) = command_channel(1);
 
         dispatch_routed_event(
-            "knobs",
+            None,
             &MidiInputMessage::Cc {
                 channel: 0,
                 cc: 74,
@@ -13993,6 +14451,7 @@ mod tests {
             &diagnostics,
             5,
             &cmd_tx,
+            0,
         );
 
         assert!(matches!(
@@ -14004,6 +14463,531 @@ mod tests {
             }] if (*value - 1.0).abs() < f32::EPSILON
         ));
         assert_eq!(diagnostics.health().pending, 0);
+    }
+
+    #[test]
+    fn checked_midi_route_drives_built_in_delay_feedback() {
+        for source in [
+            include_str!("../../../examples/small/effects/checked_delay.neu"),
+            include_str!("../../../examples/small/effects/open_delay.neu"),
+        ] {
+            let program = neume_dsl::parse(source).unwrap();
+            let mut session = crate::from_program::from_program(&program, "checked delay").unwrap();
+            let mut plugins = crate::live_plugins::from_program(&program, &mut session);
+            validate_session_routes(&session, &plugins, &session.routes).unwrap();
+            let snapshot = build_world_snapshot_from_plugins(&plugins);
+            let mut scratch = prepare_audio_scratch(session.tracks.len(), 64, 64);
+            let diagnostics = RuntimeDiagnosticAuthority::new();
+            let engine = Engine::new(Transport::new());
+            let mut launcher = Launcher::new();
+            let (cmd_tx, _) = command_channel(1);
+            let route = &session.routes[0];
+            let mut state = 0;
+            dispatch_routed_event(
+                route.cc_map.as_deref().map(|table| (table, &mut state)),
+                &MidiInputMessage::Cc {
+                    channel: 0,
+                    cc: 74,
+                    value: 127,
+                },
+                &route.target,
+                &session,
+                &engine,
+                &mut launcher,
+                &snapshot,
+                &mut scratch.plugin_event_scratch,
+                &diagnostics,
+                0,
+                &cmd_tx,
+                0,
+            );
+            let track = session
+                .tracks
+                .iter()
+                .position(|track| track.name == "repeats")
+                .unwrap();
+            let delay = plugins.instruments[track].as_mut().unwrap();
+            let id = delay.lookup_param_id("feedback").unwrap();
+            let (min, max) = delay.param_range(id).unwrap();
+            let expected = min + (95.0 / 127.0) * (max - min);
+            let events = &scratch.plugin_event_scratch[track];
+            assert_eq!(
+                events,
+                &[PluginEvent::ParamValue {
+                    id,
+                    value: expected,
+                    frame: 0
+                }]
+            );
+            let mut frames = [0.0; 64];
+            delay.process(&[0.0; 64], &mut frames, events).unwrap();
+            assert!((delay.get_param(id).unwrap() - expected).abs() < f32::EPSILON);
+        }
+    }
+
+    #[test]
+    fn scoped_layers_route_two_midi_controls_to_the_same_delay() {
+        assert_layered_delay_routes(
+            include_str!("../../../examples/small/effects/layered_delay.neu"),
+            [40, 40],
+        );
+    }
+
+    #[test]
+    fn masked_preview_layers_preserve_the_live_input_and_apply_the_trim() {
+        assert_layered_delay_routes(
+            include_str!("../../../examples/small/effects/masked_delay.neu"),
+            [48, 56],
+        );
+    }
+
+    #[test]
+    fn higher_order_midi_override_restores_the_control_before_applying_the_limit() {
+        assert_layered_delay_routes(
+            include_str!("../../../examples/small/effects/override_delay.neu"),
+            [48, 52],
+        );
+    }
+
+    #[test]
+    fn a_foreign_midi_mapping_drives_the_delay_through_the_prepared_native_route() {
+        let source = include_str!("../../../examples/small/effects/foreign_delay.neu");
+        let program = neume_dsl::parse(source).unwrap();
+        let session =
+            crate::from_program_with_scheduler(&program, "foreign MIDI", neume_standard::schedule)
+                .unwrap();
+        assert_prepared_delay_routes(&program, session, [30, 46]);
+    }
+
+    #[test]
+    fn two_performance_knobs_launch_phrases_and_update_delay_parameters() {
+        let program = neume_dsl::parse(include_str!(
+            "../../../examples/small/performance/two_knob_phrases.neu"
+        ))
+        .unwrap();
+        let mut session =
+            crate::from_program_with_scheduler(&program, "two knobs", neume_standard::schedule)
+                .unwrap();
+        let plugins = crate::live_plugins::from_program(&program, &mut session);
+        validate_session_routes(&session, &plugins, &session.routes).unwrap();
+        let snapshot = build_world_snapshot_from_plugins(&plugins);
+        let mut scratch = prepare_audio_scratch(session.tracks.len(), 64, 8);
+        let diagnostics = RuntimeDiagnosticAuthority::new();
+        let engine = Engine::new(Transport::new());
+        let mut launcher = Launcher::new();
+        let (commands, _) = command_channel(1);
+        let mut routes = std::mem::take(&mut session.routes);
+        let mut projection = crate::launcher::LauncherStateProjection::with_capacity(4, 4);
+        let mut dispatch = |cc, value, now, expected: &[usize]| {
+            let message = MidiInputMessage::Cc {
+                channel: 0,
+                cc,
+                value,
+            };
+            for (route_index, route) in routes.iter_mut().enumerate() {
+                if route_matches(&message, None, &route.filter)
+                    && !dispatch_scene_bank(
+                        route,
+                        route_index,
+                        &message,
+                        &session,
+                        &mut launcher,
+                        now,
+                    )
+                {
+                    dispatch_routed_event(
+                        route
+                            .cc_map
+                            .as_deref()
+                            .map(|table| (table, &mut route.cc_state)),
+                        &message,
+                        &route.target,
+                        &session,
+                        &engine,
+                        &mut launcher,
+                        &snapshot,
+                        &mut scratch.plugin_event_scratch,
+                        &diagnostics,
+                        0,
+                        &commands,
+                        0,
+                    );
+                }
+            }
+            launcher.project_state(&mut projection);
+            let mut scenes = projection
+                .pending()
+                .iter()
+                .map(|pending| {
+                    let crate::launcher::ProjectedLaunchState::Pending { scene, fire_at, .. } =
+                        pending
+                    else {
+                        unreachable!("pending projection");
+                    };
+                    assert!(*fire_at > 0);
+                    *scene
+                })
+                .collect::<Vec<_>>();
+            scenes.sort_unstable();
+            assert_eq!(scenes, expected);
+        };
+        dispatch(21, 40, 20, &[0]);
+        dispatch(21, 61, 21, &[0]);
+        dispatch(21, 96, 22, &[1]);
+        dispatch(21, 65, 23, &[1]);
+        dispatch(22, 127, 24, &[1, 3]);
+        let track = session
+            .tracks
+            .iter()
+            .position(|track| track.name == "echoes")
+            .unwrap();
+        let delay = plugins.instruments[track].as_ref().unwrap();
+        let events = &scratch.plugin_event_scratch[track];
+        assert_eq!(events.len(), 5);
+        let feedback = delay.lookup_param_id("feedback").unwrap();
+        let wet = delay.lookup_param_id("mix").unwrap();
+        assert!(
+            events[..4].iter().all(
+                |event| matches!(event, PluginEvent::ParamValue { id, .. } if *id == feedback)
+            )
+        );
+        assert!(matches!(events[4], PluginEvent::ParamValue { id, .. } if id == wet));
+    }
+
+    #[test]
+    fn downbeat_macro_uses_latest_knob_and_places_both_outputs_at_the_boundary() {
+        let source = include_str!("../../../examples/small/performance/downbeat_reply.neu");
+        let cv = neume_dsl::parse(source).unwrap();
+        let session = crate::from_program::from_program(&cv, "CV").unwrap();
+        let intent = derive_audio_source_intent(&session);
+        assert!(intent.require_input);
+        assert_eq!(intent.minimum_input_channels, 5);
+        assert!(session.inputs.is_empty());
+
+        let midi = source
+            .replace("route audio ->", "input knob : midi 'Knob'\nroute knob ->")
+            .replace("cv 5 from -0.1 to 0.1", "cc 22");
+        let program = neume_dsl::parse(&midi).unwrap();
+        let mut world = empty_world();
+        world.session = crate::from_program::from_program(&program, "knob").unwrap();
+        let plugins = crate::live_plugins::from_program(&program, &mut world.session);
+        validate_session_routes(&world.session, &plugins, &[]).unwrap();
+        let mut deps = deps_with_window_handle(None, None);
+        deps.world_snapshot = Arc::new(WorldSnapshotCell::from_pointee(
+            build_world_snapshot_from_plugins(&plugins),
+        ));
+        world.plugin_event_scratch =
+            prepare_audio_scratch(world.session.tracks.len(), 128, 8).plugin_event_scratch;
+        let bar = world.session.bar_ticks(deps.transport.ppq());
+        let mut binding = world.session.performance_routes.pop().unwrap();
+        for value in [0, 127] {
+            dispatch_performance_route(
+                &mut binding,
+                0,
+                &MidiInputMessage::Cc {
+                    channel: 0,
+                    cc: 22,
+                    value,
+                },
+                None,
+                &world.session,
+                &deps.engine,
+                &mut world.launcher,
+                &deps.world_snapshot.load(),
+                &mut world.plugin_event_scratch,
+                &deps.metrics.diagnostics,
+                0,
+                &deps.cmd_tx_self,
+                bar - 25,
+            );
+        }
+        world.session.performance_routes.push(binding);
+        let window = BlockWindow {
+            start_tick: bar - 24,
+            end_tick: bar,
+            frames: 128,
+            count_in_elapsed: 0,
+            count_in_frames: 0,
+        };
+        dispatch_downbeat_macros(&mut world, &deps, window);
+        assert_eq!(world.session.performance_routes[0].state, 0);
+        assert!(world.plugin_event_scratch.iter().all(Vec::is_empty));
+
+        let downbeat = BlockWindow {
+            end_tick: bar + 24,
+            ..window
+        };
+        dispatch_downbeat_macros(&mut world, &deps, downbeat);
+        let route = &world.session.performance_routes[0];
+        assert_eq!(route.state, 1);
+        assert_eq!(route.selections[0], Some(1));
+        let lifted = world
+            .session
+            .tracks
+            .iter()
+            .position(|track| track.name == "lifted")
+            .unwrap();
+        assert_eq!(world.launcher.playing_scene(lifted), Some(1));
+        let echo = world
+            .session
+            .tracks
+            .iter()
+            .position(|track| track.name == "echoes")
+            .unwrap();
+        assert!(matches!(
+            world.plugin_event_scratch[echo].as_slice(),
+            [PluginEvent::ParamValue { frame: 64, .. }]
+        ));
+    }
+
+    #[test]
+    fn performance_macro_gestures_share_state_and_reuse_the_same_table() {
+        let source = include_str!("../../../examples/small/performance/call_and_weave.neu");
+        let (_, binding) = source.split_once("route knobs").unwrap();
+        let program = neume_dsl::parse(&format!(
+            "{source}\ninput second : midi 'Virtual 2'\nroute second{binding}"
+        ))
+        .unwrap();
+        let mut session = crate::from_program::from_program(&program, "call and weave").unwrap();
+        let plugins = crate::live_plugins::from_program(&program, &mut session);
+        validate_session_routes(&session, &plugins, &session.routes).unwrap();
+        let snapshot = build_world_snapshot_from_plugins(&plugins);
+        let engine = Engine::new(Transport::new());
+        let mut launcher = Launcher::new();
+        let diagnostics = RuntimeDiagnosticAuthority::new();
+        let (commands, _) = command_channel(1);
+        let mut scratch = prepare_audio_scratch(session.tracks.len(), 64, 8);
+        let mut projection = LauncherStateProjection::with_capacity(8, 8);
+        let mut macros = std::mem::take(&mut session.performance_routes);
+        assert!(Arc::ptr_eq(&macros[0].table, &macros[1].table));
+        for (cc, value, state, scenes) in [
+            (22, 127, 2, [0, 3]),
+            (21, 127, 3, [1, 4]),
+            (21, 64, 3, [1, 4]),
+        ] {
+            dispatch_performance_route(
+                &mut macros[0],
+                0,
+                &MidiInputMessage::Cc {
+                    channel: 0,
+                    cc,
+                    value,
+                },
+                None,
+                &session,
+                &engine,
+                &mut launcher,
+                &snapshot,
+                &mut scratch.plugin_event_scratch,
+                &diagnostics,
+                0,
+                &commands,
+                20,
+            );
+            assert_eq!(macros[0].state, state);
+            assert_eq!(macros[1].state, 0);
+            launcher.project_state(&mut projection);
+            let mut pending = projection
+                .pending()
+                .iter()
+                .map(|cell| match cell {
+                    crate::launcher::ProjectedLaunchState::Pending { scene, fire_at, .. } => {
+                        assert!(*fire_at > 20);
+                        *scene
+                    }
+                    crate::launcher::ProjectedLaunchState::Playing { .. } => {
+                        unreachable!("pending projection")
+                    }
+                })
+                .collect::<Vec<_>>();
+            pending.sort_unstable();
+            assert_eq!(pending, scenes);
+        }
+        let track = session
+            .tracks
+            .iter()
+            .position(|track| track.name == "echoes")
+            .unwrap();
+        let delay = plugins.instruments[track].as_ref().unwrap();
+        let events = &scratch.plugin_event_scratch[track];
+        assert_eq!(events.len(), 6);
+        for (index, (parameter, cc)) in [
+            ("feedback", 67_u8),
+            ("mix", 96),
+            ("feedback", 28),
+            ("mix", 66),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let id = delay.lookup_param_id(parameter).unwrap();
+            let (min, max) = delay.param_range(id).unwrap();
+            assert_eq!(
+                events[index],
+                PluginEvent::ParamValue {
+                    id,
+                    value: min + f32::from(cc) / 127.0 * (max - min),
+                    frame: 0
+                }
+            );
+        }
+    }
+
+    fn assert_layered_delay_routes(source: &str, midpoints: [u8; 2]) {
+        let program = neume_dsl::parse(source).unwrap();
+        let session = crate::from_program::from_program(&program, "layered delay").unwrap();
+        assert_prepared_delay_routes(&program, session, midpoints);
+    }
+
+    fn assert_prepared_delay_routes(
+        program: &neume_dsl::Program,
+        mut session: Session,
+        [feedback, mix]: [u8; 2],
+    ) {
+        let mut plugins = crate::live_plugins::from_program(program, &mut session);
+        validate_session_routes(&session, &plugins, &session.routes).unwrap();
+        let snapshot = build_world_snapshot_from_plugins(&plugins);
+        let track = session
+            .tracks
+            .iter()
+            .position(|track| track.name == "repeats")
+            .unwrap();
+        let mut scratch = prepare_audio_scratch(session.tracks.len(), 64, 2);
+        let diagnostics = RuntimeDiagnosticAuthority::new();
+        let engine = Engine::new(Transport::new());
+        let mut launcher = Launcher::new();
+        let (cmd_tx, _) = command_channel(1);
+        let delay = plugins.instruments[track].as_mut().unwrap();
+        let mut routes = std::mem::take(&mut session.routes);
+
+        for (cc, name, value, mapped) in [
+            (74, "feedback", 40, feedback),
+            (74, "feedback", 127, 95),
+            (71, "mix", 40, mix),
+            (71, "mix", 127, 110),
+        ] {
+            let message = MidiInputMessage::Cc {
+                channel: 0,
+                cc,
+                value,
+            };
+            let route = routes
+                .iter_mut()
+                .find(|route| route_matches(&message, None, &route.filter))
+                .unwrap();
+            dispatch_routed_event(
+                route
+                    .cc_map
+                    .as_deref()
+                    .map(|table| (table, &mut route.cc_state)),
+                &message,
+                &route.target,
+                &session,
+                &engine,
+                &mut launcher,
+                &snapshot,
+                &mut scratch.plugin_event_scratch,
+                &diagnostics,
+                0,
+                &cmd_tx,
+                0,
+            );
+            let id = delay.lookup_param_id(name).unwrap();
+            let (min, max) = delay.param_range(id).unwrap();
+            let expected = min + f32::from(mapped) / 127.0 * (max - min);
+            let events = &mut scratch.plugin_event_scratch[track];
+            assert_eq!(
+                events,
+                &[PluginEvent::ParamValue {
+                    id,
+                    value: expected,
+                    frame: 0
+                }]
+            );
+            delay.process(&[0.0; 64], &mut [0.0; 64], events).unwrap();
+            assert!((delay.get_param(id).unwrap() - expected).abs() < f32::EPSILON);
+            events.clear();
+        }
+        assert_eq!(diagnostics.health().pending, 0);
+    }
+
+    #[test]
+    fn stateful_midi_route_updates_delay_only_for_accepted_messages() {
+        let source = concat!(
+            include_str!("../../../examples/small/effects/stateful_delay.neu"),
+            "\nroute knobs cc 75 -> repeats.'feedback' using slew_cc\n"
+        );
+        let program = neume_dsl::parse(source).unwrap();
+        let mut session = crate::from_program::from_program(&program, "stateful delay").unwrap();
+        let mut plugins = crate::live_plugins::from_program(&program, &mut session);
+        validate_session_routes(&session, &plugins, &session.routes).unwrap();
+        let snapshot = build_world_snapshot_from_plugins(&plugins);
+        let track = session
+            .tracks
+            .iter()
+            .position(|track| track.name == "repeats")
+            .unwrap();
+        let mut scratch = prepare_audio_scratch(session.tracks.len(), 64, 1);
+        let diagnostics = RuntimeDiagnosticAuthority::new();
+        let engine = Engine::new(Transport::new());
+        let mut launcher = Launcher::new();
+        let (cmd_tx, _) = command_channel(1);
+        let mut routes = std::mem::take(&mut session.routes);
+        let delay = plugins.instruments[track].as_mut().unwrap();
+        let id = delay.lookup_param_id("feedback").unwrap();
+        let (min, max) = delay.param_range(id).unwrap();
+
+        for (index, cc, value, expected, admitted) in [
+            (0, 74, 127, 8, true),
+            (0, 74, 127, 8, false),
+            (0, 74, 127, 16, true),
+            (1, 75, 127, 8, true),
+            (0, 74, 0, 8, true),
+        ] {
+            if admitted {
+                scratch.plugin_event_scratch[track].clear();
+            }
+            let route = &mut routes[index];
+            dispatch_routed_event(
+                route
+                    .cc_map
+                    .as_deref()
+                    .map(|table| (table, &mut route.cc_state)),
+                &MidiInputMessage::Cc {
+                    channel: 0,
+                    cc,
+                    value,
+                },
+                &route.target,
+                &session,
+                &engine,
+                &mut launcher,
+                &snapshot,
+                &mut scratch.plugin_event_scratch,
+                &diagnostics,
+                0,
+                &cmd_tx,
+                0,
+            );
+            assert_eq!(route.cc_state, expected);
+            let expected = min + f32::from(expected) / 127.0 * (max - min);
+            let events = &scratch.plugin_event_scratch[track];
+            assert_eq!(
+                events,
+                &[PluginEvent::ParamValue {
+                    id,
+                    value: expected,
+                    frame: 0
+                }]
+            );
+            delay.process(&[0.0; 64], &mut [0.0; 64], events).unwrap();
+            assert!((delay.get_param(id).unwrap() - expected).abs() < f32::EPSILON);
+        }
+        assert_eq!(diagnostics.health().pending, 1);
+        let saved = serde_json::to_string(&routes[0]).unwrap();
+        let loaded: crate::session::InputRoute = serde_json::from_str(&saved).unwrap();
+        assert_eq!(loaded.cc_state, 0);
+        assert_eq!(loaded.cc_map, routes[0].cc_map);
     }
 
     #[test]
@@ -14019,7 +15003,7 @@ mod tests {
         let (cmd_tx, cmd_rx) = command_channel(8);
 
         dispatch_routed_event(
-            "pads",
+            None,
             &MidiInputMessage::Cc {
                 channel: 0,
                 cc: 113,
@@ -14036,6 +15020,7 @@ mod tests {
             &diagnostics,
             0,
             &cmd_tx,
+            0,
         );
         let cmd = cmd_rx.try_recv().expect("Command::Play queued");
         assert!(matches!(cmd.command, Command::Play));
@@ -14072,7 +15057,7 @@ mod tests {
         let (cmd_tx, _cmd_rx) = command_channel(8);
 
         dispatch_routed_event(
-            "pads",
+            None,
             &MidiInputMessage::NoteOn {
                 channel: 0,
                 key: 36,
@@ -14087,6 +15072,7 @@ mod tests {
             &diagnostics,
             0,
             &cmd_tx,
+            0,
         );
         assert_eq!(launcher.pending_count(), 1);
     }
@@ -14140,6 +15126,7 @@ mod tests {
             hardware_output_map: None,
             hardware_input_map: None,
             input_clock_bridge: None,
+            input_levels: None,
             launcher: Launcher::new(),
             pending_swaps: Vec::with_capacity(MAX_PENDING_SCHEDULE_SWAPS),
             deferred_session_load: None,

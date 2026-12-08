@@ -69,6 +69,7 @@ pub const VERTEX_KINDS: &[&str] = &[
     "let",
     "value",
     "type-signature",
+    "effect-operation",
     "directive",
     "tempo",
     "midi-clock",
@@ -257,6 +258,7 @@ fn denote_stmt(
         Stmt::ModuleDecl {
             name,
             params,
+            signature,
             extends,
             exports,
             body,
@@ -264,6 +266,9 @@ fn denote_stmt(
         } => {
             let mid = vertex_id("module", name, counter);
             b = b.vertex(&mid, "module", None)?;
+            if let Some(signature) = signature {
+                b = b.constraint(&mid, "signature", signature);
+            }
             for p in params {
                 let pid = format!("{mid}.param.{}", p.name);
                 b = b.vertex(&pid, "field", None)?;
@@ -511,6 +516,47 @@ fn denote_stmt(
             b = b.vertex(&mid, "macro", None)?;
             Some(mid)
         }
+        Stmt::PerformanceMacroDecl {
+            name, step, states, ..
+        } => {
+            let id = vertex_id("performance-macro", name, counter);
+            b = b.vertex(&id, "performance-macro", None)?;
+            b = b.constraint(&id, "step", step);
+            if let Some(states) = states {
+                b = b.constraint(&id, "states", &crate::unparse::unparse_expr(states));
+            }
+            Some(id)
+        }
+        Stmt::PerformanceRouteDecl {
+            source,
+            name,
+            controls,
+            outputs,
+            ..
+        } => {
+            let id = vertex_id("performance-route", name, counter);
+            b = b.vertex(&id, "performance-route", None)?;
+            b = b.constraint(&id, "input", source);
+            for control in controls {
+                b = b.constraint(
+                    &id,
+                    "gesture",
+                    &crate::unparse::unparse_performance_control(control),
+                );
+            }
+            for output in outputs {
+                b = b.constraint(
+                    &id,
+                    "lane",
+                    &format!(
+                        "{} -> {}",
+                        output.lane,
+                        crate::unparse::unparse_route_target(&output.target)
+                    ),
+                );
+            }
+            Some(id)
+        }
         Stmt::ModDecl { name, .. } => {
             let mid = vertex_id("mod", name, counter);
             b = b.vertex(&mid, "mod", None)?;
@@ -628,13 +674,119 @@ fn denote_stmt(
             }
             Some(uid)
         }
+        Stmt::ModuleSignatureDecl { name, members, .. } => {
+            let id = vertex_id("module-signature", name, counter);
+            b = b.vertex(&id, "module", None)?;
+            for member in members {
+                b = b.constraint(
+                    &id,
+                    &member.name,
+                    &crate::unparse::unparse_type_expr(&member.annotation),
+                );
+            }
+            Some(id)
+        }
+        Stmt::ModuleApplyDecl {
+            name,
+            functor,
+            arguments,
+            ..
+        } => {
+            let id = vertex_id("module-application", name, counter);
+            b = b.vertex(&id, "module", None)?;
+            b = b.constraint(&id, "functor", functor);
+            b = b.constraint(&id, "arguments", &arguments.join(","));
+            Some(id)
+        }
         Stmt::TypeSignatureDecl {
-            name, annotation, ..
+            name,
+            annotation,
+            effects,
+            effect_tail,
+            ..
         } => {
             let sid = vertex_id("type-signature", name, counter);
             b = b.vertex(&sid, "type-signature", None)?;
             b = b.constraint(&sid, "type", &crate::unparse::unparse_type_expr(annotation));
+            if let Some(row) = effects {
+                b = b.constraint(&sid, "effects", &row.join(","));
+                if effect_tail.is_some() {
+                    b = b.constraint(
+                        &sid,
+                        "open-effects",
+                        &crate::unparse::unparse_effect_row(row, effect_tail.as_ref()),
+                    );
+                }
+            }
             Some(sid)
+        }
+        Stmt::EffectDecl {
+            instance,
+            operation,
+            parameters,
+            result,
+            elaborator,
+            ..
+        } => {
+            let id = vertex_id(
+                "effect-operation",
+                &format!("{instance}.{operation}"),
+                counter,
+            );
+            b = b.vertex(&id, "effect-operation", None)?;
+            for parameter in parameters {
+                b = b.constraint(
+                    &id,
+                    "parameter",
+                    &crate::unparse::unparse_type_expr(parameter),
+                );
+            }
+            b = b.constraint(&id, "result", &crate::unparse::unparse_type_expr(result));
+            if let Some(name) = elaborator {
+                b = b.constraint(&id, "elaborator", name);
+            }
+            Some(id)
+        }
+        Stmt::EffectLawDecl {
+            instance,
+            name,
+            left,
+            right,
+            ..
+        } => {
+            let id = vertex_id("effect-law", &format!("{instance}.{name}"), counter);
+            b = b.vertex(&id, "effect-law", None)?;
+            b = b.constraint(&id, "left", left);
+            b = b.constraint(&id, "right", right);
+            Some(id)
+        }
+        Stmt::LensLawCheck {
+            name,
+            wholes,
+            parts,
+            ..
+        } => {
+            let id = vertex_id("lens-law-check", name, counter);
+            b = b.vertex(&id, "lens-law-check", None)?;
+            b = b.constraint(&id, "lens", name);
+            b = b.constraint(&id, "wholes", &crate::unparse::unparse_expr(wholes));
+            b = b.constraint(&id, "parts", &crate::unparse::unparse_expr(parts));
+            Some(id)
+        }
+        Stmt::HandlerLawCheck {
+            instance,
+            name,
+            handler,
+            domains,
+            ..
+        } => {
+            let id = vertex_id("handler-law-check", &format!("{instance}.{name}"), counter);
+            b = b.vertex(&id, "handler-law-check", None)?;
+            b = b.constraint(&id, "handler", handler);
+            for domain in domains {
+                b = b.constraint(&id, "domain", &crate::unparse::unparse_expr(domain));
+            }
+            Some(id)
         }
         Stmt::ValueDecl {
             name,
@@ -755,9 +907,17 @@ fn denote_stmt(
             b = b.edge(&iid, &port_id, "port", Some(port.as_str()))?;
             Some(iid)
         }
-        Stmt::RouteDecl { source, target, .. } => {
+        Stmt::RouteDecl {
+            source,
+            target,
+            mapping,
+            ..
+        } => {
             let rid = vertex_id("route", source, counter);
             b = b.vertex(&rid, "midi-route", None)?;
+            if let Some(mapping) = mapping {
+                b = b.constraint(&rid, "mapping", mapping);
+            }
             // Source edge: an input vertex (lazy-create if absent so
             // forward-declared routes still denote).
             let src_id = vertex_id_for_named("input", source);
@@ -784,6 +944,10 @@ fn denote_stmt(
                 ),
                 crate::ast::RouteTarget::Scene { index } => {
                     (format!("scene:{index}"), format!("scene.{index}"), "scene")
+                }
+                crate::ast::RouteTarget::SceneBank { scenes } => {
+                    let key = format!("scene-bank:{}:{scenes:?}", scenes.len());
+                    (key.clone(), key, "scene")
                 }
                 crate::ast::RouteTarget::LaunchClip { track, scene } => (
                     format!("launch:{track}:{scene}"),

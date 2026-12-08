@@ -12,7 +12,7 @@
 //! type so panproto schema construction is a direct call, with no manual
 //! conversion step.
 
-#![doc(html_root_url = "https://docs.rs/neume-core/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-core/0.2.0")]
 
 pub mod album;
 pub mod annotated_event;

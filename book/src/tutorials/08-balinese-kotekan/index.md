@@ -1,11 +1,9 @@
 # Compose complementary parts
 
-An *interlock* is a figure we hear from the actions of two or
-more players. For instance, one player might take the first,
-third, and fifth attacks, while another takes the attacks in
-between. We'll write out a figure and give the parts their
-attacks in that way. Later we'll hear the result around a
-slower line.
+An *interlock* is a figure produced by two or more players. Give one
+player the odd attacks and another the even attacks. In the final
+lesson, put the interlocking parts over a slower line and listen for
+both rhythms.
 
 ## Work through the score
 
@@ -23,8 +21,8 @@ parts are taught in an ensemble.
 [Vitale, *Kotekan*](https://gamelan.org/wp-content/uploads/2025/08/v_4_2_Kotekan_the_technique_of_interlocking_parts_in_Balinese_music_Vitale.pdf) ·
 [Bakan, *Lessons from a World*](https://music.arts.uci.edu/abauer/148_2018/readings/Bakan-Lessons-From-A-World.pdf)
 
-I'll pick different synths so it's easy to hear whose turn it is,
-and use Neume's representative `pelog` table. The sound of a
+Different synths distinguish the parts in these examples, which use
+Neume's representative `pelog` table. The sound of a
 physical set also depends on the pitches of its individual
 instruments and how paired instruments sound together.
 [Grinnell gangsa collection entry](https://omeka-s.grinnell.edu/s/MusicalInstruments/item/3437) ·

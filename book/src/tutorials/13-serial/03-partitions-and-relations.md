@@ -1,9 +1,8 @@
 # Compare two interval inventories
 
-Our set has one pair at each distance from one to six. Does that tell
-us which notes it contains? We can change the last two classes from `4, 6`
-to `3, 7` and still get the same counts. To check, try making the six pairs
-from `[0, 1, 3, 7]` as you did for `[0, 1, 4, 6]`.
+Swap `4, 6` for `3, 7` to get a different set with the same interval
+counts. Check by measuring the six pairs in `[0, 1, 3, 7]`, as you did
+for `[0, 1, 4, 6]`.
 
 Add `set_class_relations` to the import and compare the sets.
 
@@ -18,8 +17,7 @@ play the classes in the order written, the first step is a semitone in
 both, though the second is three semitones in the original and two in
 `other`. The vector counts pairs regardless of how we order the notes.
 
-When we play `source`, I'd like to hear two groups of two. A *partition*
-of lengths `[2, 2]` puts the break between `1` and `4`. Try counting the
-positions with `[1, 3]` instead. The break now comes between `0` and `1`.
-We'll keep `[2, 2]` for the phrase on the next page.
+A *partition* of lengths `[2, 2]` puts the break in `source` between `1`
+and `4`. With `[1, 3]`, the break would fall after `0`. Keep `[2, 2]`
+for the played phrase.
 [Give the series a register and rhythm](04-compose-and-verify.md)

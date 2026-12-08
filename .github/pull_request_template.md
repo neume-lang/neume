@@ -3,25 +3,25 @@
 ## Change
 
 <!--
-What problem does this solve and what changes for the user or maintainer?
-Link related issues or design records. For an architecture change, identify
-the abstraction you reused or generalized and the old path you removed.
+Describe the problem and what changes for users or maintainers. Link the
+issue or design record. For an architecture change, name the abstraction
+you reused or generalized and the old path you removed.
 -->
 
 ## Validation
 
 <!--
-List the relevant commands or manual steps and their results. Include checks
-you could not run when they affect confidence. For changes to musical output
-or live behavior, give the fixture or setup and what you heard, saw, or measured.
-Name the host, device, or plugin version when the result depends on it.
+Give the commands or manual steps and their results. Mention any relevant
+check you could not run. For musical output or live behavior, name the
+fixture or setup and report what you heard, saw, or measured. Include the
+host, device, or plugin version when it affects the result.
 -->
 
 ## Compatibility and docs
 
 <!--
-If relevant, explain effects on existing Neume source, public APIs, saved
-projects, or supported hosts and devices. Mention migration or fixture
-regeneration and link any updated documentation or changelog entry.
-Omit this section when none applies.
+Describe any effects on existing Neume source, public APIs, saved projects,
+or supported hosts and devices. Give any migration or fixture regeneration
+steps and link the updated documentation or changelog. Remove this section
+if it does not apply.
 -->

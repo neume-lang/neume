@@ -1,10 +1,9 @@
 # Reuse a source module
 
-Suppose you've written a pulse you want in two scores. Put the
-definition in a `.neu` module and import it from each score. The
-genre modules under `genres/` show this with dub and techno. The
-files under `tradition/` give a separate home to musical material
-with a documented tradition and scope.
+To reuse a pulse in several scores, define it in a `.neu` module and
+import that module from each score. The `genres/` modules illustrate
+this with dub and techno. The `tradition/` modules include documented
+sources and scope for their musical material.
 
 Declare `examples/modules` as a module root in your project's spec.
 A score in that project can then use the following import.

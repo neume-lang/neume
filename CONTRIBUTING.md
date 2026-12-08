@@ -1,14 +1,18 @@
 # Contributing to Neume
 
-Neume is prerelease software. When you change the language, APIs, or
-project formats, update the affected examples and show how to migrate.
+Neume is prerelease software. When changing the language, an API, or a
+project format, update the affected examples and show how to migrate.
 
-Before participating, read the [Code of Conduct](CODE_OF_CONDUCT.md),
-[Governance](GOVERNANCE.md), [Security Policy](SECURITY.md), and
-[Support Policy](SUPPORT.md). Use the private routes in those policies for
-conduct and vulnerability reports rather than a public issue.
+Read the project policies before contributing. Use their private routes
+for conduct and vulnerability reports.
+[Code of Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md) ·
+[Security Policy](SECURITY.md) · [Support Policy](SUPPORT.md)
 
 ## Changing an interface
+
+For a language change, update the open grammar hop and its migration
+probes alongside the parser and source examples.
+[Maintaining grammar revisions](docs/architecture/language-evolution.md#maintaining-grammar-revisions)
 
 When you replace an API or syntax, migrate the repository's callers,
 examples, fixtures, tests, snapshots, and documentation in the same
@@ -22,9 +26,10 @@ removed.
 
 ## Architecture changes
 
-Use the contributor architecture index to find the accepted design
-records and current owners for structure, language semantics, live
-control, and integrations. [Architecture for contributors](docs/architecture/README.md)
+Find the current owner and design record for changes to musical
+structure, language semantics, live control, and integrations in the
+contributor architecture index.
+[Architecture for contributors](docs/architecture/README.md)
 
 Before adding a package to a repository-owned assembly or changing a package's
 substantive musical model, follow the
@@ -100,6 +105,9 @@ title and any migration footer into the resulting commit. [Conventional Commits]
 
 ## Validation
 
+When you edit the book, preserve the commands and evidence that a reader
+can use to check the prose. [Editing Neume documentation](docs/maintainers/documentation-editing.md)
+
 Run the checks relevant to the edited crates and artifacts. Before merging a
 workspace-wide change, run at least:
 
@@ -167,11 +175,10 @@ Sanitizer. These jobs use the nightly toolchain pinned in
 `.github/workflows/hardening.yml`; the normal workspace contract remains Rust
 1.97.
 
-The coverage workflow runs the behavioral suite with branch instrumentation
-and publishes machine-readable JSON, a browsable HTML report, and a text
-summary as one workflow artifact. Coverage is diagnostic evidence. It does not
-replace law checks, round trips, executable examples, or musical acceptance
-tests, and the workflow deliberately has no percentage gate.
+The coverage workflow runs the behavioral suite with branch
+instrumentation and publishes JSON, browsable HTML, and a text summary.
+It has no percentage gate. Continue to verify laws, round trips,
+executable examples, and musical acceptance separately.
 
 ## Releases
 

@@ -1,9 +1,8 @@
 # Use Neume with Pure Data vanilla
 
-Suppose you want a Neume pattern to set the rhythm of a Pd patch. You can
-send each note's velocity to Pd and use it to open a gate. The same patch can
-start and stop Neume. We'll use a four-bar score so you can hear what happens
-on each side. The example uses the built-in objects in Pd vanilla `0.56-5`.
+The four-bar example sends each Neume note's velocity to a gate in Pure
+Data. The patch can also start and stop Neume. It uses objects included
+with Pd vanilla `0.56-5`.
 
 ## Before you start
 
@@ -24,9 +23,9 @@ let pulse = "c3 ~ c3 [~ c3]" |> repeat(4)
 voice pd_pulse on pd_events = pulse
 ```
 
-The value is normalized velocity at a note-on and `0.0` at a note-off. For
-our purposes that's enough to shape a pulse. The oscillator in the Pd patch
-sets its own pitch. [Example score](https://github.com/neume-lang/neume/blob/main/examples/integrations/pure-data/score.neu)
+A note-on sends the normalized velocity and a note-off sends `0.0`. The
+oscillator in Pd supplies the pitch.
+[Example score](https://github.com/neume-lang/neume/blob/main/examples/integrations/pure-data/score.neu)
 
 ## Open the Pd patch
 

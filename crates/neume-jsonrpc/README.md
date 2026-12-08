@@ -1,9 +1,8 @@
 # neume-jsonrpc
 
 The Neume language server and live control service both send JSON in frames
-with a `Content-Length` header. Use `read_message` and `write_message` when
-you need to exchange a `serde_json::Value` across that boundary. If you
-decode the body yourself, use `read_payload` to get the same bounded frame
+with a `Content-Length` header. Use `read_message` and `write_message` for
+a `serde_json::Value`. Use `read_payload` if you want the bounded body
 as bytes.
 
 Give the reader an explicit body limit. It checks that limit before

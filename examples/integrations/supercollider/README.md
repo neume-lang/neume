@@ -1,10 +1,8 @@
 # SuperCollider 3.14.1 reference integration
 
-Start with three Neume voices whose attacks and dynamics you want
-to play with three different SuperCollider sounds. The script
-gives each voice a `SynthDef` and a node. The score also keeps
-one voice in Neume so you can hear what the controls from `sclang`
-do to its synth and mixer.
+Three Neume voices trigger three sounds in SuperCollider. The language
+script gives each voice a `SynthDef` and a node. A fourth voice plays
+inside Neume so you can hear the synth and mixer controls sent by `sclang`.
 
 Use SuperCollider `3.14.1`, tag `Version-3.14.1` at
 `426edf6d8742e1cc3bd85b51ca0c4e595d37a903`. The language script
@@ -27,10 +25,9 @@ processes and the Neume edge.
 
 ## Architecture
 
-A note goes through the Neume runtime to `sclang`, which decides
-which `scsynth` node receives it. The return path goes to Neume
-controls. We can inspect those paths with OSCQuery before making
-a change.
+The Neume runtime sends a note to `sclang`, which routes it to a
+`scsynth` node. In the other direction, `sclang` sends messages to
+Neume's controls. Use OSCQuery to inspect those paths.
 
 ```text
 score.neu
@@ -133,7 +130,7 @@ SuperCollider's default.
 
 ## Attach to an existing server
 
-If you'd rather manage the synthesis process, start it yourself.
+To manage the synthesis process yourself, start it with this command.
 
 ```sh
 scsynth -u 57111 -B 127.0.0.1 -i 0 -o 2 -z 64 -l 1
@@ -162,9 +159,8 @@ machine you use.
 
 ## Tuning and gesture policy
 
-I'll use the bass as an example. Its event opens a gate at
-C3, with amplitude equal to its velocity times 0.18. Zero
-closes the gate. The air synth also uses attack and release
+A bass event opens a gate at C3 with amplitude equal to its velocity
+times 0.18. A zero velocity closes the gate. The air synth also uses attack and release
 envelopes, while the bell turns a positive gate into a
 short strike. All three frequencies use 12-EDO at A4 = 440
 Hz and each routed voice in the source uses its mapped pitch.

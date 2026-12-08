@@ -1,8 +1,8 @@
 # Verify a structural package from source to inspection
 
-A package can register successfully and still fail when a score calls
-it. So start with a score whose result would change if an operation
-were missing or wrong. Here we'll use the cyclical ensemble study.
+Test package registration with a score that calls the operations you
+changed. The cyclical ensemble study checks both role realization and
+the resulting schedule.
 
 ## Check one authored composition
 
@@ -40,8 +40,8 @@ out of 70.
 
 ## Verify that application composition remains open
 
-The cross-theory test includes `external_echo`, an application-owned
-package. It exercises the same calls as a bundled package. If you're
+The cross-theory test runs an application-owned package, `external_echo`,
+through the bundled packages' public interfaces. If you're
 working on a downstream package, also run the registry tests and run
 your fixtures from the application that actually registers it.
 

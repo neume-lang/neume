@@ -8,7 +8,7 @@ Three binary operators compose patterns into larger patterns. Each is implemente
 | `>>` | Sequential composition | 2 | `Pattern -> Pattern -> Pattern` |
 | `\|\|` | Parallel stack | 3 | `Pattern -> Pattern -> Pattern` |
 
-Lower tier number is lower precedence, so within an unparenthesised expression `||` binds tighter than `>>` which binds tighter than `|>`. In practice you almost always use parentheses to disambiguate.
+Without parentheses, `||` binds tightest, then `>>`, then `|>`.
 
 ## `|>` (pipe)
 
@@ -68,10 +68,9 @@ Plays `PATTERN_A` and `PATTERN_B` simultaneously. The output pattern's span is t
 let kick_and_hat = "bd ~ bd ~" || "hh*8"
 ```
 
-is one bar of two kicks and eight hats. `||` says only that two
-already-meaningful patterns are simultaneous. To construct a chord, use a
-theory package's structural sonority and realization components rather than
-making the stack itself carry harmonic meaning.
+plays two kicks over eight hi-hat hits in one bar. To build a chord with
+harmonic structure, use a theory package's sonority constructor and
+realizer.
 
 A stacked pattern of unequal-length pieces is also valid. The longer input
 sets the stack's span; the shorter input plays once from tick zero and then
@@ -93,6 +92,26 @@ voice line on synth = ("a4 b4 c5" >> "d5 c5 b4") |> humanize(4, 3) |> swing(7, 1
 ```
 
 The sequenced pattern is piped through two transforms. Parentheses around `>>` keep precedence clear.
+
+## Accumulate a transform with `scan`
+
+```neume
+let phrases = 4
+voice lead on default = "60 62" |> scan(phrases, transpose(2))
+```
+
+The first term is the original phrase. Each subsequent term applies the
+step to its predecessor. The four terms above contain `60 62`, `62 64`,
+`64 66`, and `66 68`. Neume joins them in that order using each term's
+declared duration, including any silence. Use `compose(...)` as the step
+to apply multiple transforms per term. You can write the same call as
+`scan(count=phrases, step=transpose(2))`.
+
+The count must be a whole number from 1 to 64. One scan can return at
+most 262,144 note events. Nested scans share a limit of 4,096 step
+applications. Put transforms that emit pitch-bend gestures after the scan.
+Neume prepares the result before playback. Stochastic steps with no
+explicit seed get a distinct, reproducible seed path for each application.
 
 ## Comparison with Tidal Cycles
 

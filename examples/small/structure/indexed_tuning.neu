@@ -1,0 +1,20 @@
+@bpm 84
+@root 'C4'
+@scale 'rast'
+@tuning 'maqam_24edo'
+
+Pulse = axis(:one, :e, :and, :a, :two, :uh, :back, :tail)
+Choice = axis(:home, :color, :fifth, :gap)
+
+rast_degrees : Family[Choice, Integer]
+rast_degrees = family(Choice, 1, 3, 5, 0)
+reply_degree(point: Index[Choice]) = if point == Choice.color then 4 else if point == Choice.fifth then 8 else rast_degrees[point]
+answer_degrees = tabulate(Choice, reply_degree)
+
+rhythm_map = index_map(Pulse, Choice, Choice.home, :gap, :color, :gap, :fifth, :gap, :color, :gap)
+late = index_map(Pulse, Pulse, :tail, :one, :e, :and, :a, :two, :uh, :back)
+
+opening = reindex(rast_degrees, rhythm_map)
+answer = reindex(answer_degrees, compose_maps(late, rhythm_map))
+voice lead on default = degree_grid(opening)
+voice reply on default = degree_grid(answer)

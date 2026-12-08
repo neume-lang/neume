@@ -9,10 +9,9 @@ that carry the program, exact source, and selected attachments.
 
 ## Purpose
 
-Suppose a collaborator wants to change a voicing. They can read the
-original `.neu` file or edit the typed JSON tree. A revision gives both
-views the same referent. Its composition record can select the next
-revision while a collaborator still holds the earlier URI and CID.
+A collaborator can edit a voicing in the `.neu` file or its typed JSON
+tree. Both belong to the same revision. Its URI and CID still identify
+it after the composition record selects a newer revision.
 
 ## Highlights
 

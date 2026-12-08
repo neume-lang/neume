@@ -65,13 +65,21 @@ fn midi_route(ctx: &mut CommandContext<'_>, args: &[String]) -> Result<(), anyho
         neume_dsl::parse(&src).map_err(|e| anyhow!("could not parse route `{expr}`: {e:?}"))?;
     let mut count = 0_usize;
     for stmt in program.statements {
+        if matches!(stmt, neume_dsl::Stmt::PerformanceRouteDecl { .. }) {
+            bail!("declare performance macro bindings in the score");
+        }
         if let neume_dsl::Stmt::RouteDecl {
             source,
             filter,
             target,
+            mapping,
             ..
         } = stmt
         {
+            if mapping.is_some() || matches!(target, neume_dsl::ast::RouteTarget::SceneBank { .. })
+            {
+                bail!("declare routes with using in the score");
+            }
             let Some(runtime) = ctx.app.runtime.as_ref() else {
                 bail!("runtime not started");
             };
@@ -79,6 +87,9 @@ fn midi_route(ctx: &mut CommandContext<'_>, args: &[String]) -> Result<(), anyho
                 source: source.clone(),
                 filter,
                 target,
+                cc_map: None,
+                cc_state: 0,
+                cc_selection: None,
             });
             count += 1;
         }

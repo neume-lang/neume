@@ -1,10 +1,19 @@
 # Publishing the Rust libraries
 
-Neume's Rust release contains `neume-core`, `neume-cat`, `neume-bus`, `neume-hierarchy`, and `neume-package`. The release job checks the set against Cargo's publishing metadata. A crate added to the workspace must make its publication status explicit so that the package job can enforce this boundary.
+The Rust release publishes `neume-core`, `neume-cat`, `neume-bus`,
+`neume-hierarchy`, and `neume-package`. The packaging job checks that list
+against Cargo metadata. Set the publication status explicitly when you add
+a workspace crate.
 
 ## From workspace to archive
 
-Cargo writes a normalized manifest into each `.crate`. It replaces the workspace paths and Git URLs in the source manifest with registry dependencies. A checkout build can therefore succeed even if the archive is missing a file or a dependency cannot be resolved from crates.io. Panproto checks its packaged manifests and README files before it publishes. We keep that check and build a separate consumer against Neume's five unpacked archives. The consumer uses crates.io for the external dependencies. [Panproto’s publication workflow](https://github.com/panproto/panproto/blob/v0.78.0/.github/workflows/publish-crates.yml) · [Cargo package](https://doc.rust-lang.org/cargo/commands/cargo-package.html)
+Each `.crate` archive contains a normalized manifest that resolves
+workspace paths and Git URLs through registry dependencies. The job
+checks the manifests and README files in the archives and builds a consumer
+against the five unpacked packages. The consumer obtains external
+dependencies from crates.io.
+[Panproto’s publication workflow](https://github.com/panproto/panproto/blob/v0.78.0/.github/workflows/publish-crates.yml) ·
+[Cargo package](https://doc.rust-lang.org/cargo/commands/cargo-package.html)
 
 The package job calls `cargo package --locked --no-verify` with all five
 packages selected. Cargo uses a local registry to assemble interdependent
@@ -19,7 +28,14 @@ The reusable package job uploads the archives as `neume-rust-packages`. The rele
 
 The publisher reads the normalized manifests with `cargo metadata --no-deps` and sorts the five crates by their dependencies. Build dependencies, optional dependencies, target-specific dependencies, and development dependencies all enter the sort. In the current graph, `neume-core` precedes `neume-cat`, and `neume-cat` precedes `neume-bus`, `neume-hierarchy`, and `neume-package`. The order is derived each time, and a cycle causes the preflight to fail.
 
-We upload the bytes from the checked archives using Cargo's Registry Web API. After an upload, we check the crates.io sparse index for that version and checksum before moving to the next crate. If a response is lost, the index tells us whether the upload took effect. The publisher first checks all five versions for a collision. An existing, unyanked version with the exact checksum can be reused, which makes an interrupted publisher recoverable with the same files. A different checksum or a yanked version requires a maintainer decision. [Cargo Registry Web API](https://doc.rust-lang.org/cargo/reference/registry-web-api.html#publish) · [Cargo registry index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
+The publisher checks all five versions for collisions before uploading.
+It sends the checked archives through Cargo's Registry Web API and confirms
+each version and checksum in the crates.io sparse index. If an upload
+response is lost, the index records whether the upload took effect. A retry
+reuses an unyanked version with the same checksum. A different checksum
+or a yanked version needs a maintainer decision.
+[Cargo Registry Web API](https://doc.rust-lang.org/cargo/reference/registry-web-api.html#publish) ·
+[Cargo registry index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
 
 ## Registry setup
 

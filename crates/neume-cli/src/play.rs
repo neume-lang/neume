@@ -357,17 +357,33 @@ pub fn run_with_output(args: &PlayArgs, quiet: bool, verbose: bool) -> Result<()
             )))
         })?;
         for stmt in &prog.statements {
+            if matches!(stmt, neume_dsl::Stmt::PerformanceRouteDecl { .. }) {
+                return Err(CliError::Io(std::io::Error::other(
+                    "declare performance macro bindings in the score",
+                )));
+            }
             if let neume_dsl::Stmt::RouteDecl {
                 source,
                 filter,
                 target,
+                mapping,
                 ..
             } = stmt
             {
+                if mapping.is_some()
+                    || matches!(target, neume_dsl::ast::RouteTarget::SceneBank { .. })
+                {
+                    return Err(CliError::Io(std::io::Error::other(
+                        "declare routes with using in the score",
+                    )));
+                }
                 extra_midi_routes.push(neume_live::InputRoute {
                     source: source.clone(),
                     filter: filter.clone(),
                     target: target.clone(),
+                    cc_map: None,
+                    cc_state: 0,
+                    cc_selection: None,
                 });
             }
         }

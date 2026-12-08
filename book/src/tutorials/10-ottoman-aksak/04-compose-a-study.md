@@ -1,18 +1,14 @@
 # Give the question a return
 
-I'll take our counterphrase as a question and write an
-answer that opens higher. I want the two phrases to sound
-related, so we'll keep the final `d4` and its placement
-in the cycle.
+Answer the counterphrase with a higher opening. Keep the final `d4` in
+the same slot so both phrases end the same way over the cycle.
 
 ```neume
 {{#include ../../../../examples/book/ottoman-aksak/lesson-04-return.neu:phrases}}
 ```
 
-Give the percussion eight repetitions instead of four and
-set `@bars 8`. We can now name the ranges for the question
-and the answer. Each occupies four statements of the same
-rhythmic cycle.
+Set `@bars 8` and repeat the percussion eight times. Name the four-bar
+ranges for the question and the answer.
 
 ```neume
 {{#include ../../../../examples/book/ottoman-aksak/lesson-04-return.neu:form}}
@@ -33,11 +29,5 @@ neume play examples/book/ottoman-aksak/lesson-04-return.neu --output /tmp/lesson
 ## Full scores
 
 - [Eight-cycle Rast and Aksak study](https://github.com/neume-lang/neume/blob/main/examples/book/ottoman-aksak/04-meter-study.neu)
-
-[Hear strokes that divide a cycle across several bars](../07-javanese-gamelan/index.md).
-
-[Hear strokes that divide a cycle across several bars](../07-javanese-gamelan/index.md).
-
-[Hear strokes that divide a cycle across several bars](../07-javanese-gamelan/index.md).
 
 [Hear strokes that divide a cycle across several bars](../07-javanese-gamelan/index.md).

@@ -84,6 +84,53 @@ pub struct TypeExpr {
     /// Type parameters in source order.
     #[serde(default)]
     pub arguments: Vec<TypeExpr>,
+    /// Record fields and optional row variable for a record type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row: Option<RowType>,
+    /// Alternatives and optional row variable for a variant type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<Box<RowType>>,
+    /// Latent effects on a callable type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effects: Option<Box<EffectRowAnnotation>>,
+}
+
+/// Written effects on a function.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectRowAnnotation {
+    /// Explicitly named effect instances.
+    pub instances: Vec<String>,
+    /// Remainder of an open row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tail: Option<EffectTailAnnotation>,
+}
+
+/// A named effect row remainder and its exclusions.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EffectTailAnnotation {
+    /// Name scoped to the function signature.
+    pub name: String,
+    /// Effect instances that must be absent from this remainder.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lacks: Vec<String>,
+}
+
+/// Source spelling of a record row.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RowType {
+    /// Declared fields in source order.
+    pub fields: Vec<TypedMember>,
+    /// Name of the remaining fields in an open row.
+    pub tail: Option<String>,
+}
+
+/// A labelled field or a member of a module signature.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TypedMember {
+    /// Field or member name.
+    pub name: String,
+    /// Required type.
+    pub annotation: TypeExpr,
 }
 
 /// One parameter of a generic top-level value definition.
@@ -261,6 +308,76 @@ pub enum ZoomSelector {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "form")]
 pub enum Expr {
+    /// A function value with lexical captures.
+    #[serde(rename = "lambda")]
+    Lambda {
+        /// Source range.
+        #[serde(skip)]
+        span: Span,
+        /// Parameters in call order.
+        params: Vec<ValueParam>,
+        /// Function body.
+        body: Box<Expr>,
+    },
+    /// Application of an expression that evaluates to a function.
+    #[serde(rename = "invoke")]
+    Invoke {
+        /// Source range.
+        #[serde(skip)]
+        span: Span,
+        /// Function expression.
+        callee: Box<Expr>,
+        /// Positional arguments.
+        args: Vec<Expr>,
+    },
+    /// A tagged value with an optional payload.
+    #[serde(rename = "variant")]
+    Variant {
+        /// Source range.
+        #[serde(skip)]
+        span: Span,
+        /// Tag, without the colon.
+        label: String,
+        /// Payload expression, omitted for a unit alternative.
+        payload: Option<Box<Expr>>,
+    },
+    /// Local binding of record fields or tuple elements.
+    #[serde(rename = "destructure")]
+    Destructure {
+        /// Source range.
+        #[serde(skip)]
+        span: Span,
+        /// Shape and names to bind.
+        pat: MatchPattern,
+        /// Source value, evaluated once.
+        value: Box<Expr>,
+        /// Expression evaluated with the names in scope.
+        body: Box<Expr>,
+    },
+    /// Introduce a fresh effect instance for the body of an expression.
+    #[serde(rename = "with_instance")]
+    WithInstance {
+        /// Source range.
+        #[serde(skip)]
+        span: Span,
+        /// Local spelling of the fresh instance.
+        name: String,
+        /// Top-level effect whose operations the instance supports.
+        interface: String,
+        /// Expression evaluated with the local instance in scope.
+        body: Box<Expr>,
+    },
+    /// A named blank in a draft expression.
+    #[serde(rename = "hole")]
+    Hole {
+        /// Exact token range, including an explicit annotation.
+        #[serde(skip)]
+        span: Span,
+        /// Name written after `?`.
+        name: String,
+        /// Annotation when the surrounding position supplies no type.
+        annotation: Option<TypeExpr>,
+    },
     /// `C4`, `Eb5`, etc.
     #[serde(rename = "pitch")]
     PitchAtom {
@@ -513,7 +630,7 @@ pub enum Expr {
     /// `perform op(arg1, arg2, ...)`.
     #[serde(rename = "perform")]
     Perform {
-        /// Operation identifier.
+        /// Operation name, qualified by its instance for checked effects.
         op: String,
         /// Arguments in source order.
         #[serde(default)]
@@ -693,6 +810,12 @@ impl Expr {
     pub const fn span(&self) -> Option<Span> {
         match self {
             Self::Identifier { span, .. }
+            | Self::Lambda { span, .. }
+            | Self::Invoke { span, .. }
+            | Self::Variant { span, .. }
+            | Self::Destructure { span, .. }
+            | Self::WithInstance { span, .. }
+            | Self::Hole { span, .. }
             | Self::Pipe { span, .. }
             | Self::Call { span, .. }
             | Self::WeightedChoice { span, .. }
@@ -703,12 +826,15 @@ impl Expr {
     }
 }
 
-/// One arm of a `match ... with ... end` expression.
+/// One arm of an indented `match ... with` expression.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MatchCase {
     /// The pattern that drives the arm.
     pub pat: MatchPattern,
-    /// The arm body that runs when `pat` matches.
+    /// Optional boolean condition evaluated after the pattern binds its names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guard: Option<Expr>,
+    /// The arm body that runs when the pattern matches and the guard passes.
     pub body: Expr,
 }
 
@@ -784,9 +910,29 @@ pub struct HandlerClause {
 }
 
 /// A match pattern shape.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "pat")]
 pub enum MatchPattern {
+    /// Pick fields by label. Additional fields are ignored.
+    #[serde(rename = "record")]
+    Record {
+        /// Selected fields and their subpatterns.
+        fields: Vec<PatternField>,
+    },
+    /// Fixed-length tuple destructuring.
+    #[serde(rename = "tuple")]
+    Tuple {
+        /// Element patterns in order.
+        items: Vec<MatchPattern>,
+    },
+    /// Match one labelled alternative and unpack its payload.
+    #[serde(rename = "variant")]
+    Variant {
+        /// Tag, without the colon.
+        label: String,
+        /// Pattern applied to the payload.
+        payload: Box<MatchPattern>,
+    },
     /// Bare identifier binding.
     #[serde(rename = "ident")]
     Identifier {
@@ -814,6 +960,15 @@ pub enum MatchPattern {
     /// `_` wildcard.
     #[serde(rename = "wildcard")]
     Wildcard,
+}
+
+/// A field selected by a record pattern.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PatternField {
+    /// Field label.
+    pub name: String,
+    /// Pattern applied to the field value.
+    pub pat: MatchPattern,
 }
 
 /// One step inside a `do { ... } end` block.
@@ -1078,6 +1233,73 @@ pub enum Stmt {
         name: String,
         /// Declared type.
         annotation: TypeExpr,
+        /// Optional explicit set of authored effect instances.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        effects: Option<Vec<String>>,
+        /// Remainder of an open effect row.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        effect_tail: Option<EffectTailAnnotation>,
+    },
+    /// Declare one operation of a named checked effect instance.
+    #[serde(rename = "effect")]
+    EffectDecl {
+        /// Source range of this statement.
+        #[serde(skip)]
+        span: Span,
+        /// Instance named in effect rows.
+        instance: String,
+        /// Operation within the instance.
+        operation: String,
+        /// Positional parameter types.
+        parameters: Vec<TypeExpr>,
+        /// Value supplied to the suspended computation.
+        result: TypeExpr,
+        /// Optional top-level function run at the request site.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        elaborator: Option<String>,
+    },
+    /// Declare two observations that should agree under an effect handler.
+    #[serde(rename = "effect_law")]
+    EffectLawDecl {
+        /// Source range of this statement.
+        #[serde(skip)]
+        span: Span,
+        /// Effect whose behavior is specified.
+        instance: String,
+        /// Name of the law within the effect.
+        name: String,
+        /// First observation function.
+        left: String,
+        /// Second observation function.
+        right: String,
+    },
+    /// Check an effect law over finite inputs during preparation.
+    #[serde(rename = "handler_law_check")]
+    HandlerLawCheck {
+        /// Source range of this statement.
+        #[serde(skip)]
+        span: Span,
+        /// Effect specified by the law.
+        instance: String,
+        /// Law within that effect.
+        name: String,
+        /// Handler, stack, or pure handler factory.
+        handler: String,
+        /// One finite domain per observation parameter.
+        domains: Vec<Expr>,
+    },
+    /// Check the three asymmetric lens laws over finite inputs during preparation.
+    #[serde(rename = "lens_law_check")]
+    LensLawCheck {
+        /// Source range of this statement.
+        #[serde(skip)]
+        span: Span,
+        /// Named lens being checked.
+        name: String,
+        /// Finite collection of whole values.
+        wholes: Expr,
+        /// Finite collection of replacement values.
+        parts: Expr,
     },
     /// `name(parameters) = expression` or `name = expression`.
     #[serde(rename = "value")]
@@ -1126,6 +1348,9 @@ pub enum Stmt {
         /// header carries no parameter list.
         #[serde(default)]
         params: Vec<ModuleParam>,
+        /// When present, this module is checked and accessed by qualification.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        signature: Option<String>,
         /// Names of modules this one extends.
         #[serde(default)]
         extends: Vec<String>,
@@ -1134,6 +1359,30 @@ pub enum Stmt {
         exports: Vec<String>,
         /// Body statements.
         body: Vec<Stmt>,
+    },
+    /// `signature Name where` followed by required member types.
+    #[serde(rename = "module_signature")]
+    ModuleSignatureDecl {
+        /// Signature declaration range.
+        #[serde(skip)]
+        span: Span,
+        /// Signature name.
+        name: String,
+        /// Required public members.
+        members: Vec<TypedMember>,
+    },
+    /// `module Name = Functor(Argument, ...)`.
+    #[serde(rename = "module_application")]
+    ModuleApplyDecl {
+        /// Application declaration range.
+        #[serde(skip)]
+        span: Span,
+        /// Name of the instantiated module.
+        name: String,
+        /// Previously declared functor.
+        functor: String,
+        /// Previously declared module arguments in parameter order.
+        arguments: Vec<String>,
     },
     /// `cue 'name' = trigger`.
     #[serde(rename = "cue")]
@@ -1231,6 +1480,34 @@ pub enum Stmt {
         params: Vec<MacroParam>,
         /// Macro body: a single expression, or a list of controls.
         body: MacroBody,
+    },
+    /// A typed function and, for a stateful macro, its finite state domain.
+    #[serde(rename = "performance_macro")]
+    PerformanceMacroDecl {
+        /// Source range of this declaration.
+        #[serde(skip)]
+        span: Span,
+        /// Reusable macro name.
+        name: String,
+        /// Checked function that maps a gesture and CC into named outputs.
+        step: String,
+        /// Allowed state values, with the initial state first.
+        states: Option<Expr>,
+    },
+    /// Connect physical knobs and musical destinations to one macro instance.
+    #[serde(rename = "performance_route")]
+    PerformanceRouteDecl {
+        /// Source range of this declaration.
+        #[serde(skip)]
+        span: Span,
+        /// Named MIDI input.
+        source: String,
+        /// Reusable macro name.
+        name: String,
+        /// Knobs connected to this instance.
+        controls: Vec<PerformanceControl>,
+        /// Destinations connected to this instance.
+        outputs: Vec<PerformanceOutput>,
     },
     /// `mod name = <mod-source>`.
     #[serde(rename = "mod")]
@@ -1451,6 +1728,9 @@ pub enum Stmt {
         filter: RouteFilter,
         /// Where the matched events go.
         target: RouteTarget,
+        /// Optional checked function mapping a seven-bit CC value.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        mapping: Option<String>,
     },
     /// `@midi-clock master on '<port>'`, `@midi-clock slave on '<port>'`,
     /// or one of the setting forms (`send-transport on/off`,
@@ -1488,10 +1768,16 @@ impl Stmt {
             | Self::TransformDecl { span, .. }
             | Self::LetDecl { span, .. }
             | Self::TypeSignatureDecl { span, .. }
+            | Self::EffectDecl { span, .. }
+            | Self::EffectLawDecl { span, .. }
+            | Self::HandlerLawCheck { span, .. }
+            | Self::LensLawCheck { span, .. }
             | Self::ValueDecl { span, .. }
             | Self::ImportDecl { span, .. }
             | Self::ExportDecl { span, .. }
             | Self::ModuleDecl { span, .. }
+            | Self::ModuleSignatureDecl { span, .. }
+            | Self::ModuleApplyDecl { span, .. }
             | Self::CueDecl { span, .. }
             | Self::OnCueDecl { span, .. }
             | Self::SolverDecl { span, .. }
@@ -1500,6 +1786,8 @@ impl Stmt {
             | Self::HookDecl { span, .. }
             | Self::AlbumDecl { span, .. }
             | Self::MacroDecl { span, .. }
+            | Self::PerformanceMacroDecl { span, .. }
+            | Self::PerformanceRouteDecl { span, .. }
             | Self::ModDecl { span, .. }
             | Self::SendDecl { span, .. }
             | Self::FxDecl { span, .. }
@@ -1641,6 +1929,70 @@ pub enum RouteFilter {
     },
 }
 
+/// Connect a controller gesture to one typed macro input.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PerformanceControl {
+    /// CC and optional channel, or `Any` for a CV source.
+    pub filter: RouteFilter,
+    /// Nullary variant label passed to the step function.
+    pub gesture: String,
+    /// Sample a physical audio input instead of a MIDI controller.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cv: Option<PerformanceCv>,
+    /// Take the latest value on the downbeat. CV always uses the downbeat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub downbeat: Option<bool>,
+}
+
+/// Two-point calibration of a physical input to a macro's control range.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PerformanceCv {
+    /// One-based channel of the negotiated audio input stream.
+    pub channel: u16,
+    /// Normalized sample that maps to macro value 0.
+    pub low: f64,
+    /// Normalized sample that maps to macro value 127.
+    pub high: f64,
+}
+
+impl PerformanceCv {
+    /// Whether both distinct calibration points are on the input scale.
+    #[must_use]
+    pub fn is_valid(self) -> bool {
+        self.channel != 0
+            && (-1.0..=1.0).contains(&self.low)
+            && (-1.0..=1.0).contains(&self.high)
+            && (self.high - self.low).abs() >= 1e-6
+    }
+
+    /// Convert a captured sample to the macro's finite input range.
+    #[must_use]
+    pub fn measure(self, sample: f32) -> Option<u8> {
+        if !self.is_valid() || !sample.is_finite() {
+            return None;
+        }
+        let fraction = ((f64::from(sample) - self.low) / (self.high - self.low)).clamp(0.0, 1.0);
+        Some((127.0 * fraction).round() as u8)
+    }
+}
+
+impl PerformanceControl {
+    /// Whether the control waits for the transport's next bar.
+    #[must_use]
+    pub fn on_downbeat(&self) -> bool {
+        self.cv.is_some() || self.downbeat == Some(true)
+    }
+}
+
+/// Connect one typed macro output lane to a musical destination.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PerformanceOutput {
+    /// Label in the macro's result record.
+    pub lane: String,
+    /// Scene bank or parameter.
+    pub target: RouteTarget,
+}
+
 /// Destination of a [`Stmt::RouteDecl`].
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "target")]
@@ -1672,6 +2024,12 @@ pub enum RouteTarget {
     Scene {
         /// Scene index (0-based).
         index: usize,
+    },
+    /// `scene ['name', ...]` - select a scene through a checked CC mapping.
+    #[serde(rename = "scene_bank")]
+    SceneBank {
+        /// Scene names in mapping output order.
+        scenes: Vec<String>,
     },
     /// `launch track '<name>' scene <idx>` - launch a single clip cell.
     #[serde(rename = "launch_clip")]
@@ -2260,6 +2618,7 @@ mod tests {
             scrutinee: Box::new(ident("s")),
             cases: vec![MatchCase {
                 pat: MatchPattern::Wildcard,
+                guard: None,
                 body: ident("b"),
             }],
         });
@@ -2640,6 +2999,7 @@ mod tests {
     #[test]
     fn stmt_module_round_trips() {
         round_trip(&Stmt::ModuleDecl {
+            signature: None,
             span: Span::default(),
             name: "M".into(),
             params: vec![ModuleParam {
@@ -2889,6 +3249,7 @@ mod tests {
     #[test]
     fn stmt_route_round_trips() {
         round_trip(&Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "keys".into(),
             filter: RouteFilter::Any,
@@ -2897,6 +3258,7 @@ mod tests {
             },
         });
         round_trip(&Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "keys".into(),
             filter: RouteFilter::Cc {
@@ -2909,6 +3271,7 @@ mod tests {
             },
         });
         round_trip(&Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "pads".into(),
             filter: RouteFilter::Cc {
@@ -2920,6 +3283,7 @@ mod tests {
             },
         });
         round_trip(&Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "pads".into(),
             filter: RouteFilter::Note {
@@ -2929,6 +3293,7 @@ mod tests {
             target: RouteTarget::Scene { index: 0 },
         });
         round_trip(&Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "pads".into(),
             filter: RouteFilter::Note {

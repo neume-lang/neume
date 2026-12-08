@@ -1,6 +1,11 @@
 # Free hierarchy and reductions
 
-A free hierarchy `FreeHierarchy<E>` is the initial algebra of $F(X) = E + (\mathsf{Label} \times [X])$: every value is either a *leaf* carrying one event, or a *node* carrying a label and an ordered list of children. The neume-hierarchy crate at [`crates/neume-hierarchy/`](https://github.com/neume-lang/neume/tree/main/crates/neume-hierarchy) uses this type as the carrier for music-analytical reductions: GTTM time-span trees, Schenkerian prolongation graphs, Narmour implication-realisation labelled forests.
+A `FreeHierarchy<E>` value is either a leaf carrying an event or a node
+carrying a label and an ordered list of children. It is the initial
+algebra of $F(X) = E + (\mathsf{Label} \times [X])$. The hierarchy crate
+uses it for GTTM time-span trees, Schenkerian prolongation graphs, and
+Narmour implication-realisation forests.
+[Hierarchy crate](https://github.com/neume-lang/neume/tree/main/crates/neume-hierarchy)
 
 ## In plain terms
 

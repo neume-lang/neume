@@ -71,14 +71,24 @@ impl PluginHost for DspEffectHost {
         events: &[PluginEvent],
     ) -> Result<(), PluginHostError> {
         let descriptors = self.processor.parameters().field_descriptors();
+        let mut rendered = 0;
         for ev in events {
-            if let PluginEvent::ParamValue { id, value, .. } = *ev
+            if let PluginEvent::ParamValue { id, value, frame } = *ev
                 && let Some(desc) = descriptors.get(id as usize)
             {
+                let boundary = (frame as usize).min(output.len() / 2) * 2;
+                if boundary > rendered {
+                    self.processor.render(
+                        &input[rendered.min(input.len())..boundary.min(input.len())],
+                        &mut output[rendered..boundary],
+                    );
+                    rendered = boundary;
+                }
                 self.processor.parameters_mut().set_field(desc.name, value);
             }
         }
-        self.processor.render(input, output);
+        self.processor
+            .render(&input[rendered.min(input.len())..], &mut output[rendered..]);
         // Mirror the effect's live field values into the lock-free cache
         // so control-side display reads the last-processed value without
         // the audio-world lock. Plain relaxed atomic stores, no
@@ -242,6 +252,27 @@ mod tests {
             energy > 0.01,
             "saturator should pass the sine through; energy was {energy}"
         );
+    }
+
+    #[test]
+    fn downbeat_parameter_changes_leave_the_earlier_samples_alone() {
+        let mut h = host("delay", &[("time", 0.25), ("mix", 0.0)]);
+        h.activate(48_000.0, 16).unwrap();
+        let id = h.lookup_param_id("mix").unwrap();
+        let input = [0.25; 32];
+        let mut output = [0.0; 32];
+        h.process(
+            &input,
+            &mut output,
+            &[PluginEvent::ParamValue {
+                id,
+                value: 1.0,
+                frame: 8,
+            }],
+        )
+        .unwrap();
+        assert_eq!(&output[..16], &[0.25; 16]);
+        assert_eq!(&output[16..], &[0.0; 16]);
     }
 
     #[test]

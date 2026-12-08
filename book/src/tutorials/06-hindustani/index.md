@@ -1,11 +1,9 @@
 # Compose a Yaman sketch in teental
 
-Suppose we hear a phrase as an approach to a particular note.
-We can keep its notes in order and still change the approach by
-changing how long we spend on each one. We'll try this with
-Ni-Re-Ga, one of the characteristic movements that Darbar
-gives for Yaman. I want you to hear what happens on Ga, first
-on its own and then in relation to a timed cycle.
+Sing Ni-Re-Ga twice. On the second pass, arrive on Ga sooner and give it
+more time. Darbar gives the phrase as one of Yaman's characteristic
+movements. Start with that change of timing, then listen for Ga against
+the sixteen-count cycle of teental.
 
 ## Work through the score
 

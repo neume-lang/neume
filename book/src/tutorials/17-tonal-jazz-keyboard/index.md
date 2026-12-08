@@ -1,14 +1,12 @@
 # Voice a cadence for jazz keyboard
 
-In the [microhouse harmony lesson](../03-microhouse/04-harmony.md), we
-used chord symbols to write a pad. Here I want to look at what happens
-to the individual notes when we move from one chord to the next. Take
-Dm9 and G13, for instance. If the bass is going to play D and then G,
-we can ask how many of the notes above it can stay where they are.
+Play the first three chords of *Afterglow*, starting with Dm9 and G13.
+The bass moves from D to G while the keyboard can keep common tones in
+the same register. Follow the two parts by ear, then add a melody over
+the cadence. [The microhouse harmony
+lesson](../03-microhouse/04-harmony.md)
 
-I'll use the first three changes of *Afterglow*. You can hear the
-whole cadence in a few seconds, which helps when we add one part and
-listen again.
+The short cadence is easy to replay as you add one part at a time.
 
 1. [Write three chord changes](01-chords-and-form.md) and play their roots.
 2. [Choose voicings across the cadence](02-global-voicing.md).

@@ -130,6 +130,16 @@ fn visit_idents(e: &Expr, f: &mut dyn FnMut(&str)) {
 pub(crate) fn expr_children(e: &Expr) -> Vec<&Expr> {
     let mut out: Vec<&Expr> = Vec::new();
     match e {
+        Expr::Lambda { body, .. } | Expr::WithInstance { body, .. } => out.push(body),
+        Expr::Invoke { callee, args, .. } => {
+            out.push(callee);
+            out.extend(args);
+        }
+        Expr::Variant { payload, .. } => out.extend(payload.as_deref()),
+        Expr::Destructure { value, body, .. } => {
+            out.push(value);
+            out.push(body);
+        }
         Expr::BinOp { left, right, .. } => {
             out.push(left);
             out.push(right);
@@ -179,6 +189,7 @@ pub(crate) fn expr_children(e: &Expr) -> Vec<&Expr> {
         Expr::Match { scrutinee, cases } => {
             out.push(scrutinee);
             for c in cases {
+                out.extend(c.guard.iter());
                 out.push(&c.body);
             }
         }

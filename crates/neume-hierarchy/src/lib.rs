@@ -68,7 +68,7 @@
 //! `TimeTree` is the other production consumer of the same hierarchy and
 //! reduction abstractions.
 
-#![doc(html_root_url = "https://docs.rs/neume-hierarchy/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-hierarchy/0.2.0")]
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 

@@ -1,9 +1,8 @@
 # Why Panproto?
 
-Neume needs structural interchange for schema validation, history, views,
-schema evolution of internal data, model checking, and graph queries.
-Panproto supplies that machinery. It is an interchange boundary, not Neume's
-in-process musical carrier and never an audio-thread representation.
+Panproto supplies schema validation, history, structural views and
+migration, model checks, and graph queries. Neume converts native musical
+values at those interfaces. The audio callback reads prepared events.
 
 The workspace currently pins Panproto v0.78.0 from one upstream source.
 `neume-panproto` owns the generalized structural bridges. Some subsystems

@@ -1,8 +1,8 @@
 # Check Ableton Extensions SDK prerequisites
 
-If you're developing an Ableton Extension, you can ask the preflight whether
-the Live build, Node version, and SDK directory on your machine meet its
-requirements. The script leaves the SDK contents unread.
+Run the preflight to check the installed Live build, Node version, and SDK
+directory. The script checks that the SDK directory exists without reading
+its contents.
 [Ableton Extensions SDK][extensions]
 
 ## Obtain the prerequisites

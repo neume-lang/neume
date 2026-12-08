@@ -1,6 +1,8 @@
 # Scheduling and real-time safety
 
-The audio thread is a hard-real-time context. A glitch at 48 kHz is a deadline missed in 20.8 microseconds; an allocation, a lock, or a paged-in memory access can stall the thread past that budget and produce an audible click. This chapter describes how neume's runtime preserves the deadline.
+At 48 kHz, one stereo frame spans about 20.8 microseconds. A callback must
+fill its block before the device needs it. Allocation, lock contention,
+or a page fault can delay the callback and cause a click or dropout.
 
 ## In plain terms
 
@@ -10,15 +12,18 @@ Three rules govern neume's host-side audio path:
 2. **The control side never stalls the audio thread.** Mutable [`AudioWorld`](https://github.com/neume-lang/neume/blob/main/crates/neume-live/src/runtime.rs) state is a single-owner token in a capacity-one channel. The device callback only tries to acquire it: if control code briefly owns the token, that block is silence rather than a wait.
 3. **UI-polled state is read lock-free.** The read-mostly plugin state the UI polls every frame (parameters, GUI-open flags, MIDI mappings) is published through an [`arc_swap::ArcSwap`] `WorldSnapshot`, so those reads never contend for the world lock. Commands from the UI travel the other way through a non-blocking channel that the audio thread drains at the top of each block.
 
-This is a boundary discipline, not a promise about arbitrary third-party code.
-CLAP and VST3 `process` implementations run in the callback and can still
-violate their own real-time contract. The host can bound its buffers and avoid
-doing control work there; it cannot repair a plugin that allocates or blocks
-inside `process`.
+These rules apply to Neume's host-side code. Plugins execute their own
+code inside the callback and can still miss the device deadline.
 
 ## The schedule
 
 The schedule produced by [`crates/neume-dsl/src/schedule.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/schedule.rs) contains named `Pattern<MidiEvent>` values. Each pattern owns a start-tick-sorted event vector. Session materialization turns those patterns into MIDI clip slots before playback.
+
+Score preparation also resolves record rows, checks module signatures, and
+specializes functor applications. A voice receives the resulting scalar
+settings and emits events before its clip is installed. If an edit leaves
+a typed hole, preparation rejects that revision and the previous clip
+can keep playing. [Typed definitions](../reference/typed-definitions.md)
 
 Sparse live edits use the same division of labor. `LiveRuntime::apply_delta`
 takes the `AudioWorld` ownership token on the control thread, clones the

@@ -15,11 +15,12 @@ assignments, and transport BPM plus launch quantization. The format is
 defined in
 [`crates/neume-live/src/project.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-live/src/project.rs).
 
-Conceptually: the `.neu` file is the *composition*, the `.neume-project` is the *performance state*. The same composition can be performed many ways; each performance saves a different project.
+Save multiple snapshots of the same `.neu` file to recall different
+performance settings.
 
 ## What a project does and does not capture
 
-A project captures the live-mutable knobs that sit outside the `.neu` source:
+A snapshot stores settings you can change during a performance.
 
 - per-track mixer state: volume (dB), pan, mute, solo, record-arm,
 - per-track send slots (destination track name, amount, pre / post tap, enabled),
@@ -92,12 +93,9 @@ pub struct Project {
 }
 ```
 
-The project format is deliberately unversioned while neume is prerelease.
-Every field shown above is required and every project structure uses
-`deny_unknown_fields`. `Project::load` therefore rejects both missing fields
-and unknown fields instead of defaulting or migrating a historical shape.
-When the architecture changes before the first release, project files change
-with it as a clean break.
+The snapshot schema has no version field. `Project::load` requires the
+fields shown above and rejects unknown fields throughout the document.
+A schema change during prerelease can require a fresh snapshot.
 
 ### `source_file` and `source_sha256`
 
@@ -185,7 +183,8 @@ pub struct SendState {
 }
 ```
 
-Sends are captured by destination *name* rather than index, so a project saved against a session whose track ordering shifts still finds its target.
+Sends store their destination's name so they can find the track after
+reordering.
 
 ### `PluginParamOverride`
 
@@ -266,7 +265,7 @@ before a project reaches `apply`.
 
 ## SHA verification workflow
 
-The expected workflow:
+Compare mixer settings by saving a snapshot at each point in the performance.
 
 1. Save the `.neu` file.
 2. `neume project save FILE.neu --output set1.json`.

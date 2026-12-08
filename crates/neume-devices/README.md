@@ -8,10 +8,9 @@ profile a score can refer to.
 
 ## Purpose
 
-A profile names ports, channels, and controls for a piece of hardware. For
-instance, a profile can give a filter control a name and associate it with
-CC 70. The resolver compares the available identity information with the
-profiles you've registered.
+A profile names hardware ports, channels, and controls. You can give
+CC 70 a filter control name. The resolver matches the device's reported
+identity against the registered profiles.
 
 ## Highlights
 

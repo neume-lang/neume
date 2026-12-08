@@ -1,10 +1,9 @@
 # Realization: feasibility, preference, and materialization
 
-Realization is the explicit boundary between abstract musical structure and a
-concrete expression of it. It is not analysis, scheduling, rendering, or model
-validation.
+Realization chooses concrete musical structure from an abstract request.
+A materializer later prepares the selected structure for scheduling.
 
-`neume-realize` now implements the complete generic bounded path:
+`neume-realize` implements the bounded sequence below.
 
 ```mermaid
 flowchart LR
@@ -56,11 +55,10 @@ event list. Neume gives each stage its own validated carrier.
 - stable identity anchors; and
 - structural provenance.
 
-Construction checks that the analysis refers to the abstract diagram and that
-anchors name real abstract entities. The request identity is derived from all
-semantic fields. Changing material, target, capabilities, transform, policy,
-seed, or anchors therefore changes the request rather than an invisible
-runtime option.
+Construction checks that the analysis refers to the abstract diagram and
+that anchors name existing abstract entities. The request identity includes
+all semantic fields, so changes to material, target, capabilities,
+transform, policy, seed, or anchors produce a new identity.
 
 `structural_diff` reports these edits at their own level. Constructing a
 request records intent; it does not perform search.
@@ -84,7 +82,7 @@ seed path. A bounded generator can be exhaustive for its declared carrier, but
 the engine does not infer that it enumerates every musically possible
 realization.
 
-## Hard constraints are not large penalties
+## Hard constraint evaluation
 
 Hard evaluators and soft evaluators live in different registries.
 
@@ -142,10 +140,9 @@ fixtures and include a case where greedy selection loses. They also cover
 ties, unreachable states, anchors, entries, exits, splits, merges, omissions,
 doublings, tonal material, ratio-labelled material, and non-pitched material.
 
-“Exact” has a precise scope: the selected path is globally optimal in the
-finite candidate graph supplied by the registered generators and evaluators.
-It is not a proof that those generators model every choice a composer could
-have made.
+The selected path is globally optimal in the finite graph produced by
+the registered generators and evaluators. Any choice outside that graph
+is outside the optimization.
 
 `RealizationSearchResult` retains:
 
@@ -159,8 +156,8 @@ have made.
 
 ## Correspondence preserves identity through cardinality change
 
-A candidate correspondence is a labelled finite relation rather than a zip of
-two equal-length lists. It can therefore represent:
+A candidate stores a labelled finite relation between abstract and
+concrete entities. The relation can represent any of these branches.
 
 - one-to-one continuation;
 - one-to-many split or doubling;
@@ -168,9 +165,8 @@ two equal-length lists. It can therefore represent:
 - a target entry with no predecessor;
 - a source exit or omission with no successor.
 
-Stable anchors require a particular abstract/concrete branch. Instrument
-demands and assignments name concrete entity IDs rather than positions in a
-flattened event list.
+Stable anchors require a particular abstract-to-concrete branch.
+Instrument demands and assignments name concrete entity IDs.
 
 For one selected position, `RealizationSearchResult::finalize` constructs the
 fully validated `RealizationResult` accepted by materializers. It creates a
@@ -220,10 +216,9 @@ provenance. Each row retains:
 - materializer decisions; and
 - an exact materializer-supplied output fingerprint.
 
-Plan identity includes both the complete canonical event payload and the
-materializer fingerprint. Event payload changes therefore cannot collide
-merely because their timing is equal, even if a faulty materializer reuses a
-fingerprint.
+Plan identity includes the canonical event payload and the materializer
+fingerprint. Changing an event payload changes the identity even when the
+timing and materializer fingerprint stay the same.
 
 `MaterializationPlanCodec<E>` encodes the selected result, event pattern,
 controls, output fingerprints, and provenance under the strict
@@ -236,7 +231,7 @@ Playback, offline rendering, export, highlighting, and history all clone that
 same handle through `MaterializationUse`; they do not independently
 reconstruct events and risk identity drift.
 
-## What the implementation proves and what it does not
+## Implementation and test scope
 
 Implemented and tested:
 

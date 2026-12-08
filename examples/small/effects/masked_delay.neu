@@ -1,0 +1,31 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect panel.read(): Integer
+effect panel.shape(Integer): Integer
+
+reading(dial: Instance[panel], raw: Integer) = handler(dial, read=fn() => resume(raw), shape=fn(n) => resume(n))
+cap_at(value: Integer, ceiling: Integer) = if value > ceiling then ceiling else value
+limiter(dial: Instance[panel], ceiling: Integer) = handler(dial, {forward=[:read]}, shape=fn(n) => resume(cap_at(n, ceiling)))
+live_stack(dial: Instance[panel], raw: Integer, ceiling: Integer) = compose_handlers(reading(dial, raw), limiter(dial, ceiling))
+preview_stack(dial: Instance[panel], offset: Integer) = compose_handlers(reading(dial, offset), reading(dial, 0))
+
+# The direct read sees the meter at 0. The masked read sees the offset.
+# The open callback gets its reading from the outer MIDI stack.
+preview(dial: Instance[panel], offset: Integer, work: Function[Integer] !{| rest}) = handle(preview_stack(dial, offset), work() + mask(dial, perform dial.read()) - perform dial.read())
+
+mapped_cc(cc: Integer, offset: Integer, ceiling: Integer) = with instance dial : panel in
+    let layers = live_stack(dial, cc, ceiling)
+    handle(layers, perform dial.shape(preview(dial, offset, fn() => perform dial.read())))
+
+feedback_cc(cc: Integer) = mapped_cc(cc, 8, 95)
+mix_cc(cc: Integer) = mapped_cc(cc, 16, 110)
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using feedback_cc
+route knobs cc 71 -> repeats.'mix' using mix_cc

@@ -37,6 +37,7 @@ thiserror   = { workspace = true }
 
 [dev-dependencies]
 neume-cat = { path = "../neume-cat" }
+neume-standard = { path = "../neume-standard" }
 panproto-gat = { workspace = true }
 proptest = { workspace = true }
 tempfile = "3"

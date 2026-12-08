@@ -2,12 +2,11 @@
 
 `neume genres compose techno dub` combines registered genres with a default-mediated merge. The result keeps equal values, fills default-valued fields from either side, recursively merges records, and preserves the encounter order of list-valued preferences.
 
-Default mediation does not establish a categorical pushout. The shared theory
-is accurately named `DefaultMediatedMerge`: it states that the default yields
-on either side and that equal inputs are idempotent. On a closed, fixed-shape
-feature carrier under the default `take_right` policy, additional finite tests
-check associativity and the feature default as a two-sided identity. No
-categorical colimit or universal mediating arrow is claimed.
+`DefaultMediatedMerge` checks that the default yields on either side and
+that equal inputs are idempotent. Additional finite tests use the closed,
+fixed-shape feature carrier and `take_right` to check associativity and
+the two-sided identity. Those checks concern the merge operation. A
+categorical pushout would require a cocone and its universal property.
 
 ## The checked laws
 
@@ -39,7 +38,9 @@ array union. The test separately checks idempotence for every carrier element.
 This is exhaustive evidence for that supplied finite carrier, not
 certification of arbitrary values.
 
-The scope matters. `serde_json::Value` permits a path to change type between operands, such as an object on one side and a number on the other. The fixed-shape feature types do not do that, and the monoid result does not extend to arbitrary type-changing JSON.
+An arbitrary `serde_json::Value` can change type at a path, from an
+object in one operand to a number in the other. The tested carrier holds
+each field's type fixed, so the monoid result applies only to that carrier.
 
 ## Recursive merge rules
 

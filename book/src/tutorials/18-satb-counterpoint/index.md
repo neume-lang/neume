@@ -1,15 +1,13 @@
 # Complete two voices in a four-part texture
 
-Suppose you've written a soprano and a bass and want to give both
-singers something to work against. In the [jazz-keyboard tutorial](../17-tonal-jazz-keyboard/index.md),
-we compared possible voicings by looking at what happened when we
-moved from one to the next. Here we'll look across positions again,
-with two of the parts already written.
+Write the soprano and bass of a short chorale, then ask Neume to supply
+the alto and tenor. The search follows the same principle as the
+[jazz-keyboard tutorial](../17-tonal-jazz-keyboard/index.md), where one
+chord's voicing affects the next.
 
-SATB stands for soprano, alto, tenor, and bass. I'll use the first
-two chords of *Evening Canticle*. We can hear the soprano on its own,
-then find out what happens to the two notes we add between it and the
-bass when we ask the package to follow its chorale rules.
+SATB stands for soprano, alto, tenor, and bass. Start with the soprano
+from the first two chords of *Evening Canticle*, then add the other
+voices and listen to how the chorale rules govern the inner parts.
 
 1. [Write two harmonic frames](01-melody-and-harmonic-frames.md).
 2. [Hold on to the outer voices](02-anchors-and-rules.md).

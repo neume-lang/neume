@@ -12,7 +12,9 @@ use panproto_schema::{EdgeRule, Protocol, Schema, SchemaBuilder, SchemaError};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::elaborate::{CoreExpr, CoreForm, ExpandedProgram, QualifiedComponent, stable_core_id};
+use crate::elaborate::{
+    CoreExpr, CoreForm, DslType, ExpandedProgram, QualifiedComponent, stable_core_id,
+};
 
 const FORMAT_VERSION: u32 = 1;
 
@@ -30,6 +32,9 @@ struct Envelope {
 /// Invalid elaborated-program wire or identity graph.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum ElaboratedProgramCodecError {
+    /// A draft was supplied at the executable wire boundary.
+    #[error("unfilled hole ?{0}")]
+    Hole(String),
     /// JSON syntax or shape is invalid.
     #[error("invalid elaborated-program wire: {0}")]
     InvalidWire(String),
@@ -193,6 +198,10 @@ pub fn elaborated_program_schema() -> Result<Schema, SchemaError> {
         .vertex("source_identity", "record", None)?
         .vertex("lints", "sequence", None)?
         .vertex("lint", "record", None)?
+        .vertex("law_checks", "sequence", None)?
+        .vertex("law_check", "record", None)?
+        .vertex("lens_checks", "sequence", None)?
+        .vertex("lens_check", "record", None)?
         .vertex("text", "scalar", None)?
         .vertex("integer", "scalar", None)?
         .vertex("boolean", "scalar", None)?
@@ -220,6 +229,31 @@ pub fn elaborated_program_schema() -> Result<Schema, SchemaError> {
         .edge("definitions", "definition", "contains", Some("definition"))?
         .edge("definition", "text", "field", Some("name"))?
         .edge("definition", "expression", "field", Some("expression"))?
+        .edge(
+            "elaborated_program",
+            "law_checks",
+            "field",
+            Some("law_checks"),
+        )?
+        .edge("law_checks", "law_check", "contains", Some("check"))?
+        .edge(
+            "elaborated_program",
+            "lens_checks",
+            "field",
+            Some("lens_checks"),
+        )?
+        .edge("lens_checks", "lens_check", "contains", Some("check"))?
+        .edge("lens_check", "text", "field", Some("lens"))?
+        .edge("lens_check", "text", "field", Some("domain_id"))?
+        .edge("lens_check", "integer", "field", Some("wholes"))?
+        .edge("lens_check", "integer", "field", Some("parts"))?
+        .edge("lens_check", "integer", "field", Some("cases"))?
+        .edge("law_check", "text", "field", Some("law"))?
+        .edge("law_check", "text", "field", Some("handler"))?
+        .edge("law_check", "text", "field", Some("left"))?
+        .edge("law_check", "text", "field", Some("right"))?
+        .edge("law_check", "integer", "field", Some("cases"))?
+        .edge("law_check", "text", "field", Some("domain_id"))?
         .edge("expression", "core_id", "field", Some("id"))?
         .edge("expression", "source_span", "field", Some("source"))?
         .edge("expression", "dsl_type", "field", Some("inferred_type"))?
@@ -270,6 +304,9 @@ pub fn elaborated_program_schema() -> Result<Schema, SchemaError> {
 }
 
 fn validate_program(program: &ExpandedProgram) -> Result<(), ElaboratedProgramCodecError> {
+    if let Some(hole) = program.holes.first() {
+        return Err(ElaboratedProgramCodecError::Hole(hole.name.clone()));
+    }
     let mut aliases = BTreeSet::new();
     for (package, _, alias) in &program.packages {
         PackageId::new(package.clone())
@@ -322,7 +359,32 @@ fn validate_expression(
     ids.insert(expression.id.clone());
 
     match &expression.form {
-        CoreForm::Literal(_) | CoreForm::Reference(_) => {}
+        CoreForm::Literal(_)
+        | CoreForm::Reference(_)
+        | CoreForm::InstanceRef(_)
+        | CoreForm::ScorePattern(_) => {}
+        CoreForm::MidiCcTransitions(table) => {
+            if !crate::elaborate::valid_cc_transitions(table) {
+                return Err(ElaboratedProgramCodecError::InvalidWire(
+                    "invalid MIDI CC transition table".to_owned(),
+                ));
+            }
+        }
+        CoreForm::PerformanceMacro(table) => {
+            if !table.is_valid() {
+                return Err(ElaboratedProgramCodecError::InvalidWire(
+                    "invalid performance macro table".to_owned(),
+                ));
+            }
+        }
+        CoreForm::Hole(name) => return Err(ElaboratedProgramCodecError::Hole(name.clone())),
+        CoreForm::Project { record, .. } => validate_expression(record, ids)?,
+        CoreForm::UpdateRecord { record, fields } => {
+            validate_expression(record, ids)?;
+            for field in fields.values() {
+                validate_expression(field, ids)?;
+            }
+        }
         CoreForm::Component {
             identity,
             arguments,
@@ -351,12 +413,14 @@ fn validate_expression(
             validate_expression(first, ids)?;
             validate_expression(second, ids)?;
         }
-        CoreForm::Parallel { left, right } => {
+        CoreForm::Parallel { left, right } | CoreForm::IntegerOp { left, right, .. } => {
             validate_expression(left, ids)?;
             validate_expression(right, ids)?;
         }
         CoreForm::Focus { transform, .. } => validate_expression(transform, ids)?,
-        CoreForm::Context { value, .. } => validate_expression(value, ids)?,
+        CoreForm::Context { value, .. } | CoreForm::Resume(value) => {
+            validate_expression(value, ids)?;
+        }
         CoreForm::Realize {
             value,
             realizer,
@@ -373,10 +437,105 @@ fn validate_expression(
                 validate_expression(constraint, ids)?;
             }
         }
-        CoreForm::Function { body, .. } => validate_expression(body, ids)?,
-        CoreForm::Call { arguments, .. } => {
+        CoreForm::Function { body, .. }
+        | CoreForm::WithInstance { body, .. }
+        | CoreForm::Mask { body, .. } => {
+            validate_expression(body, ids)?;
+        }
+        CoreForm::Call { arguments, .. }
+        | CoreForm::ForeignCall { arguments, .. }
+        | CoreForm::Perform { arguments, .. }
+        | CoreForm::ScoreTransform { arguments, .. }
+        | CoreForm::Finite { arguments, .. } => {
             for child in arguments {
                 validate_expression(child, ids)?;
+            }
+        }
+        CoreForm::Invoke {
+            callee, arguments, ..
+        } => {
+            validate_expression(callee, ids)?;
+            for child in arguments {
+                validate_expression(child, ids)?;
+            }
+        }
+        CoreForm::Handle { body, clauses, .. } => {
+            validate_expression(body, ids)?;
+            for clause in clauses.values() {
+                validate_expression(clause, ids)?;
+            }
+        }
+        CoreForm::HandlerValue {
+            clauses,
+            state,
+            forward,
+            ..
+        } => {
+            if forward
+                .iter()
+                .any(|operation| clauses.contains_key(operation))
+            {
+                return Err(ElaboratedProgramCodecError::InvalidWire(
+                    "handler clause also appears in the forwarding set".to_owned(),
+                ));
+            }
+            if let Some(state) = state {
+                validate_expression(state, ids)?;
+            }
+            for clause in clauses.values() {
+                validate_expression(clause, ids)?;
+            }
+        }
+        CoreForm::ComposeHandlers(operands) => {
+            if !(2..=crate::elaborate::MAX_HANDLER_LAYERS).contains(&operands.len()) {
+                return Err(ElaboratedProgramCodecError::InvalidWire(
+                    "invalid number of handler composition operands".to_owned(),
+                ));
+            }
+            for operand in operands {
+                validate_expression(operand, ids)?;
+            }
+        }
+        CoreForm::ResumeWith { value, state } => {
+            validate_expression(value, ids)?;
+            validate_expression(state, ids)?;
+        }
+        CoreForm::HandleWith {
+            handler,
+            body,
+            visible,
+        } => {
+            if !visible.is_empty() {
+                let layers = match &handler.ty {
+                    DslType::HandlerStack(layers) => layers.len(),
+                    DslType::Handler { .. } => 1,
+                    _ => 0,
+                };
+                if visible.len() != layers || visible.iter().all(Option::is_none) {
+                    return Err(ElaboratedProgramCodecError::InvalidWire(
+                        "clause visibility must match the installed handler layers".to_owned(),
+                    ));
+                }
+            }
+            validate_expression(handler, ids)?;
+            validate_expression(body, ids)?;
+        }
+        CoreForm::Bind { value, body, .. } => {
+            validate_expression(value, ids)?;
+            validate_expression(body, ids)?;
+        }
+        CoreForm::Select { value, cases } => {
+            validate_expression(value, ids)?;
+            for case in cases {
+                if let Some(guard) = &case.guard {
+                    validate_expression(guard, ids)?;
+                }
+                validate_expression(&case.body, ids)?;
+            }
+        }
+        CoreForm::Variant { payload, .. } => {
+            if let Some(payload) = payload {
+                validate_expression(payload, ids)?;
             }
         }
     }
@@ -464,6 +623,9 @@ mod tests {
         });
 
         ExpandedProgram {
+            holes: Vec::new(),
+            law_checks: Vec::new(),
+            lens_checks: Vec::new(),
             packages: vec![(
                 component.package.clone(),
                 component.version,

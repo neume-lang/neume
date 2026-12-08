@@ -1,0 +1,17 @@
+@bpm 96
+@root 'D4'
+@scale :rast
+@tuning :maqam_24edo
+
+Part = axis(:call, :repeats, :answer)
+ScoreSlot = axis(:opening, :turn, :copies)
+
+material : FamilyBy[Part, {repeats: Integer, answer: Pattern, call: Pattern}]
+material = family(Part, "^1 ~ ^2 ^3", 2, "^4 ^3 ~ ^1")
+
+order = index_map(ScoreSlot, Part, :call, :answer, :repeats)
+form = reindex(material, order)
+repeats = form[ScoreSlot.copies]
+
+repeat_phrase(phrase: Pattern, copies: Integer) = phrase |> repeat(copies)
+voice lead on default = repeat_phrase(form[ScoreSlot.opening], repeats) >> form[ScoreSlot.turn]

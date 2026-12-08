@@ -1,9 +1,7 @@
 # 3. Build a bass phrase
 
-How can you tell where a four-bar bass figure ends if all four bars
-are the same? You can count from the start, but after a while any of
-the bars sounds as though it could be the first. I'll keep most of
-the pitches on D2 and change one note to give us an audible boundary.
+Turn four copies of a one-bar bass figure into a phrase by changing its
+last D to F. Listen for that F at the end of the fourth bar.
 
 ## Start with one bar
 
@@ -26,9 +24,8 @@ neume play microhouse.neu --output bass-repeat.wav --seconds 8
 
 ## Change the end of the phrase
 
-Add `sub_b` after `sub_a`. I've replaced the last D with F. Replace
-the bass voice so that it plays the altered version once, after
-three copies of `sub_a`.
+Add `sub_b` after `sub_a` and give it F for its last note. Replace the
+bass voice so it plays three copies of `sub_a` followed by `sub_b`.
 
 ```neume
 let sub_b = "~ d2 ~ d2 ~ d2 ~ f2"

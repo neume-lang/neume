@@ -1,8 +1,8 @@
 # Neume fuzzing
 
-If you change a parser, choose the target that reads its input. For
-instance, `native_and_mini` exercises `.neu` source and mini-notation,
-while `score_importers` exercises three interchange formats.
+Choose a fuzz target for the input its parser accepts. `native_and_mini`
+exercises `.neu` source and mini-notation. `score_importers` exercises
+three interchange formats.
 
 Install the runner and list the targets from the checkout.
 

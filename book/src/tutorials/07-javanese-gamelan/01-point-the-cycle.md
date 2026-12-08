@@ -1,10 +1,9 @@
 # Hear the punctuation of a larger cycle
 
-I'm going to start with the part that lets us find our place.
-One pulse is a quarter note in this example, so 32 pulses take
-eight bars. The punctuation gives us strokes at several points
-within that time. You can hear it on its own by leaving the
-`low_outline` voice out of the download for one pass.
+Start with the punctuation alone. In this 32-pulse cycle, each pulse is
+a quarter note and the gong returns after eight bars. Leave out the
+`low_outline` voice in the downloaded score to hear where the other
+strokes fall between gong strokes.
 
 ```neume
 {{#include ../../../../examples/book/javanese/lesson-01-gongan.neu:cycle}}
@@ -27,11 +26,9 @@ easy to count.
 {{#include ../../../../examples/book/javanese/lesson-01-gongan.neu:outline}}
 ```
 
-Here's what to listen for in the two parts together. The low
-outline has the same kind of attack at each bar, while the
-punctuation distinguishes positions within the longer cycle.
-See if you can hear the stroke that tells you you've come all
-the way around. The longer example draws its sléndro sanga
+Count bars using the low notes and listen for the gong that closes the
+cycle. The intervening punctuation tells you where you are in the
+eight-bar span. The longer example draws its sléndro sanga
 material from the documented context described in its source.
 
 ```sh

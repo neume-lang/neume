@@ -31,7 +31,7 @@
 //! samples buffered since the previous stop do not leak into the take.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::time::Instant;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -84,6 +84,51 @@ pub enum AudioInError {
     },
 }
 
+/// Latest normalized levels of the physical input channels, before audio mapping.
+#[derive(Clone)]
+pub struct AudioInputLevels(Arc<[AtomicU64]>);
+
+impl AudioInputLevels {
+    fn new(channels: u16) -> Self {
+        Self((0..channels).map(|_| AtomicU64::new(0)).collect())
+    }
+
+    /// Read a one-based channel and its capture revision, if a valid block arrived.
+    #[must_use]
+    pub fn latest(&self, channel: u16) -> Option<(f32, u32)> {
+        let packed = self
+            .0
+            .get(usize::from(channel.checked_sub(1)?))?
+            .load(Ordering::Acquire);
+        let revision = (packed >> 32) as u32;
+        let sample = f32::from_bits(packed as u32);
+        (revision != 0 && sample.is_finite()).then_some((sample, revision))
+    }
+
+    fn observe<T: Copy>(&self, samples: &[T], frame_clock: usize, convert: impl Fn(T) -> f32) {
+        let channels = self.0.len();
+        let frames = samples.len() / channels;
+        let averaged = frames.min(32);
+        if averaged == 0 {
+            return;
+        }
+        let tail = &samples[(frames - averaged) * channels..frames * channels];
+        let revision = (frame_clock % (u32::MAX as usize) + 1) as u64;
+        for (channel, level) in self.0.iter().enumerate() {
+            let sum = tail[channel..]
+                .iter()
+                .step_by(channels)
+                .map(|&s| convert(s))
+                .sum::<f32>();
+            let sample = sum / averaged as f32;
+            level.store(
+                (revision << 32) | u64::from(sample.to_bits()),
+                Ordering::Release,
+            );
+        }
+    }
+}
+
 /// Open audio input stream + write side of the ring buffer.
 pub struct AudioInput {
     stream: Stream,
@@ -102,10 +147,17 @@ pub struct AudioInput {
     /// trusted. The control side observes this together with the output latch
     /// and prepares one duplex recovery transaction.
     stream_failed: Arc<AtomicBool>,
+    levels: AudioInputLevels,
     started: bool,
 }
 
 impl AudioInput {
+    /// Share the latest physical levels with a live control consumer.
+    #[must_use]
+    pub fn levels(&self) -> AudioInputLevels {
+        self.levels.clone()
+    }
+
     /// Open the default input device. The callback pushes whole
     /// interleaved frames into the shared ring buffer; if the ring is
     /// full the newest frames are dropped in whole so the input never
@@ -258,11 +310,18 @@ impl AudioInput {
         .map_err(|error| AudioInError::NoConfig(error.to_string()))?;
         let err_fn = move |err| note_input_stream_error(&err, &stream_failed_cb);
 
+        let levels = AudioInputLevels::new(hardware_channels);
+        let callback_levels = levels.clone();
         let stream = match format {
             SampleFormat::F32 => device
                 .build_input_stream(
                     config,
                     move |buf: &[f32], info| {
+                        callback_levels.observe(
+                            buf,
+                            frame_clock_cb.load(Ordering::Relaxed),
+                            |sample| sample,
+                        );
                         if let Some(map) = &channel_map {
                             push_mapped_block(
                                 &mut prod,
@@ -294,6 +353,11 @@ impl AudioInput {
                 .build_input_stream(
                     config,
                     move |buf: &[i16], info| {
+                        callback_levels.observe(
+                            buf,
+                            frame_clock_cb.load(Ordering::Relaxed),
+                            Sample::to_sample,
+                        );
                         if let Some(map) = &channel_map {
                             push_mapped_block_from::<i16>(
                                 &mut prod,
@@ -325,6 +389,11 @@ impl AudioInput {
                 .build_input_stream(
                     config,
                     move |buf: &[u16], info| {
+                        callback_levels.observe(
+                            buf,
+                            frame_clock_cb.load(Ordering::Relaxed),
+                            Sample::to_sample,
+                        );
                         if let Some(map) = &channel_map {
                             push_mapped_block_from::<u16>(
                                 &mut prod,
@@ -364,6 +433,7 @@ impl AudioInput {
                 dropped_frames,
                 latency_telemetry,
                 stream_failed,
+                levels,
                 started: false,
             },
             RingConsumer {
@@ -409,11 +479,18 @@ impl AudioInput {
         .map_err(|error| AudioInError::NoConfig(error.to_string()))?;
         let err_fn = move |err| note_input_stream_error(&err, &stream_failed_cb);
 
+        let levels = AudioInputLevels::new(hardware_channels);
+        let callback_levels = levels.clone();
         let stream = match format {
             SampleFormat::F32 => device
                 .build_input_stream(
                     config,
                     move |buf: &[f32], info| {
+                        callback_levels.observe(
+                            buf,
+                            frame_clock_cb.load(Ordering::Relaxed),
+                            |sample| sample,
+                        );
                         push_bridge_frames(
                             &mut producer,
                             buf,
@@ -438,6 +515,11 @@ impl AudioInput {
                 .build_input_stream(
                     config,
                     move |buf: &[i16], info| {
+                        callback_levels.observe(
+                            buf,
+                            frame_clock_cb.load(Ordering::Relaxed),
+                            Sample::to_sample,
+                        );
                         push_bridge_frames(
                             &mut producer,
                             buf,
@@ -462,6 +544,11 @@ impl AudioInput {
                 .build_input_stream(
                     config,
                     move |buf: &[u16], info| {
+                        callback_levels.observe(
+                            buf,
+                            frame_clock_cb.load(Ordering::Relaxed),
+                            Sample::to_sample,
+                        );
                         push_bridge_frames(
                             &mut producer,
                             buf,
@@ -493,6 +580,7 @@ impl AudioInput {
             dropped_frames,
             latency_telemetry,
             stream_failed,
+            levels,
             started: false,
         })
     }
@@ -1106,6 +1194,23 @@ mod tests {
                 channels,
             },
         )
+    }
+
+    #[test]
+    fn physical_levels_keep_channels_and_convert_integer_capture() {
+        let levels = AudioInputLevels::new(2);
+        assert_eq!(levels.latest(1), None);
+        levels.observe(&[8192i16, -16384, 16384, -8192], 0, Sample::to_sample);
+        assert_eq!(levels.latest(0), None);
+        assert_eq!(levels.latest(1), Some((0.375, 1)));
+        assert_eq!(levels.latest(2), Some((-0.375, 1)));
+        assert_eq!(levels.latest(3), None);
+        levels.observe(&[32768u16, 49152], 2, Sample::to_sample);
+        assert_eq!(levels.latest(1), Some((0.0, 3)));
+        assert_eq!(levels.latest(2), Some((0.5, 3)));
+        levels.observe(&[0.125, f32::NAN], 3, |sample| sample);
+        assert_eq!(levels.latest(1), Some((0.125, 4)));
+        assert_eq!(levels.latest(2), None);
     }
 
     #[test]

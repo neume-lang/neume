@@ -14,7 +14,9 @@ include     = [
     "build.rs",
     "src/lib.rs",
     "src/parser.c",
+    "src/scanner.c",
     "src/tree_sitter/*.h",
+    "revisions/**",
     "queries/*.scm",
     "grammar.js",
     "tree-sitter.json",
@@ -27,6 +29,9 @@ workspace = true
 
 [lib]
 path = "src/lib.rs"
+
+[features]
+migration = []
 
 [dependencies]
 tree-sitter-language = "0.1"

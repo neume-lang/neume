@@ -1,12 +1,10 @@
 # Listen to a Neume preview in JUCE
 
-Suppose we want to hear the same Neume events in a standalone
-app and in a DAW. JUCE gives us a processor entry point that can
-run in either place. We give the Neume SDK its sample positions
-and stereo buffers, and it renders a prepared schedule into them.
-Choose *Cycle Flower* to hear the cycle roles or *Yaman in Teental*
-to hear a tuning and a moving synth parameter. The processor embeds
-both fixtures and saves the identity of the one you select.
+The same JUCE processor plays prepared Neume schedules in the standalone
+app and the DAW. It passes sample positions and stereo buffers to the
+Neume SDK. Select *Cycle Flower* to hear the cycle roles or *Yaman in
+Teental* to hear a tuning and a changing synth parameter. The processor
+embeds both scores and saves the chosen one in its state.
 [Shared scores and previews](../shared/README.md)
 
 ## Build and run

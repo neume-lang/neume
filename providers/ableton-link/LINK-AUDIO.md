@@ -1,9 +1,9 @@
 # Link Audio channels and timing
 
-Link Audio lets you send audio to another Link peer and select a channel from
-that peer. The Neume provider uses the same `AblLink` object for audio, tempo,
-phase and transport. Use the channel ID to keep a selection across a rename
-or reconnect.
+Publish audio to a Link peer or subscribe to one of its channels. The
+provider uses the same `AblLink` object for audio, tempo, phase, and
+transport. Select a channel by its ID to keep it across a rename or
+reconnect.
 
 ## Availability
 
@@ -46,9 +46,9 @@ maps both foreign begin and end beats through a captured local session state.
 Sequence gaps, out-of-order packets, disconnects, reconnects, oversize input,
 and queue overflow update distinct telemetry fields.
 
-Incoming format changes reuse `LinkAudioFormat::adaptation_config`, which
-returns Neume's existing `AsyncBridgeConfig`. The provider does not contain a
-second resampler or a competing clock-domain policy.
+`LinkAudioFormat::adaptation_config` returns Neume's existing
+`AsyncBridgeConfig` for incoming format changes. The stream uses
+Neume's shared resampler and clock adaptation.
 
 `SimulatedLinkAudioProvider` remains useful for deterministic lifecycle,
 identity, queue, and telemetry tests. Its results are simulator evidence only.

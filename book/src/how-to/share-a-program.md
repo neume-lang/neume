@@ -1,15 +1,13 @@
 # Share an editable program on AT Protocol
 
-Suppose a collaborator wants to change your voicing. They can download
-the `.neu` file and work in Neume. A client that works in JSON can use
-the same program's *syntax tree*. It can find the voicing call, change
-one argument, and write the result back as source. Both views belong
-to an exact revision that the collaborator can cite.
+Share a `.neu` file and its JSON syntax tree as one revision. A
+collaborator can cite that revision, edit the source in Neume, or
+change the voicing call in a JSON client and export the result as source.
 
 ## Write and read the program as JSON
 
-I'll use the small voicing example from the jazz tutorial. You can
-substitute any `.neu` file. These commands run from the checkout.
+Run these commands from the checkout. Substitute your `.neu` file for the
+jazz tutorial's voicing example.
 
 ```console
 cargo run --locked -p neume-atproto -- encode-program \
@@ -54,9 +52,9 @@ project bundle you intend to share. [Project bundles](../reference/project-bundl
 When you import a revision, keep its `origin.json`. It has the
 revision URI and CID. Use it with `--remix-of` if you're starting a
 separate composition. To move the original composition's pointer
-forward, use `--parent` with its currently selected revision. This
-gives each edit a definite starting point, even if two people use
-the same title for their work.
+forward, use `--parent` with its currently selected revision. The
+revision reference identifies the exact source even when compositions
+share a title.
 
 The supplied client uses a disposable local PDS. See the score-sharing
 reference for the schema authority required to publish these Lexicons

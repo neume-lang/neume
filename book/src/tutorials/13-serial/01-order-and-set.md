@@ -1,9 +1,8 @@
 # Distinguish order from membership
 
-A *pitch class* groups pitches an octave apart. I'll write C as `0`
-and count up in semitones, so that E is `4` whether we play it just above
-middle C or an octave higher. Let's store the same four classes twice
-in `series.neu`.
+A *pitch class* groups pitches an octave apart. Number the classes from
+C as `0`, counting up in semitones. E is `4` in any octave. Store the
+same four pitch classes twice in `series.neu`.
 
 ```neume
 use org.neume.theory.pitch_class_set_serial exposing [ordered_series, pitch_class_set, interval_class_vector]
@@ -12,10 +11,9 @@ source = ordered_series([0, 1, 4, 6])
 members = pitch_class_set([0, 1, 4, 6])
 ```
 
-Imagine appending another `0` to the arrays. The series would have five
-positions. The set would still have four members, since the C at the end
-is a member already. Keep the original four entries and count the
-intervals between the members.
+Appending a second `0` would give the series five positions, but the set
+would still have four members. Keep the original four entries and count
+the intervals between members.
 
 ```neume
 intervals = interval_class_vector(members)

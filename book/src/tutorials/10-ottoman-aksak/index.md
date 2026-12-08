@@ -1,15 +1,11 @@
 # Compose with Aksak usul
 
-In the clave lesson, we could count the same number of steps
-between the start of either side and the next. In Aksak, what
-we can count as the eighth notes form groups of 2+2+2+3. Tap
-the opening of each group and you'll hear a longer gap on the
-way back to the beginning.
+Tap the starts of four groups of eighth notes, counting 2+2+2+3. In
+Aksak, the gap from the fourth tap back to the first is the longest.
 
-We'll use those group lengths to lay out the cycle, then put
-six *darb* (named strokes) in their places. Once we can hear
-the difference between a group boundary and a stroke, we'll
-put a phrase against the long group.
+Lay out the cycle in four groups, then place the six *darb*, or named
+strokes. Put the end of a phrase in the three-count group and listen to
+how it falls against the strokes.
 
 ## Work through the score
 
@@ -21,11 +17,10 @@ put a phrase against the long group.
 ## Where the nine units come from
 
 The TDV İslâm Ansiklopedisi describes Aksak as an *usul* with
-nine time units and six darb. Its entry on usul relates the
-stroke syllables to hand actions and explains why their
-weight differs. I'll use kit sounds to keep the stroke
-starts distinct. You can use İnce's description to compare
-terms in the teaching material.
+nine time units and six darb. The entry on usul relates the stroke
+syllables to hand actions and explains why their weight differs. The
+score uses distinct kit sounds for the stroke starts. İnce compares
+terminology from the teaching material.
 [TDV, *Aksak*](https://islamansiklopedisi.org.tr/aksak) ·
 [TDV, *Usul*](https://islamansiklopedisi.org.tr/usul--musiki) ·
 [İnce 2019](https://dergipark.org.tr/en/pub/istem/article/558066)

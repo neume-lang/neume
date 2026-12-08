@@ -1,8 +1,8 @@
 # Release readiness gate
 
-Review the exact artifacts you intend to publish. The `release-candidate`
-job collects the installed-artifact reports and external review records. A
-designated maintainer approves that candidate through `release-readiness`.
+The `release-candidate` job collects installed-artifact reports and external
+review records for a single set of artifacts. A designated maintainer
+approves that set through `release-readiness`.
 
 ## Prepare the candidate
 
@@ -12,17 +12,18 @@ version, full workflow commit, and SHA-256 of the candidate `SHA256SUMS` in
 each report. Compare the asset claims with the manifest and resolve blockers
 for each shipped surface before preparing a candidate.
 
-With four passing reports and the required approvals below, the job writes
-`release-candidate.json`. Its digest in the workflow summary identifies the
-candidate a reviewer is being asked to approve. [Installed artifact rehearsal](../rehearsal/README.md)
+With four passing reports and the required evidence below, the job writes
+`release-candidate.json`. Use the digest in the workflow summary to identify
+the candidate under review.
+[Installed artifact rehearsal](../rehearsal/README.md)
 
 ## Record the external reviews
 
-For each record in `evidence/`, keep the detailed evidence within the
-appropriate access boundary and commit the approved record and the safe
-artifact it names. Include the candidate version, a relative artifact path
-and SHA-256, reviewer names, a review timestamp, and a durable decision
-reference. The artifact must be a regular file inside this directory. If
+Commit each approved record under `evidence/` with the artifact it names.
+Keep private details with the reviewers who have access to them. Each
+record includes the candidate version, the artifact's relative path and
+SHA-256, the reviewers' names, the review timestamp, and a durable decision
+reference. The artifact must be a regular file inside `release/readiness/`. If
 validation fails, check for a path escape, a symlink, an unknown key, an
 over-limit input, a placeholder, or stale evidence.
 

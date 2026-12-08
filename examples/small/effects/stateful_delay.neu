@@ -1,0 +1,20 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=1
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect slew.push(Integer): Integer
+effect slew.read(): Integer
+
+step_up(current: Integer, target: Integer) = if target > current + 8 then current + 8 else target
+step_toward(current: Integer, target: Integer) = if target < current - 8 then current - 8 else step_up(current, target)
+
+glide(initial: Integer) = handler(slew, {state=initial}, push=fn(held, target) => resume(held, step_toward(held, target)), read=fn(held) => resume(held))
+next_feedback(target: Integer) = let before = perform slew.push(target) in let level = perform slew.read() in (level, level)
+slew_cc(previous: Integer, input: Integer) = handle(glide(previous), next_feedback(input))
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using slew_cc

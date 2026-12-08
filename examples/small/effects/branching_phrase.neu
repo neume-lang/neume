@@ -1,0 +1,12 @@
+@bpm 108
+
+bus bells : synth 'epiano'
+
+effect variation.pick(): Integer
+effect variation.offset(): Integer
+
+duet = handler(variation, Pattern, {state=0, resumes=2}, pick=fn(base) => resume(0, base + 2) || resume(7, base - 2), offset=fn(base) => resume(base))
+notes(octave: Integer) = let interval = perform variation.pick() in let offset = perform variation.offset() in "C4 ~ E4 G4" |> transpose(octave + interval + offset)
+
+voice answer on bells = handle(duet, notes(0))
+section 'Two answers' bars 0..4 voices all

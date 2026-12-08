@@ -8,10 +8,10 @@ renders them in blocks.
 
 ## Purpose
 
-When a note begins partway through the next output block, the tempo map
-gives its frame position. The scheduler keeps the note at its offset
-within that block. Live and offline playback share these primitives for instruments,
-clips, click, inserts, sends, and groups.
+The tempo map converts a note onset to an audio frame. The scheduler
+retains the note's exact offset within its output block. Live and offline
+renders use the same scheduling primitives for instruments, clips, click,
+inserts, sends, and groups.
 
 ## Highlights
 

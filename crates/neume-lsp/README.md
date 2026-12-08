@@ -1,11 +1,8 @@
 # neume-lsp
 
-If you're writing a Neume editor integration, use `neume-lsp` to get
-diagnostics, completion, hover, definitions, references, rename, formatting,
-and semantic tokens over the Language Server Protocol. It uses the parser,
-source identities, and package contracts used by the CLI. For instance,
-completion after a package import reflects the contracts in the server's
-registry.
+`neume-lsp` provides diagnostics, completion, hover, definitions, references,
+rename, formatting, and semantic tokens over the Language Server Protocol.
+It uses the same parser, source identities, and package contracts as the CLI.
 
 The VS Code extension normally starts the matching bundled server. For a
 different editor, launch the binary as a child process and send

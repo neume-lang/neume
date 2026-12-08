@@ -1,10 +1,8 @@
 # Browser runtime
 
-Suppose you want a browser to render a Neume score and keep it editable
-when you reload the page. The portable compiler can parse and schedule
-the score in WebAssembly. The renderer consumes batches of scheduled
-events, and the storage example shows how to retain the project revision
-that produced them.
+The WebAssembly compiler parses and schedules a Neume score in the browser.
+The renderer reads event batches, and the storage fixture shows how to
+restore the project revision that produced those events after a reload.
 
 ## Render a schedule
 
@@ -33,5 +31,12 @@ and reload from a previous valid revision.
 
 Author and perform scores with the native CLI or TUI. The browser runtime
 and its fixtures are interfaces for developers building a browser host.
+Use the portable compiler to prepare typed scores, run lens and
+handler law checks, and build macro tables. Attach a compatible provider
+in the application if a score reads external calibration data. The
+AudioWorklet fixture renders prepared events. Direct MIDI, CV, and
+hosted plugin routes run in the native session.
+[Checked effects across hosts](integration-contracts.md#checked-effects-across-hosts) ·
+[Runtime providers](integration-contracts.md#runtime-providers)
 [Feature availability](roadmap-boundaries.md) ·
 [Portable semantic boundary](../explanation/architecture.md#portable-semantic-boundary)

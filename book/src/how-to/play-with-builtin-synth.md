@@ -1,9 +1,8 @@
 # Play through the built-in synth
 
-When a score renders to WAV but you want to hear it as you edit, give
-Neume a physical output to open. An *audio profile* names the device
-and describes the stream it should open on that device. I'll call the
-profile `studio.toml` and use `hello.neu` from the first tutorial.
+For live playback, give Neume an *audio profile* that identifies the
+output device and its stream settings. The commands below use
+`studio.toml` and the first tutorial's `hello.neu`.
 
 ## Create a profile from the device catalog
 
@@ -15,9 +14,9 @@ cp examples/audio/studio.example.toml studio.toml
 neume play --list-devices --json
 ```
 
-Use the output descriptor's backend and `backend_device_id`. The
-display name is for you to read. Choose a format, channel count,
-rate, and buffer size from the same device's supported configurations.
+Copy `backend` and `backend_device_id` from the output descriptor. Choose
+a format, channel count, sample rate, and buffer size that the device lists
+as supported.
 [Audio profile fields](../reference/audio-profiles.md)
 
 ```console
@@ -40,9 +39,8 @@ neume play hello.neu --project-specification piece.neume-spec.toml --project-loc
 
 ## Override selected fields for one invocation
 
-Here's a stereo override for a device that offers 96 kHz and a
-512-frame buffer. Every flag in this command changes one part of the
-selection for this invocation.
+Use these options to request stereo output at 96 kHz with a 512-frame
+buffer for one run. The device must support that configuration.
 
 ```console
 neume play hello.neu --audio-profile studio.toml \
@@ -74,9 +72,8 @@ A session with `loop` declarations continues by default. Pass
 
 ## Launch a specific scene
 
-With a score that declares a scene called `main`, select it at startup
-using `--scene main`. For instance, use a scene name from the TUI
-lesson in the command below. [TUI scene example](../tutorials/05-tui-tour.md)
+Use `--scene main` to launch a scene named `main` at startup. Substitute a
+scene from your score or from the TUI tutorial. [TUI scene example](../tutorials/05-tui-tour.md)
 
 ```console
 neume play FILE.neu --audio-profile studio.toml --scene main

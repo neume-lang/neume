@@ -1,9 +1,9 @@
 # Retune one partial
 
-Let's hold the lower wave at 110 Hz and move the upper one from 165 Hz
-to 176 Hz. A *retuning point* gives the whole list of ratios at a
-particular tick. Note that we write `1/1` in both lists. That specifies
-where the lower partial is while the other one is moving.
+Hold the lower wave at 110 Hz and move the upper one from 165 Hz to 176
+Hz. A *retuning point* gives the list of frequency ratios at a
+particular tick. Use `1/1` for the lower wave in both lists to hold it
+at the reference frequency.
 
 Add `retuning_point`, `retuning_trajectory`, `realization_plan`, and
 `with_retuning` to the `exposing` list. Then attach the two points to the
@@ -27,6 +27,6 @@ in. The calculation for the upper partial is `110 × 8/5 = 176`. You
 can read the list for `turn` in index order because we made `root` index
 1 and `upper` index 2. A third ratio would require a third partial.
 
-So far we've written values at two points in time. What you hear between
-those points depends on what can play the plan. Let's try a target that
-has only fixed note numbers. [Next, choose a playback target](03-target-realization.md)
+A target with fixed MIDI note numbers can approximate the opening
+frequencies. The next lesson shows how to select that target.
+[Next, choose a playback target](03-target-realization.md)

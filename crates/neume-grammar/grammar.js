@@ -60,6 +60,7 @@ module.exports = grammar({
 
   conflicts: $ => [
     [$.section_decl],
+    [$.value_param, $._atom_expr],
   ],
 
   rules: {
@@ -95,6 +96,10 @@ module.exports = grammar({
       seq($.let_decl,         $._newline),
       seq($.use_decl,         $._newline),
       seq($.type_signature_decl, $._newline),
+      seq($.effect_decl,      $._newline),
+      seq($.effect_law_decl,  $._newline),
+      seq($.handler_law_check, $._newline),
+      seq($.lens_law_check,   $._newline),
       seq($.value_decl,       $._newline),
       seq($.import_decl,      $._newline),
       seq($.export_decl,      $._newline),
@@ -114,12 +119,16 @@ module.exports = grammar({
       seq($.tempo_event,      $._newline),
       seq($.input_decl,       $._newline),
       seq($.route_decl,       $._newline),
+      $.performance_route,
       seq($.midi_clock_decl,  $._newline),
       $.improv_decl,
       $.transform_decl,
       $.role_voices_decl,
       $.module_decl,
+      $.module_signature,
+      seq($.module_application, $._newline),
       $.macro_decl,
+      seq($.performance_macro, $._newline),
       $.mapping_decl,
       $.surface_decl,
       $.zoom_block,
@@ -450,13 +459,43 @@ module.exports = grammar({
     ),
 
     type_signature_decl: $ => seq(
-      field('name', $.identifier),
+      field('name', choice($.identifier, alias('signature', $.identifier), alias('effect', $.identifier), alias('check', $.identifier))),
       ':',
       field('annotation', $._type_expr),
+      optional(field('effects', $.effect_row)),
+    ),
+
+    effect_row: $ => seq(
+      '!', '{', optional(field('instances', commaSep1($.identifier))),
+      optional(seq('|', field('tail', $.identifier),
+        optional(seq('lacks', field('lacks', commaSep1($.identifier)))))),
+      '}',
+    ),
+
+    effect_decl: $ => seq(
+      'effect', field('instance', choice($.identifier, alias('law', $.identifier))), '.', field('operation', $.identifier),
+      '(', optional(field('parameters', commaSep1($._nested_type_expr))), ')',
+      ':', field('result', $._nested_type_expr),
+      optional(seq('using', field('elaborator', $.identifier))),
+    ),
+
+    effect_law_decl: $ => seq(
+      'effect', 'law', field('instance', $.identifier), '.', field('name', $.identifier),
+      '=', field('left', $.identifier), '==', field('right', $.identifier),
+    ),
+
+    handler_law_check: $ => seq(
+      'check', 'law', field('instance', $.identifier), '.', field('name', $.identifier),
+      'using', field('handler', $.identifier), 'over', field('domains', $.list_expr),
+    ),
+
+    lens_law_check: $ => seq(
+      'check', 'lens', field('name', choice($.identifier, $.qualified_ident)),
+      'over', '[', field('wholes', $._expr), ',', field('parts', $._expr), ']',
     ),
 
     value_decl: $ => seq(
-      field('name', $.identifier),
+      field('name', choice($.identifier, alias('signature', $.identifier), alias('effect', $.identifier), alias('check', $.identifier))),
       optional(seq(
         '(',
         optional(field('params', commaSep1($.value_param))),
@@ -468,15 +507,31 @@ module.exports = grammar({
 
     value_param: $ => seq(
       field('name', $.identifier),
-      optional(seq(':', field('annotation', $._type_expr))),
+      optional(seq(':', field('annotation', $._nested_type_expr))),
     ),
 
-    _type_expr: $ => choice($.type_application, $.qualified_ident, $.identifier),
+    _type_expr: $ => choice($.row_type, $.variant_type, $.type_application, $.qualified_ident, $.identifier),
+    _nested_type_expr: $ => choice($._type_expr, $.effectful_type),
+    effectful_type: $ => seq(field('type', $.type_application), field('effects', $.effect_row)),
+
+    row_type: $ => seq(
+      '{', optional(field('fields', commaSep1($.row_field))),
+      optional(seq('|', field('tail', $.identifier))), '}',
+    ),
+
+    row_field: $ => seq(field('name', $.identifier), ':', field('type', $._type_expr)),
+
+    variant_type: $ => seq(
+      '<', optional(field('fields', commaSep1($.variant_field))),
+      optional(seq('|', field('tail', $.identifier))), '>',
+    ),
+
+    variant_field: $ => seq(field('name', $.identifier), optional(seq(':', field('type', $._type_expr)))),
 
     type_application: $ => seq(
       field('constructor', choice($.identifier, $.qualified_ident)),
       '[',
-      field('arguments', commaSep1($._type_expr)),
+      field('arguments', commaSep1($._nested_type_expr)),
       ']',
     ),
 
@@ -487,11 +542,29 @@ module.exports = grammar({
       'module',
       field('name', $.identifier),
       optional(seq('(', field('params', commaSep1($.module_param)), ')')),
+      optional(seq(':', field('signature', $.identifier))),
       optional(seq('extends', field('extends', commaSep1($.qualified_or_ident)))),
       optional(seq('exports', field('exports', commaSep1($.identifier)))),
       'where', $._indent,
       field('body', repeat($._statement)),
       $._dedent,
+    ),
+
+    module_signature: $ => seq(
+      'signature', field('name', $.identifier), 'where', $._indent,
+      repeat1(seq(field('members', alias($.module_signature_member, $.type_signature_decl)), $._newline)),
+      $._dedent,
+    ),
+
+    module_signature_member: $ => seq(
+      field('name', choice($.identifier, alias('signature', $.identifier), alias('effect', $.identifier))),
+      ':',
+      field('annotation', $._type_expr),
+    ),
+
+    module_application: $ => seq(
+      'module', field('name', $.identifier), '=',
+      field('functor', $.identifier), '(', field('arguments', commaSep1($.identifier)), ')',
     ),
 
     module_param: $ => seq(
@@ -529,6 +602,12 @@ module.exports = grammar({
     ),
 
     macro_range: $ => seq($._numeric_literal, '..', $._numeric_literal),
+
+    performance_macro: $ => seq(
+      'macro', field('name', $.identifier), 'using',
+      field('step', choice($.identifier, $.qualified_ident)),
+      optional(seq('over', field('states', $.list_expr))),
+    ),
 
     macro_param: $ => seq(
       field('name', $.identifier),
@@ -845,6 +924,33 @@ module.exports = grammar({
       optional(field('filter', $._route_filter)),
       '->',
       field('target', $._route_target),
+      optional(seq('using', field('mapping', $.identifier))),
+    ),
+
+    performance_route: $ => seq(
+      'route', field('source', $.identifier), '->', 'macro', field('name', $.identifier),
+      'where', $._indent, repeat1(seq(choice(
+        field('controls', $.performance_control), field('outputs', $.performance_output),
+      ), $._newline)), $._dedent,
+    ),
+
+    performance_control: $ => seq(
+      choice(field('filter', $.route_filter_cc), field('cv', $.performance_cv)),
+      '->', field('gesture', $.symbol),
+      optional(field('timing', $.performance_downbeat)),
+    ),
+
+    performance_cv: $ => seq(
+      'cv', field('channel', $.integer),
+      'from', field('low', $.signed_number),
+      'to', field('high', $.signed_number),
+    ),
+
+    performance_downbeat: _ => seq('on', 'downbeat'),
+
+    performance_output: $ => seq(
+      field('lane', $.identifier), '->',
+      field('target', choice($.route_target_param, $.route_target_scene_bank)),
     ),
 
     _route_filter: $ => choice(
@@ -867,13 +973,14 @@ module.exports = grammar({
     _route_target: $ => choice(
       $.route_target_param,
       $.route_target_command,
+      $.route_target_scene_bank,
       $.route_target_scene,
       $.route_target_launch,
       $.route_target_bus,
     ),
 
     route_target_param: $ => prec(2, seq(
-      field('host', $.identifier),
+      field('host', choice($.identifier, alias('macro', $.identifier))),
       '.',
       field('param', choice($.identifier, $.string)),
     )),
@@ -886,12 +993,16 @@ module.exports = grammar({
       'scene', field('index', $.integer),
     ),
 
+    route_target_scene_bank: $ => seq(
+      'scene', '[', field('scenes', commaSep1($.string)), ']',
+    ),
+
     route_target_launch: $ => seq(
       'launch', 'track', field('track', $.string),
       'scene', field('scene', $.integer),
     ),
 
-    route_target_bus: $ => field('name', $.identifier),
+    route_target_bus: $ => field('name', choice($.identifier, alias('macro', $.identifier))),
 
     // ─────────────────────────────────────────────────────────────────
     // MIDI clock (master / slave / settings)
@@ -936,7 +1047,7 @@ module.exports = grammar({
       $.pipe_expr, $.compose_expr, $.stack_expr,
       $.binop_expr, $.unary_expr,
       $.labeled_stochastic_call_expr, $.call_expr, $.field_expr, $.index_expr,
-      $.if_expr, $.let_expr, $.match_expr, $.do_expr,
+      $.if_expr, $.let_expr, $.destructure_expr, $.instance_expr, $.match_expr, $.do_expr,
       $.quote_expr, $.at_expr,
       $.perform_expr, $.branch_expr, $.commit_expr,
       $.arc_expr, $.automate_expr, $.loop_expr, $.cycle_expr,
@@ -947,6 +1058,7 @@ module.exports = grammar({
       $.solve_chain_expr, $.solve_expr, $.steer_expr, $.gis_walk_expr,
       $.pattern_call_expr, $.pattern_expr,
       $.record_expr,
+      $.hole_expr, $.lambda_expr, $.invoke_expr, $.variant_expr,
       $._atom_expr,
     ),
 
@@ -1116,11 +1228,16 @@ module.exports = grammar({
     ),
 
     record_expr: $ => prec(PREC.call, seq(
-      field('name', choice($.identifier, $.qualified_ident)),
+      optional(field('name', choice($.identifier, $.qualified_ident, alias('fn', $.identifier), alias('variant', $.identifier), alias('with', $.identifier)))),
       '{',
       optional(field('fields', commaSep1($.kwarg))),
       '}',
     )),
+
+    hole_expr: $ => choice(
+      seq('?', field('name', $.identifier)),
+      seq('(', '?', field('name', $.identifier), ':', field('annotation', $._type_expr), ')'),
+    ),
 
     arc_expr: $ => prec.right(seq(
       'arc',
@@ -1338,14 +1455,29 @@ module.exports = grammar({
     )),
 
     call_expr: $ => prec(PREC.call, seq(
-      field('func', choice($.identifier, $.qualified_ident)),
+      field('func', choice($.identifier, $.qualified_ident, alias('fn', $.identifier), alias('variant', $.identifier), alias('handler', $.identifier), alias('with', $.identifier))),
       '(', optional(field('args', commaSep1($._call_arg))), ')',
+    )),
+
+    invoke_expr: $ => prec.left(PREC.call, seq(
+      field('callee', choice($.paren_expr, $.call_expr, $.invoke_expr)),
+      '(', optional(field('args', commaSep1($._expr))), ')',
+    )),
+
+    lambda_expr: $ => prec.right(seq(
+      'fn', '(', optional(field('params', commaSep1($.value_param))), ')',
+      '=>', field('body', $._expr),
+    )),
+
+    variant_expr: $ => prec.right(PREC.call, seq(
+      'variant', field('label', $.symbol),
+      optional(seq('(', field('payload', $._expr), ')')),
     )),
 
     _call_arg: $ => choice($.kwarg, $._expr),
 
     kwarg: $ => prec(PREC.bind, seq(
-      field('key', choice($.identifier, alias('seed', $.identifier))),
+      field('key', choice($.identifier, alias('seed', $.identifier), alias('with', $.identifier))),
       '=',
       field('value', $._expr),
     )),
@@ -1371,6 +1503,24 @@ module.exports = grammar({
       'in', field('body', $._expr),
     )),
 
+    instance_expr: $ => prec.right(seq(
+      'with', 'instance', field('name', $.identifier), ':',
+      field('interface', $.identifier), 'in',
+      choice(
+        field('body', $._expr),
+        seq($._indent,
+          repeat(seq(field('bindings', $.let_decl), $._newline)),
+          field('body', $._expr), $._newline,
+          $._dedent,
+        ),
+      ),
+    )),
+
+    destructure_expr: $ => prec.right(seq(
+      'let', field('pat', choice($.record_pattern, $.tuple_pattern)),
+      '=', field('value', $._expr), 'in', field('body', $._expr),
+    )),
+
     match_expr: $ => prec.right(seq(
       'match', field('scrutinee', $._expr),
       'with', $._indent,
@@ -1380,11 +1530,23 @@ module.exports = grammar({
 
     match_case: $ => seq(
       field('pat', $._pattern),
+      optional(field('guard', $.match_guard)),
       '->',
       field('body', $._expr),
     ),
 
-    _pattern: $ => choice($.identifier, $.symbol, $.integer, $.string, '_'),
+    match_guard: $ => seq('if', field('condition', $._expr)),
+
+    _pattern: $ => choice($.identifier, $.symbol, $.integer, $.string, '_',
+      $.record_pattern, $.tuple_pattern, $.variant_pattern),
+
+    record_pattern: $ => seq('{', optional(field('fields', commaSep1($.record_pattern_field))), '}'),
+
+    record_pattern_field: $ => seq(field('name', $.identifier), optional(seq('=', field('pat', $._pattern)))),
+
+    tuple_pattern: $ => seq('(', field('items', $._pattern), ',', field('items', commaSep1($._pattern)), ')'),
+
+    variant_pattern: $ => seq(field('label', $.symbol), '(', field('payload', $._pattern), ')'),
 
     do_expr: $ => seq(
       'do', $._indent,
@@ -1413,7 +1575,7 @@ module.exports = grammar({
 
     perform_expr: $ => seq(
       'perform',
-      field('op', $.identifier),
+      field('op', choice($.identifier, $.qualified_ident)),
       '(', optional(field('args', commaSep1($._expr))), ')',
     ),
 
@@ -1437,6 +1599,9 @@ module.exports = grammar({
       alias('seed', $.identifier),
       alias('random', $.identifier),
       alias('probability', $.identifier),
+      alias('fn', $.identifier),
+      alias('variant', $.identifier),
+      alias('with', $.identifier),
     ),
 
     paren_expr: $ => seq('(', $._expr, ')'),
@@ -1447,7 +1612,7 @@ module.exports = grammar({
     option_block: $ => seq('[', commaSep1($.kwarg), ']'),
 
     qualified_ident: $ => prec.left(PREC.postfix, seq(
-      $.identifier, repeat1(seq('.', $.identifier)),
+      choice($.identifier, alias('fn', $.identifier), alias('variant', $.identifier), alias('with', $.identifier)), repeat1(seq('.', $.identifier)),
     )),
 
     mini_string: $ => seq(

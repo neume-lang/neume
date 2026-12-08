@@ -1,10 +1,9 @@
 # Compose a melodic study in Maqam Rast
 
-In Yaman, we gave two approaches to the same Ga different
-timings. In this study, we'll use a change of pitch to give
-a phrase a different destination. I want to hear it settle
-on the fifth degree of Rast long enough to leave the lower
-region, and then hear the return to the tonic.
+In the Yaman lesson, we varied the timing of an approach to Ga. Here,
+the phrase settles on the fifth degree of Rast before venturing above it
+and returning to the tonic. Listen for the fifth to become a point of
+rest in its own right.
 
 ## Work through the score
 
@@ -25,7 +24,7 @@ of departure is audible.
 [MaqamWorld, *Rast*](https://www.maqamworld.com/en/maqam/rast.php) ·
 [MaqamWorld, *Maqam*](https://www.maqamworld.com/en/maqam.php)
 
-I'll use Neume's 24-EDO grid to make the pitch choices repeatable.
+Neume's 24-EDO grid fixes the pitches in this study.
 Marcus discusses how theoretical pitch divisions relate to
 performed intonation. In the electronic example a pluck and
 a flute help you hear the lines separately. You can also

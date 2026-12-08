@@ -1,8 +1,9 @@
 # Continuous pitch gestures
 
-This page is the API and behavior reference for Neume's continuous pitch
-carrier. For a guided example, see
-[Build one continuous glide and realize it three ways](../tutorials/19-continuous-pitch/index.md).
+A pitch gesture gives a host note a semitone curve with its own start
+and duration. The built-in synth, ordinary MIDI, and MPE can all
+realize the same gesture.
+[Build one continuous glide and realize it three ways](../tutorials/19-continuous-pitch/index.md)
 
 ## Core types
 
@@ -35,8 +36,8 @@ A curve:
 `Linear` interpolates at constant rate. `Smooth` uses cubic smoothstep between
 each adjacent pair. `Hold` retains the left value until the next point.
 
-The carrier is target independent. Semitone offsets describe musical pitch
-motion. MIDI integers appear only after target realization.
+Curve points store semitone offsets. The MIDI realizers convert them to
+integer bend values for the requested bend range.
 
 ## Approximation and overflow
 
@@ -88,7 +89,7 @@ a distinct free member channel to each overlapping note, remaps the host note,
 and realizes its gesture on the same channel.
 
 MPE host matching uses the gesture's source onset, pitch, and channel.
-Realization fails rather than attaching a gesture to an ambiguous absent host.
+Realization requires exactly one matching host note.
 
 ## Evidence fields
 

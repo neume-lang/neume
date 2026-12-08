@@ -1,31 +1,28 @@
 # Source, elaboration, and scheduling
 
-A `.neu` file expresses musical relationships and the operations that
-produce and present them. The tree-sitter grammar defines the accepted
-source forms. The compiler gives those forms meaning under a particular
-package registry and source environment. Use the
-[grammar reference](../../book/src/reference/grammar.md) and the
-[checked scores](../../examples/book) when adding or changing a source form.
+Tree-sitter defines the accepted forms of a `.neu` file. The compiler
+gives those forms meaning under the source environment and package
+registry. Check the grammar and executable scores when adding a form.
+[Grammar reference](../../book/src/reference/grammar.md) ·
+[Checked scores](../../examples/book)
 
 ## Follow a source value
 
-In the Yaman study, we can follow a drum voice from its definition
-to the schedule. The first line requests a built-in percussion target,
-and the second asks for the named *theka* punctuation in the active
-context. It applies a pattern transform that uses the score's seed.
+In the Yaman study, `percussion` names a built-in drum target. The
+`voice` declaration resolves the *theka* in the active context and
+uses the score's seed to humanize the pattern.
 
 ```neume
 percussion tabla = kit :default
 voice theka on tabla = punctuation(:theka_teental, strength=0.84) |> humanize(2, 4)
 ```
 
-The tree-sitter walker builds a `Program` with source spans. The
-compiler expands module and macro declarations, resolves names, and
-elaborates expressions against the package and transform registries.
-The percussion declaration supplies the target and its unpitched
-classification. The `punctuation` call retains the identity of the
-registered pattern operation. This lets a change to the musical
-relationship flow through scheduling, inspection, and export.
+The tree-sitter walker builds a `Program` with source spans. The compiler
+expands modules and macros, resolves names, and elaborates expressions
+against the package and transform registries. The percussion declaration
+supplies an unpitched target. The `punctuation` call carries the
+registered operation's identity into the schedule, inspect view, and
+export.
 [Source example](../../examples/book/hindustani/04-yaman-in-teental.neu) ·
 [Ergonomic syntax](../../book/src/explanation/ergonomic-surface.md)
 

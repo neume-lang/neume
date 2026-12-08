@@ -1,11 +1,10 @@
 # Tree-sitter allocator backport
 
-Cargo can link one package with `links = "tree-sitter"` in this workspace.
-Thus Neume and Panproto share one Tree-sitter C runtime. Panproto v0.78.0 requires the
-Tree-sitter 0.26 series. That series builds a C allocator for freestanding
-WebAssembly whose initial allocation address is zero. A linked Neume
-parser reproduced writes into the first memory page and invalid syntax
-ranges in a maintained score.
+Cargo permits one package with `links = "tree-sitter"` in this workspace,
+so Neume and Panproto share the C runtime. Panproto v0.78.0 requires
+Tree-sitter 0.26. In its freestanding WebAssembly build, the C allocator's
+initial address is zero. The Neume parser reproduced writes into the
+first memory page and invalid syntax ranges in a maintained score.
 
 ## Upstream sources
 

@@ -13,6 +13,9 @@ publish     = false
 [lints]
 workspace = true
 
+[features]
+migration = ["neume-grammar/migration", "dep:panproto-check"]
+
 [dependencies]
 neume-bus       = { path = "../neume-bus" }
 neume-analysis  = { path = "../neume-analysis" }
@@ -30,10 +33,12 @@ neume-realize   = { path = "../neume-realize" }
 neume-solve     = { path = "../neume-solve" }
 neume-synth     = { path = "../neume-synth" }
 neume-stoch     = { path = "../neume-stoch" }
+neume-structure = { path = "../neume-structure" }
 neume-tonal     = { path = "../neume-tonal" }
 neume-transform = { path = "../neume-transform" }
 num-rational    = { workspace = true }
 panproto-expr   = { workspace = true }
+panproto-check  = { workspace = true, optional = true }
 panproto-gat    = { workspace = true }
 panproto-mig    = { workspace = true }
 panproto-schema = { workspace = true }
@@ -47,4 +52,3 @@ tree-sitter     = { workspace = true }
 [dev-dependencies]
 tempfile = "3"
 proptest = { workspace = true }
-neume-structure = { path = "../neume-structure" }

@@ -1,15 +1,14 @@
 # Foreign bridges as capability-indexed partial lenses
 
-Translation is not a relation between language names alone. It is a relation
-between a source document, a target language, a musical capability, a retained
-complement, and a loss policy.
+A translation route has a source document, target language, musical
+capability, typed complement, and loss policy. The capability selects
+which part of the source is translated.
 
-This distinction matters because audio and notation languages contain
-different kinds of objects. A SuperCollider `SynthDef` is a synthesis graph.
-An ABC tune is a finite notation score. A Scala SCL file is a tuning. A Tidal
-expression can denote a cyclic pattern, a structural transform, a routing
-control, or parameter automation. No single record can represent all of those
-objects without erasing their meaning.
+A SuperCollider `SynthDef` contains a synthesis graph, an ABC tune
+contains a finite notation score, and a Scala SCL file contains a tuning.
+A Tidal expression can describe a cyclic pattern, a structural transform,
+a routing control, or parameter automation. Each of these capabilities
+has its own semantic representation.
 
 ## The route family
 
@@ -38,10 +37,9 @@ The current focus owners are not copies invented by the bridge:
 | routing | `TypedBus`, `PortKind`, and stable attachments |
 | automation | `ParamAutomation` keyed by owner and parameter |
 
-A harmony route is not a score convenience flag. The event score focus has no
-enharmonic spelling authority and intentionally normalizes pitch spelling.
-Harmony instead uses `neume-tonal` chords so root spelling, chord quality, and
-structural modifiers remain semantic data.
+Event score projection normalizes enharmonic spelling. A harmony route
+uses `neume-tonal` chords to preserve root spelling, chord quality, and
+structural modifiers.
 
 A target constructor has the opposite operational direction:
 
@@ -56,9 +54,9 @@ target construction. The language pair alone is insufficient.
 
 ## Partiality is semantic information
 
-A parser can accept a source even when a route rejects it. The grammar says
-which syntax trees exist. The route says whether the current tree denotes its
-specific focus.
+The parser checks grammar. A route then checks that the parsed source
+denotes its capability's focus. A syntactically valid expression can fail
+that second check.
 
 For example, full Tidal syntax can parse all of these forms:
 
@@ -69,17 +67,16 @@ p "drums" $ s "bd ~ sd ~" # orbit 3
 p "drums" $ s "bd ~ sd ~" # gain "0.8"
 ```
 
-They do not all belong to the same route. The first is a base pattern. The
-second carries a structural transform. The third can carry routing when the
-orbit is a constant number. The fourth can carry numeric parameter automation.
-A dynamic orbit or an unsupported control expression is rejected rather than
-stored as an untyped string.
+The first expression supplies a base pattern, and the second carries a
+structural transform. The third can carry routing when the orbit is
+constant. The fourth can carry numeric parameter automation. A dynamic
+orbit or unsupported control expression produces a diagnostic.
 
 ## Complements preserve unselected state
 
-A semantic focus is deliberately smaller than a native document. The
-complement retains information needed to restore an unchanged source or move
-through another target without claiming that the target executes that state.
+A semantic focus selects part of a native document. The complement
+retains the remaining state for reconstruction or a later translation.
+Support for executing that state is a separate property of the target.
 
 Examples include:
 
@@ -136,7 +133,7 @@ an identity transform as part of its finite pattern target. It rejects a
 nonidentity typed transform, so discovery does not advertise SuperCollider as
 a general structural transform target.
 
-## Ambiguity is not registry priority
+## Ambiguous routes
 
 A Neume voice with four notes can be both a finite score and a one-cycle
 pattern. If a target implements both capabilities, two valid paths exist:
@@ -146,35 +143,29 @@ Neume document -> score focus -> target score
 Neume document -> pattern focus -> target pattern
 ```
 
-Choosing whichever codec happens to appear first would make meaning depend on
-implementation order. `translate_document` therefore returns an ambiguity
-error. The caller must select `score` or `pattern` explicitly. This is a user
-choice about musical structure, not a parser heuristic.
+When both paths exist, `translate_document` reports ambiguity. Select
+`score` or `pattern` explicitly.
 
 ## Text and binary carriers remain distinct
 
-Most registered languages use `ScoreSource::Text`. Standard MIDI File uses
-`ScoreSource::Binary`. MusicXML-to-SMF translation produces actual SMF bytes,
-including the `MThd` header. It does not encode those bytes as text.
+Most registered languages use `ScoreSource::Text`. Standard MIDI File
+uses `ScoreSource::Binary`. MusicXML-to-SMF translation emits an SMF byte
+sequence beginning with `MThd`.
 
-This distinction propagates to applications. The CLI reads and writes binary
-SMF paths. A text-only editor pane does not advertise SMF as a selectable view.
-Preserving the carrier prevents accidental UTF-8 decoding and makes target
-limitations visible at the application boundary.
+Use the CLI to read and write SMF files as bytes. The text-only editor
+pane offers views that can be represented as text.
 
-## Panproto contributes structure, not musical meaning
+## Grammar projection and musical projection
 
 For grammar-backed languages, Panproto supplies canonical schemas, parsers,
 and exact schema-level optic descriptors. This supports grammar shape checks,
 incremental syntax work, and source reconstruction evidence.
 
-Panproto does not infer that a `SynthDef` is a score or that an SCL interval is
-a note event. The capability route performs that domain-specific projection
-into an existing musical owner. Dedicated MusicXML, SMF, and SCL codecs retain
-their structural contracts without pretending to have a Panproto grammar
-optic.
+The capability route projects into the matching musical type. For
+example, a Scala interval projects to tuning data. MusicXML, SMF, and SCL
+use dedicated codecs for their structural contracts.
 
-## Evidence layers cannot borrow from one another
+## Separate evidence for each stage
 
 Evidence revision 8 keeps these statements independent:
 

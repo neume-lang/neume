@@ -1,23 +1,20 @@
 # Author an external musical package
 
-A package gives Neume operations and types for some musical material.
-For instance, a package can declare a chord representation, give it a
-notation, and choose a voicing. We'll use the external echo crate to
-see how these parts fit together before putting any musical rules in
-the implementation.
+A musical package can define a chord type, read and write chord symbols,
+and choose voicings. The echo fixture supplies a minimal definition and
+request handler you can build in a separate Cargo workspace.
 
 ## Start with an independent crate
 
-Start by building the echo example as a downstream Cargo workspace.
-It depends on the public package interface.
+Build the echo fixture against Neume's public package interface.
 
 ```bash
 cargo test --manifest-path \
   crates/neume-package/tests/fixtures/external-tradition/Cargo.toml
 ```
 
-When it passes, find the package definition and the request handler
-in the fixture. These are the two pieces you'll supply in your crate.
+Use the fixture's package definition and request handler as examples for
+your own crate.
 
 ## Declare the complete public contract
 
@@ -29,10 +26,8 @@ the vocabulary you're publishing.
 {{#include ../../../crates/neume-book-tests/tests/snippets.rs:external_package}}
 ```
 
-The echo example declares its own sort. Watch what happens to that
-sort through the constructor and realizer. The implementation just
-returns the value it receives so we can see the registration path
-without introducing another musical model.
+The echo fixture registers one sort and shows how a constructor and
+realizer pass a value of that sort through the public interface.
 
 Use `ComponentKind` according to semantics:
 
@@ -44,18 +39,16 @@ Use `ComponentKind` according to semantics:
 - `Realizer` crosses from abstract structure to a requested result sort.
 - `Diagnostic` returns package vocabulary and remediation.
 
-For instance, an instrument's playable register can be a constraint.
-How close the notes are to their previous positions can be a policy.
-That distinction matters if every close voicing lies outside the
-register.
+A register constraint rejects pitches an instrument cannot play. A
+voice-leading policy ranks the remaining voicings by how far their notes
+move from the preceding chord.
 
 ## Implement components through the public request/value boundary
 
-Each implementation names a component key and handles a
-`ComponentRequest`. Decode the incoming `PackageValue` into the type
-your operation uses, then encode its result at the same boundary.
-If the value has the wrong sort or shape, return a `ComponentError`
-so the caller can distinguish a failed call from a valid result.
+Register each component by key and implement its `ComponentRequest`
+handler. Decode the incoming `PackageValue` into the operation's input
+type and encode the result as a package value. Return `ComponentError`
+if the request has the wrong sort or structure.
 
 ## Certify models before registration
 
@@ -65,15 +58,14 @@ with `with_ready_model`; attach failures only in tests that prove registration
 rejects them. Registration happens on the control thread and freezes an
 immutable `RegistrySnapshot` for compilation and runtime use.
 
-Reuse existing categorical abstractions when they fit: categories and
-groupoids for typed paths, generalized interval systems for transposition-like
-actions, free hierarchies for nested time, ensemble operads for roles, and the
-standard realization engine for candidate search. A new package should add
-musical vocabulary, not duplicate those mechanisms.
+Use categories and groupoids for typed paths, generalized interval systems
+for operations like transposition, free hierarchies for nested time, and
+ensemble operads for roles. The realization engine can search candidates
+using your package's constraints and policies.
 
 ## Test the downstream workflow
 
-At minimum, test all of these from outside the core crate:
+Test the package from a separate crate.
 
 1. register the definition through `PackageRegistry`;
 2. invoke notation or a constructor;
@@ -85,8 +77,8 @@ At minimum, test all of these from outside the core crate:
    capabilities;
 8. project the package contract into Panproto/olog inspection.
 
-The workspace acceptance matrix also scans central scheduler sources to ensure
-an external package name never becomes a special case.
+The workspace acceptance tests check the scheduler source for dependencies on
+specific external package names.
 
 ## Describe what the model represents
 

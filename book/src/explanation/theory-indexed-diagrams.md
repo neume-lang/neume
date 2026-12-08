@@ -1,13 +1,12 @@
 # Theory-indexed diagrams and explicit context
 
-A musical diagram is Neume's shared structural carrier. “Shared” does not mean
-that all packages agree on one set of musical objects. It means they agree on
-how to identify typed entities and relations, how to say which interpretation
-is active, and how to reject accidental mixing.
+`neume-structure` defines a common representation for entities and their
+relations. Each diagram is interpreted under a specific theory, model,
+and context. Constructors reject values from an incompatible scope.
 
-This chapter explains the implemented `neume-structure` carrier. The
-generalized `.neu` surface elaborates package-qualified values into these
-carriers; syntax details live in the language and package reference.
+The compiler elaborates package-qualified `.neu` values into those
+structures. The source forms are listed in the language and package
+reference.
 
 ## In plain terms
 
@@ -75,7 +74,7 @@ realization.
 Scope is semantic, not display metadata. Changing it changes identity.
 Changing whitespace, insertion order, or an unrelated sibling does not.
 
-## Entities and relations, not a universal note list
+## Diagram entities and relations
 
 `MusicalDiagram` stores entities and relations in canonical identity order.
 An entity has:
@@ -148,9 +147,9 @@ support forms it understands.
 
 ## Stable identity and provenance
 
-Structural IDs are typed wrappers around canonical digests. `EntityId` and
-`RegionId` cannot be interchanged merely because their digest widths match.
-Deserialization recomputes identities and rejects tampering.
+Structural IDs wrap canonical digests in types such as `EntityId` and
+`RegionId`. Each is checked against its own type and value on decode.
+Changing the digest in serialized data causes decoding to fail.
 
 Identity answers “which semantic object is this?” Provenance answers “where
 did it come from?” They are related but different:

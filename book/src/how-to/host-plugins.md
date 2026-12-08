@@ -1,9 +1,8 @@
 # Host CLAP and VST3 plugins
 
-A plugin instrument receives its notes through a bus. I'll use a Prophet 5 V
-for the example. First find the installed bundle and the class you want to
-load. The *class ID* matters because a single bundle can contain several
-plugins.
+Route notes to a plugin instrument through a bus. A bundle can contain
+several plugins. Look up the class ID for the one you want to load. This
+example uses the Prophet 5 V VST3 instrument.
 
 ## List installed plugins
 
@@ -13,8 +12,7 @@ neume plugin list '/Library/Audio/Plug-Ins/CLAP/DrumMachine.clap'
 ```
 
 These commands print the classes in the bundle you specify. Substitute the
-path on your machine. Use the class ID from the listing in the corresponding
-bus. Here is the VST3 bus and a voice to play through it.
+path on your machine. Copy the class ID into the bus declaration and route a voice to that bus.
 
 ```neume
 bus prophet : vst3 '/Library/Audio/Plug-Ins/VST3/Prophet-5 V.vst3' plugin '41727475-4156-4953-5052-4F3550726F63'
@@ -58,6 +56,29 @@ If you hear the four notes but the filter stays put, check the names against
 `plugin params` and confirm you're editing the bus the voice plays through.
 [Parameter declarations](../reference/declarations.md#param-mapping) ·
 [Prophet 5 V example score](https://github.com/neume-lang/neume/blob/main/examples/integrations/vst3/prophet5-fugue/score.neu)
+
+To send the `feedback_cc` curve from the temporary override example to a
+plugin, use the track name and the exposed parameter in the route target.
+Here the `lead` track plays through the `prophet` bus. Use your own
+MIDI port name.
+
+```neume
+input keys : midi 'Stage Controller'
+route keys cc 74 -> lead.'Filter Frequency' using feedback_cc
+```
+
+Neume prepares the curve when the score loads and sends the mapped value in
+the parameter's native range. [Temporary MIDI override](route-midi-in.md#shape-a-controller-range)
+
+A macro can send one lane to a scene and another to a plugin.
+In a copy of Downbeat Reply, put the `lifted` voice on your plugin bus.
+If its filter parameter is named `Filter Frequency`, change the `wet`
+lane to `wet -> lifted.'Filter Frequency'`. The phrase lane still
+selects Plain or Tuck. Move CC 22 or vary the CV. Watch the mapped
+parameter in the TUI's plugin pane as the reply changes at the bar
+start.
+[Downbeat Reply](route-cv-in.md) ·
+[Macro route syntax](../reference/declarations.md#typed-performance-macros)
 
 ## Open the plugin's native GUI
 

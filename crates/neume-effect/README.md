@@ -8,9 +8,10 @@ such as scheduling a pattern or applying a transform.
 
 ## Purpose
 
-A *term* can be a finished value or a request with a continuation. Suppose
-we need a transformed pattern before scheduling. We can express that order
-in the term and supply handlers for the two operations at evaluation time.
+A *term* holds a result or an effect request with a continuation.
+To schedule a transformed pattern, pass the transform result to the
+scheduling request in the continuation. Supply handlers for both
+requests when evaluating the term.
 
 ## Highlights
 

@@ -9,10 +9,9 @@ by parsing, scheduling, and editing code.
 
 ## Purpose
 
-Give your editor and renderer the same application assembly if you want a
-score to resolve the same package names in both places.
-The registry ID identifies the assembly, and the root installs the complete
-package definitions in dependency order.
+Share one application root between the editor and renderer so both
+resolve the same package names. The root installs package definitions in
+dependency order under the supplied registry ID.
 
 ## Highlights
 

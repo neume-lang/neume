@@ -8,10 +8,10 @@ from their voices.
 
 ## Purpose
 
-To estimate the typical onset density across a set of scores, first import
-the scores into patterns. Then use the same analyzer for each voice
-and pool the measurements into a `FeatureDistribution`. Keeping sufficient
-statistics lets you combine distributions without rereading every score.
+To estimate onset density across a corpus, import the scores as patterns,
+measure each voice with the same analyzer, and pool the results in a
+`FeatureDistribution`. Its sufficient statistics let you merge distributions
+without reopening the scores.
 
 ## Highlights
 

@@ -1,9 +1,7 @@
 # Write an effect chain
 
-Suppose the kick needs compression and both the kick and lead need
-some of the same room. An *insert* puts an effect in one track's
-signal path. A *send* takes some of a track's signal to a *return*,
-where we can put one reverb for both tracks.
+Put a compressor *insert* in the kick's signal path. Use a *send*
+from both the kick and lead to share a reverb on a *return* track.
 
 ## Insert effects on a track
 
@@ -24,9 +22,9 @@ stage contributes. [Effect properties](../reference/dsp-effects.md)
 
 ## Send-and-route pattern
 
-Add a return for the room and another for the slap delay. I use
-a fully wet effect on the return because the track already sends
-its dry signal to the mix.
+Use one return for the room reverb and another for the slap delay. Set
+the effects on the returns fully wet. The original tracks already
+send their dry signals to the mix.
 
 ```neume
 send room : reverb decay=2.2 damping=0.50 width=0.95 predelay_ms=30 mix=1.0

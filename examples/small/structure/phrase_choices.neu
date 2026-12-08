@@ -1,0 +1,26 @@
+@bpm 116
+@root 'C4'
+@scale :major
+
+raise_by(semitones: Integer) = fn (phrase: Pattern) => phrase |> transpose(semitones)
+
+play_pair(pair: Tuple[Pattern, Pattern]) = let (call, answer) = pair in call >> answer
+answer_with(settings: {motif: Pattern, answer: Function[Pattern, Pattern] | extras}) = let {motif, answer = shape} = settings in play_pair((motif, shape(motif)))
+
+choose(take: <straight, lift: Integer | extra>, phrase: Pattern, handle: Function[<| extra>, Pattern, Pattern]) = match take with
+    :straight -> phrase
+    :lift(interval) -> raise_by(interval)(phrase)
+    other -> handle(other, phrase)
+
+bass_take(take: <drop: Integer>, phrase: Pattern) = match take with
+    :drop(interval) -> phrase |> transpose(0 - interval)
+
+motif : Pattern
+motif = "^1 ^2"
+answer = answer_with({motif=motif, answer=raise_by(7), label='fifth above'})
+pickup = choose(variant :lift(5), motif, bass_take)
+bass = choose(variant :drop(12), motif, bass_take)
+step = transpose(1) >> transpose(1)
+
+voice lead on default = answer >> (pickup |> step)
+voice low on default = bass

@@ -11,8 +11,8 @@ For instance, a new theory can supply its own sort, analysis, and
 realizer. The registry checks the sorts and the declared evidence before
 making those components available. If you supply a review record, it
 reuses the contract's provenance and modeling limits. A complete review
-projection requires a record for every installed package, so that a
-reader can see where review has taken place and what its scope was.
+projection needs one record per installed package, including the review's
+scope.
 
 The downstream test loads a package written outside the registry crate.
 Run it from the repository root to see how a package can add its own

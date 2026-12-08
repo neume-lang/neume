@@ -1,14 +1,14 @@
 # Browser capability inventory
 
-The inventory describes which native behaviors have a direct browser
-counterpart and which require a different interface or a companion.
-For instance, a browser can display the same compiler diagnostic
-in response to a button even when the terminal uses a key chord.
+Use the inventory to identify the browser counterpart of a native task.
+A button and a terminal key chord can both request the same compiler
+diagnostic. The classification states whether to check the shared result,
+the whole interaction, or native behavior through a companion.
 
-The inventory links each group to a source owner and tracks the
-features, commands, aliases, key actions, widgets, focus targets,
-and synth engines that group covers. The action catalog is the source
-for ex-command names, argument hints, and available surfaces.
+Each group names its source owner and lists the relevant features,
+commands, aliases, key actions, widgets, focus targets, and synth engines.
+The action catalog defines ex-command names, argument hints, and
+available surfaces.
 [Native workflow assignments](browser-parity.toml) ·
 [Action catalog](../../crates/neume-app/src/actions.rs)
 
@@ -20,10 +20,11 @@ for ex-command names, argument hints, and available surfaces.
 | Inherently native | The native operation and its browser-facing projection or control, if one is provided |
 | Outside workflow | An independent distribution concern or design outside the comparison |
 
-A classification records the kind of comparison a capability needs.
-The executable examples establish what the portable runtime already
-does. For live-coding workflows from a separate system, see the
-[Strudel baseline](strudel-parity.md). [Browser fixture scope](README.md#application-boundaries) ·
+The executable browser fixtures and feature reference record current
+portable support. The Strudel baseline covers live-coding workflows from
+that system.
+[Strudel baseline](strudel-parity.md) ·
+[Browser fixture scope](README.md#application-boundaries) ·
 [Feature availability](../../book/src/reference/roadmap-boundaries.md)
 
 ## Verify an inventory change

@@ -11,6 +11,7 @@
 mod analysis;
 mod context;
 mod diagram;
+mod finite;
 mod graph_view;
 mod ids;
 mod inspection_projection;
@@ -36,6 +37,7 @@ pub use diagram::{
     MusicalDiagramBuilder, Relation, RelationEndpoint, RelationKey, RelationKind, ScopeField,
     ScopeIdentity,
 };
+pub use finite::{FiniteAxis, FiniteError, IndexMap, MAX_AXIS_POINTS};
 pub use graph_view::{
     GraphAdjacencySummary, GraphNodeProjection, GraphProjectionFidelity, GraphRelationProjection,
     GraphViewComplement, GraphViewDocument, GraphViewError, StructuralGraphProjection,

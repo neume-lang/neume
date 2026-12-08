@@ -14,7 +14,7 @@
 //! panproto-gat wiring lands; they are an interpretation step over
 //! the same feature data.
 
-#![doc(html_root_url = "https://docs.rs/neume-features/0.1.0")]
+#![doc(html_root_url = "https://docs.rs/neume-features/0.2.0")]
 
 pub mod control;
 pub mod core;

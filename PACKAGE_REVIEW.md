@@ -1,9 +1,10 @@
 # Package and Cultural Model Review
 
-Neume packages are scoped software models. A package review establishes what
-one implementation represents, which evidence supports it, where it stops,
-and who must correct or remove it. A review never establishes complete
-scholarly, practitioner, community, or cultural authority.
+The review of a Neume package records the scope of its software model,
+the evidence behind it, and who is responsible for correcting or removing
+it. The review applies to the bounded model recorded in the contract.
+Assess claims about scholarly, practitioner, community, or cultural
+authority in their own context.
 
 This policy applies to every package selected by a repository-owned bundled
 application assembly. Downstream package authors are encouraged to use the
@@ -12,10 +13,10 @@ requirements.
 
 ## One metadata owner
 
-`neume-package::PackageContract` is the source of truth. Its existing
-`provenance` and `modeling_limits` values retain authors, attribution, cited
-sources, and explicit boundaries. `PackageReview` adds only the fields needed
-to review and maintain those values:
+The `provenance` and `modeling_limits` fields of
+`neume-package::PackageContract` record authorship, attribution, sources,
+and the limits of the model. `PackageReview` adds the fields below for
+review and maintenance.
 
 - a positive statement of model scope;
 - package-local terminology notes;
@@ -188,7 +189,6 @@ The generic laws live in `neume-package` tests:
 - record ordering is deterministic; and
 - duplicate or blank review evidence is rejected.
 
-Each bundled package contract also validates its own complete record. The
-standard assembly tests construct the actual selected package set, so adding
-or removing a bundled package changes the tested enumeration at its existing
-owner rather than requiring a second list in this policy.
+The standard assembly test builds the selected package set and validates
+each package's review record. When adding or removing a package, update
+the selection in its owner.

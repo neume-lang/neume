@@ -1,9 +1,8 @@
 # neume-py
 
-The Python package gives you Neume's parser and scheduler in a notebook
-or another Python application. Install the `neume` wheel for the same
-Neume release you use elsewhere. For instance, to use the `0.1.0` wheel
-when it is available, create an environment and select that version.
+Use the `neume` wheel to parse and schedule scores in Python. Match the
+wheel version to your other Neume tools. This example creates an
+environment for version `0.1.0`.
 
 ```sh
 python -m venv .venv

@@ -1,19 +1,16 @@
 # Strudel capability baseline
 
-This baseline groups documented Strudel behavior by what a musician
-can do with it. For instance, you can ask whether a rate change
-produces the same timing or whether a musician can continue playing
-the last working section after an edit fails. The native inventory
-asks a different question about preserving behavior Neume already
-exposes. [Native capability inventory](browser-parity.md)
+The Strudel baseline groups documented tasks, such as changing pattern
+speed or continuing playback after a failed edit. Compare the outcomes
+of those tasks against the relevant Neume workflow.
+[Native capability inventory](browser-parity.md)
 
 ## Pinned sources
 
-The source index records the 51 pages and 549 function-reference
-anchors in the 29 November 2026 capture. It pins rendered-page
-SHA-256 digests and records the upstream repository revision separately.
-These are independently identified observations of the published
-documentation and source. [Source index](strudel-public-baseline.json) ·
+The source index lists 51 pages and 549 reference anchors from the
+29 November 2026 capture. It stores SHA-256 digests for the rendered
+pages and the upstream source revision as a separate field.
+[Source index](strudel-public-baseline.json) ·
 [Strudel manual](https://strudel.cc/technical-manual/repl/) ·
 [Strudel reference](https://strudel.cc/reference/) ·
 [Source revision](https://codeberg.org/uzu/strudel/commit/98b71bcb4d55fce58e562a4940494c23678cfa7a)

@@ -1,10 +1,8 @@
 # 5. Take the drums out
 
-We've arrived at the point where we can play the groove for four
-bars. I'd like to hear it twice with four bars in between where
-only the bass and pad are playing. This means the kick voice needs
-to specify an interval of silence. It determines where the next
-kick phrase starts.
+Play the groove twice, with a four-bar break for bass and pad in
+between. Give each drum voice four bars of silence so all three come
+back together.
 
 ## Put four bars of silence in the kick voice
 
@@ -29,9 +27,8 @@ voice hats on drums = hats_phrase >> rest(4) >> hats_phrase
 voice snare on drums = snare_phrase >> rest(4) >> snare_phrase
 ```
 
-In the middle four bars there will now be room to hear the chords
-and bass. They still need events there, so play each of those
-four-bar patterns three times.
+Repeat the bass and pad patterns across all twelve bars. They will play
+on their own during the break.
 
 ```neume
 voice sub on sub = (sub_a >> sub_a >> sub_a >> sub_b) |> repeat(3)
@@ -59,10 +56,10 @@ what we hear back to the individual voice expressions.
 neume play microhouse.neu --output arrangement.wav --seconds 25
 ```
 
-Here's a way to check what the section labels do. Add a bar of
-silence to the kick alone. The hats and snare return at bar 8, which
-is still the beginning of `return`. The kick comes back a bar
-later. Restore `rest(4)` to make the three voices enter together.
+Change the kick to `rest(5)` and listen at bar 8. The hats and snare
+still enter at the start of `return`. The kick comes in at bar 9,
+because its voice determines its timing. Restore `rest(4)` to bring all
+three in together.
 
 [Arrangement checkpoint on GitHub](https://github.com/neume-lang/neume/blob/main/examples/book/foundations/microhouse-05-arrangement.neu) ·
 [Next, mix the kit and add an echo](06-mixing.md) ·

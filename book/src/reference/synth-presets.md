@@ -1,6 +1,8 @@
 # Built-in synth presets
 
-The neume-synth crate ships a library of named presets at [`crates/neume-synth/src/presets.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-synth/src/presets.rs). Each preset is a fully-specified `Patch` constant resolved by `lookup(name) -> Option<Patch>`.
+Each built-in preset is a `Patch` constant. In Rust, use
+`lookup(name) -> Option<Patch>` to look it up.
+[Preset definitions](https://github.com/neume-lang/neume/blob/main/crates/neume-synth/src/presets.rs)
 
 An instrument binds to a preset with a registry symbol:
 
@@ -8,7 +10,8 @@ An instrument binds to a preset with a registry symbol:
 instrument pad = synth :warm_pad
 ```
 
-If the preset name is unknown the engine returns `None` and the load reports `available presets: ...`. There is no silent fall-through.
+An unknown name returns `None` from `lookup` and reports
+`available presets: ...` when the score loads.
 
 ## Categories
 
@@ -24,7 +27,8 @@ If the preset name is unknown the engine returns `None` and the load reports `av
 
 ## Flagship subtractive presets
 
-These use the engine's full unison stack (up to 7 voices), per-voice drift, ladder or state-variable filter, and pre-drive saturation:
+These presets use up to seven unison voices, per-voice drift, a ladder
+or state-variable filter, and pre-drive saturation.
 
 | Preset | Description |
 | --- | --- |
@@ -42,7 +46,8 @@ These use the engine's full unison stack (up to 7 voices), per-voice drift, ladd
 
 ## FM presets
 
-True 6-operator algorithm + per-op envelopes; the implementation in [`crates/neume-synth/src/fm.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-synth/src/fm.rs).
+These presets use six FM operators with an envelope per operator.
+[FM implementation](https://github.com/neume-lang/neume/blob/main/crates/neume-synth/src/fm.rs)
 
 | Preset | Algorithm | Sound |
 | --- | --- | --- |

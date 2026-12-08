@@ -1,17 +1,14 @@
 # Build a directional Yaman phrase
 
-In the [earlier Yaman study](../06-hindustani/index.md), we let a motif
-establish itself before playing it in a cycle. Let's look more closely
-at a single movement. Imagine singing a note, leaving it by one step,
-and coming back. You might hear the whole turn as spending a little
-longer on the first note. Here we'll write down that function as part
-of the movement and see what the package can check about it.
+In the [earlier Yaman study](../06-hindustani/index.md), a motif takes
+shape before it enters a cycle. This time, give a single turn its own
+description. Sing a note, move one step away, and return. The package
+can check which note the turn returns to.
 
-I'll work with Sa and a turn on Ga, using the package's 22-step model
-for the positions. As in the [spectral study](../14-spectral/03-target-realization.md),
-we can choose a fixed MIDI target to hear a version of what we've written.
-A second rendering will let us hear what happens when glides and a drone
-enter into the performance.
+Use the package's 22-step model to write Sa and a turn on Ga. Hear a
+fixed MIDI version, as in the [spectral
+study](../14-spectral/03-target-realization.md), then compare it with a
+rendering that adds glides and a drone.
 
 1. [Establish Sa](01-framework-not-scale.md).
 2. [Dwell on Ga](02-route-and-gesture.md).

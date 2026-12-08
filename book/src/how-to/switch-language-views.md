@@ -1,10 +1,9 @@
 # Switch semantic translation routes in the TUI
 
-Say you want to change a Tidal pattern while keeping its place in a
-Neume piece. Open the pattern through a *route*. A route specifies
-what kind of thing we're editing as well as which language will display
-it. A pitched phrase can have a score route and a pattern route at
-the same time.
+Open a pattern through a *route* to edit it in Tidal while retaining its
+place in the Neume score. A route selects both the material and the
+target language. A pitched phrase may be available as both a timed score
+and a cyclic pattern.
 
 ## Open the picker
 
@@ -15,10 +14,8 @@ keys, then Enter. Esc closes the picker.
 
 ## Read the route labels
 
-Suppose two SuperCollider entries are available. If you want to work
-with timed notes, pick **SuperCollider (annotated score)**. If you
-want to work with a repeating pattern, pick **SuperCollider (cyclic
-pattern)**. The picker tries each route on the current document with
+Choose **SuperCollider (annotated score)** for timed notes or
+**SuperCollider (cyclic pattern)** for repetition. The picker tries each route on the current document with
 the default no-loss policy, so its contents can change when you edit.
 
 ## Edit a routed text document

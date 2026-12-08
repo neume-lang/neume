@@ -1,0 +1,27 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect panel.read(): Integer
+effect panel.shape(Integer): Integer
+
+cap_at(value: Integer, ceiling: Integer) = if value > ceiling then ceiling else value
+midi_source(dial: Instance[panel], raw: Integer) = handler(dial, read=fn() => resume(raw), shape=fn(n) => resume(n))
+limit(dial: Instance[panel], ceiling: Integer) = handler(dial, {forward=[:read]}, shape=fn(n) => resume(cap_at(n, ceiling)))
+control_stack(dial: Instance[panel], raw: Integer, ceiling: Integer) = compose_handlers(midi_source(dial, raw), limit(dial, ceiling))
+read_control(dial: Instance[panel]) = perform dial.shape(perform dial.read())
+
+feedback_cc(cc: Integer) = with instance feedback : panel in
+    let layers = control_stack(feedback, cc, 95)
+    handle(layers, read_control(feedback))
+mix_cc(cc: Integer) = with instance mix_dial : panel in
+    let layers = control_stack(mix_dial, cc, 110)
+    handle(layers, read_control(mix_dial))
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using feedback_cc
+route knobs cc 71 -> repeats.'mix' using mix_cc
