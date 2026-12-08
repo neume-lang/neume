@@ -13,7 +13,7 @@ Protect `main` with the regular CI gate. Restrict release tag creation and packa
 | `release-acceptance` | Require designated human reviewers, disable administrator bypass, and allow only release tags. Enable **Prevent self-review** when a second maintainer is available. For a sole maintainer, designate that account as the required reviewer, set `NEUME_SOLE_MAINTAINER` to its GitHub login as an environment variable, and allow self-review. Confirm the repository's plan and visibility support required reviewers before tagging. |
 | `pypi` | Register the repository, workflow file `release.yml`, and environment as the PyPI Trusted Publisher. |
 | `crates-io` | Follow the [crates.io playbook](docs/maintainers/crates-io.md). The ordinary publisher uses OIDC. Initial crate creation uses a separate protected bootstrap setting and temporary token. |
-| `vscode-marketplace` | Provision `VSCE_PAT` in this environment for the configured publisher. |
+| `vscode-marketplace` | In the [Marketplace publisher settings](https://marketplace.visualstudio.com/manage), add a Trusted Publishing policy for this repository, the `release.yml` workflow, and the `vscode-marketplace` environment. |
 | `github-pages` | Set the Pages source to GitHub Actions. Allow `main` for the website workflow and release tags for the full documentation bundle. |
 
 The GitHub Release job receives `contents: write` after the same review gate. Tag provenance and access to the workflow are governed by the repository's tag ruleset and maintainer policy. See [GitHub's environment setup instructions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) for plan and repository visibility constraints.

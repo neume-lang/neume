@@ -778,6 +778,9 @@ jobs:
     needs: [extension, clean-host-rehearsal, release-readiness]
     runs-on: ubuntu-24.04
     environment: vscode-marketplace
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -795,13 +798,8 @@ jobs:
           pattern: neume-vscode-*
           path: dist
           merge-multiple: true
-      - name: Publish VSIX
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          for vsix in dist/*.vsix; do
-            editors/vscode/node_modules/.bin/vsce publish --packagePath "$vsix"
-          done
+      - name: Publish the VSIX files with Trusted Publishing
+        run: editors/vscode/node_modules/.bin/vsce publish --oidc --packagePath dist/*.vsix
 
   publish-pages:
     name: Publish documentation
