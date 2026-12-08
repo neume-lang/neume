@@ -8,6 +8,7 @@
 #![doc(html_root_url = "https://docs.rs/neume-app/0.2.0")]
 
 pub mod actions;
+pub mod completion;
 pub mod document;
 
 use std::collections::{BTreeMap, BTreeSet};

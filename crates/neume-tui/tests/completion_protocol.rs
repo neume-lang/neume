@@ -1,12 +1,12 @@
 //! TUI/editor completion protocol tests.
 
+use neume_app::completion::{ApplicabilityRecord, completion_response};
 use neume_package::{
     CompletionQuery, ComponentContract, ComponentError, ComponentImplementation, ComponentKind,
     ComponentParameter, ComponentRequest, ObjectSort, PackageContract, PackageDefinition,
     PackageId, PackageRegistry, PackageValue, PackageVersion, ParameterValueKind, RegistryId,
     StableKey,
 };
-use neume_tui::completion::{ApplicabilityRecord, completion_response};
 
 #[derive(Clone)]
 struct Echo(StableKey);

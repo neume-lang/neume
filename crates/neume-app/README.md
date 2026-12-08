@@ -23,6 +23,8 @@ dependency order under the supplied registry ID.
 - Package-aware ordinary and traced scheduling.
 - Revisioned source editing, bounded checkpoints, disk conflicts, and
   separate compiled and sounding revisions.
+- Contextual package completions with a shared response for the TUI and
+  portable editors.
 
 ## Use
 
@@ -33,6 +35,11 @@ Then pass the packages, a `RegistryId`, and a complete
 can `schedule` or `schedule_traced` a parsed program. The native semantic smoke
 below shows the schedule with its transform trace.
 [Application assembly](src/lib.rs) · [Example program](examples/semantic_wasm_smoke.rs)
+
+Query `contextual_completion_response` with the registry, parsed program,
+and typed cursor context. The response includes package identities, typed
+parameters, and bridge requirements. Hosts handle display and insertion.
+[Source completion protocol](src/completion.rs)
 
 ## Boundaries
 
