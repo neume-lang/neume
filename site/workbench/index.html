@@ -21,12 +21,12 @@
     <section class="workspace" aria-label="Score and transport">
       <div class="toolbar">
         <div class="transport" role="group" aria-label="Playback">
-          <button id="play" class="primary" type="button" title="Control or Command + Enter">Play</button>
-          <button id="stop" type="button" title="Escape">Stop</button>
+          <button id="play" class="primary" type="button" aria-keyshortcuts="Control+Enter Meta+Enter" title="Control or Command + Enter">Play</button>
+          <button id="stop" type="button" aria-keyshortcuts="Escape" title="Escape">Stop</button>
         </div>
         <div class="tools" role="group" aria-label="Score actions">
           <button id="check" type="button">Check</button>
-          <button id="complete" type="button" title="Alt + /">Complete</button>
+          <button id="complete" type="button" aria-keyshortcuts="Alt+/" title="Alt + /">Complete</button>
           <button id="download" type="button">Download .neu</button>
         </div>
       </div>
@@ -44,6 +44,7 @@
           <p id="transport" role="status">Stopped</p>
           <div class="pane-title">Compiler</div>
           <p id="status" role="status">Loading the workbench…</p>
+          <button id="show-error" type="button" hidden>Go to error</button>
           <pre id="diagnostic" hidden></pre>
           <p id="storage" class="storage" role="status"></p>
         </section>

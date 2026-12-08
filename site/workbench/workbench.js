@@ -9,6 +9,7 @@ const guide = byId("guide");
 const suggestions = byId("suggestions");
 const skipGuide = byId("skip-guide");
 const storage = byId("storage");
+const showError = byId("show-error");
 const project = "score";
 
 let repository;
@@ -57,6 +58,8 @@ function show(state, message = "") {
   status.textContent = state;
   diagnostic.hidden = message.length === 0;
   diagnostic.textContent = message;
+  showError.hidden = true;
+  score.removeAttribute("aria-invalid");
 }
 
 function enqueue(task) {
@@ -122,17 +125,41 @@ function edited() {
 }
 
 async function checkDraft(source) {
-  if (checked?.source === source) return checked.result;
-  show("Checking…");
-  const command = revision === undefined
-    ? { operation: "open", label: "score.neu", source }
-    : { operation: "replace", expected_document_revision: revision, source };
-  const result = await compiler()({ operation: "compile", command });
-  revision = result.document.draft.document_revision;
-  checked = { source, result };
-  if (result.status === "rejected") show(`Draft ${revision} needs a change`, result.message);
-  else show(`Draft ${revision} checks · ${result.voices} ${result.voices === 1 ? "voice" : "voices"}`);
+  if (checked?.source !== source) {
+    show("Checking…");
+    const command = revision === undefined
+      ? { operation: "open", label: "score.neu", source }
+      : { operation: "replace", expected_document_revision: revision, source };
+    const result = await compiler()({ operation: "compile", command });
+    revision = result.document.draft.document_revision;
+    checked = { source, result };
+  }
+  const result = checked.result;
+  if (source !== score.value) {
+    show("Draft edited since the last check");
+  } else if (result.status === "rejected") {
+    show(`Draft ${revision} needs a change`, result.message);
+    score.setAttribute("aria-invalid", "true");
+    const location = result.document.diagnostic;
+    if (Number.isInteger(location?.byte)) {
+      showError.hidden = false;
+      showError.textContent = location.row ? `Go to line ${location.row}` : "Go to error";
+    }
+  } else {
+    show(`Draft ${revision} checks · ${result.voices} ${result.voices === 1 ? "voice" : "voices"}`);
+  }
   return result;
+}
+
+function focusDiagnostic() {
+  if (checked?.source !== score.value) return;
+  const byte = checked.result.document.diagnostic?.byte;
+  if (!Number.isInteger(byte)) return;
+  const bytes = new TextEncoder().encode(score.value);
+  const offset = new TextDecoder().decode(bytes.subarray(0, byte)).length;
+  score.focus();
+  score.setSelectionRange(offset, offset);
+  position();
 }
 
 function play() {
@@ -177,7 +204,8 @@ function play() {
     playing = node;
     old?.stop();
     transport.textContent = `Looping revision ${pcm.revision}`;
-    show(`Draft ${pcm.revision} checks`);
+    if (source === score.value) show(`Draft ${pcm.revision} checks`);
+    else show("Draft edited since the last check");
     await compiler()({ operation: "sounding", revision: pcm.revision });
   });
 }
@@ -192,10 +220,12 @@ function stop() {
 function complete() {
   const source = score.value;
   const end = score.selectionStart;
+  const selectionEnd = score.selectionEnd;
   const prefix = source.slice(0, end).match(/[a-zA-Z_][\w]*$/)?.[0] ?? "";
+  const suffix = source.slice(selectionEnd).match(/^\w*/)[0];
   enqueue(async () => {
     const result = await compiler()({ operation: "complete", prefix });
-    if (source !== score.value || end !== score.selectionStart) return;
+    if (source !== score.value || end !== score.selectionStart || selectionEnd !== score.selectionEnd) return;
     const list = byId("completion-list");
     list.replaceChildren();
     for (const item of result.items) {
@@ -208,7 +238,7 @@ function complete() {
       detail.textContent = item.summary;
       button.append(detail);
       button.addEventListener("click", () => {
-        score.setRangeText(name, end - prefix.length, end, "end");
+        score.setRangeText(name, end - prefix.length, selectionEnd + suffix.length, "end");
         suggestions.close();
         edited();
       });
@@ -241,6 +271,7 @@ byId("check").addEventListener("click", () => {
   enqueue(() => checkDraft(source));
 });
 byId("complete").addEventListener("click", complete);
+showError.addEventListener("click", focusDiagnostic);
 byId("download").addEventListener("click", download);
 byId("help").addEventListener("click", () => guide.showModal());
 score.addEventListener("input", edited);
@@ -254,6 +285,16 @@ guide.addEventListener("close", () => {
   score.focus();
 });
 suggestions.addEventListener("close", () => score.focus());
+suggestions.addEventListener("keydown", event => {
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const items = Array.from(byId("completion-list").querySelectorAll("button"));
+  if (items.length === 0) return;
+  event.preventDefault();
+  const current = items.indexOf(document.activeElement);
+  const step = event.key === "ArrowDown" ? 1 : -1;
+  const next = current === -1 ? 0 : Math.min(items.length - 1, Math.max(0, current + step));
+  items[next].focus();
+});
 document.addEventListener("keydown", event => {
   if (guide.open || suggestions.open || event.repeat || event.isComposing) return;
   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {

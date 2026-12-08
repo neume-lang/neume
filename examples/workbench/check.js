@@ -62,12 +62,16 @@ async function test() {
     () => `Playback failed. ${get("status").textContent} ${get("diagnostic").textContent}`,
   );
   const source = get("score").value;
-  const badDraft = `${source}\nvoice broken =\n`;
+  const badDraft = `${source}\n# Tāla\nvoice broken on synth = "unclosed\n`;
   get("score").value = badDraft;
   get("score").dispatchEvent(new Event("input"));
   get("check").click();
-  await until(() => get("diagnostic").textContent.includes("E_PARSE"), () => "invalid edit should display its diagnostic");
+  await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "invalid edit should display its diagnostic");
   expect(get("transport").textContent === "Looping revision 1", "invalid edit should retain the playing loop");
+  expect(!get("show-error").hidden, "a source diagnostic should expose its location");
+  get("show-error").click();
+  expect(frame.contentDocument.activeElement === get("score"), "the diagnostic returns focus to the score");
+  expect(get("score").selectionStart >= badDraft.indexOf("voice broken"), "the cursor reaches the broken line after Unicode text");
   get("stop").click();
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
 
@@ -75,6 +79,9 @@ async function test() {
   get("complete").click();
   await until(() => get("suggestions").open, () => "package completion menu should open");
   expect(get("completion-list").querySelector("button"), "registry suggestions appear");
+  const first = frame.contentDocument.activeElement;
+  first.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  expect(frame.contentDocument.activeElement !== first, "the completion menu moves by keyboard");
   get("suggestions").close();
 
   await until(() => get("storage").textContent === "Draft saved", () => get("storage").textContent);
@@ -93,7 +100,7 @@ async function test() {
   expect(get("score").value === badDraft, "offline reload retains exact draft text");
   expect(!get("guide").open, "the walkthrough preference survives the reload");
   get("check").click();
-  await until(() => get("diagnostic").textContent.includes("E_PARSE"), () => "the compiler did not restart offline");
+  await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
   return { ok: true, framesAt44100: frames, retainedPlayback: true, offlineDraft: true, walkthrough: true };
 }
 

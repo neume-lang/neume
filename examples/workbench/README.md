@@ -6,7 +6,8 @@ score declares its tuning near the top. Edit the last degree of the answer,
 then press **Check** and **Play** to hear where it lands.
 
 Delete the closing quote from the answer and check again. Read the diagnostic
-and listen for the same loop. Restore the quote and play the corrected draft.
+and listen for the same loop. **Go to line** takes you back to the place the
+compiler marked. Restore the quote and play the corrected draft.
 Press **Stop** or Escape to stop the loop. The app saves the draft, including
 unfinished edits, in this browser. Download a `.neu` copy to take it to
 another machine. [First loop](first-loop.neu)
@@ -39,7 +40,8 @@ check the source and the transport explains which playback feature it
 needs.
 
 Use **Complete** for the package operations available from the active
-imports of the most recently checked score. Press **Help** to reopen the
+imports of the most recently checked score. Use the arrow keys and Enter
+to select an operation. Press **Help** to reopen the
 walkthrough at any time.
 
 ## Check a build
