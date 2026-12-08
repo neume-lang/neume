@@ -87,7 +87,7 @@ editor, and runtime hosts.
 
 | Crate | One-line role |
 | --- | --- |
-| [`neume-app`](https://github.com/neume-lang/neume/tree/main/crates/neume-app) | The single generic `ApplicationCompositionRoot`, complete package installations, deterministic assembly, immutable registry snapshots, and ordinary or traced scheduling. |
+| [`neume-app`](https://github.com/neume-lang/neume/tree/main/crates/neume-app) | The generic `ApplicationCompositionRoot`, package assembly and scheduling, revisioned documents, and contextual package completions. |
 | [`neume-standard`](https://github.com/neume-lang/neume/tree/main/crates/neume-standard) | The concrete six-package repository selection and its realization adapters, assembled through `neume-app` without defining another root type. |
 | [`neume-project`](https://github.com/neume-lang/neume/tree/main/crates/neume-project) | Metadata-only project specification, deterministic local lock, content digests, resolution diagnostics, and per-field provenance. |
 | [`neume-bundle`](https://github.com/neume-lang/neume/tree/main/crates/neume-bundle) | Checked deterministic transport envelope over exact project specifications, locks, live snapshots, source, distributable content, and explicit external host requirements. |
@@ -139,7 +139,7 @@ The principal semantic boundaries follow this direction:
 | `neume-package` | The external package contract and explicit registry. |
 | `neume-tonal`, `neume-serial`, `neume-spectral`, `neume-modal`, `neume-cyclic` | Bundled opt-in musical models and composer-facing ergonomics. |
 | `neume-dsl` | Parsing, resolution, type checking, expansion, formatting, and semantic compilation against an injected registry. |
-| `neume-app` | One generic immutable application root assembled from complete caller-selected packages. |
+| `neume-app` | The application root, revisioned editing, action catalog, and package completion responses for editors. |
 | `neume-standard` | The repository's concrete package selection and realization adapters. |
 | `neume-ext-contract` | Metadata-only component manifest and exact ABI identity shared by hosts and project tooling. |
 | `neume-project` | Declarative project references, deterministic locks, local content evidence, and field provenance. |

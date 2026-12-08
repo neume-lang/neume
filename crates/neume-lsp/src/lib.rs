@@ -8,10 +8,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, BufReader, Read, Write};
 
+use neume_app::completion::SourceCompletionContext;
 use neume_dsl::{CompileDiagnostic, CompileLint, ExpandedProgram, Program, Span, Stmt};
 use neume_package::{
-    CompletionApplicability, CompletionQuery, PackageId, ParameterValueKind, RegistrySnapshot,
-    StableKey, completion_items,
+    CompletionApplicability, CompletionQuery, ParameterValueKind, RegistrySnapshot, StableKey,
+    completion_items,
 };
 use serde_json::{Value, json};
 use tree_sitter::{Node, Parser, Tree};
@@ -979,16 +980,6 @@ fn publish_diagnostics(uri: &str, document: &Document) -> Value {
 }
 
 fn completion_query(registry: &RegistrySnapshot, program: Option<&Program>) -> CompletionQuery {
-    let active_packages = program
-        .into_iter()
-        .flat_map(|program| &program.statements)
-        .filter_map(|statement| {
-            let Stmt::UseDecl(package_use) = statement else {
-                return None;
-            };
-            PackageId::new(package_use.package.join(".")).ok()
-        })
-        .collect();
     let projection = registry.projection();
     let mut available_capabilities = BTreeSet::new();
     for package in projection.packages {
@@ -1009,12 +1000,11 @@ fn completion_query(registry: &RegistrySnapshot, program: Option<&Program>) -> C
             );
         }
     }
-    CompletionQuery {
-        active_packages,
-        inferred_sort: None,
+    SourceCompletionContext {
         available_capabilities,
-        include_requires_bridge: true,
+        ..SourceCompletionContext::default()
     }
+    .query(program)
 }
 
 #[derive(Clone)]

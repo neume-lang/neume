@@ -3292,10 +3292,10 @@ impl App {
             (KeyCode::Enter, _) => {
                 if let Some(selection) = self.source_completion.accept_selected() {
                     let applicability = match selection.record.applicability {
-                        crate::completion::ApplicabilityRecord::Applicable => {
+                        neume_app::completion::ApplicabilityRecord::Applicable => {
                             "applicable".to_owned()
                         }
-                        crate::completion::ApplicabilityRecord::RequiresBridge { from, to } => {
+                        neume_app::completion::ApplicabilityRecord::RequiresBridge { from, to } => {
                             format!("requires bridge {from} -> {to}")
                         }
                     };

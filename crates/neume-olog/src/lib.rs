@@ -27,7 +27,7 @@
 //! linguistic discipline, and these two operations plus a handful of
 //! inspection helpers are all the workspace needs.
 
-#![doc(html_root_url = "https://docs.rs/neume-olog/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-olog/0.3.0")]
 
 mod architecture;
 mod instance;

@@ -4,7 +4,7 @@
 //! and functions defined here. Splitting this way lets the integration
 //! tests exercise the same code paths without re-running the binary.
 
-#![doc(html_root_url = "https://docs.rs/neume-cli/0.2.0")]
+#![doc(html_root_url = "https://docs.rs/neume-cli/0.3.0")]
 
 pub mod check;
 pub mod completions;

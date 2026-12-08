@@ -2,7 +2,14 @@
 
 use std::{collections::BTreeMap, sync::Arc};
 
-use neume_app::{ApplicationCompositionRoot, document::DocumentSession};
+use neume_app::{
+    ApplicationCompositionRoot,
+    document::{DocumentError, DocumentSession},
+    source_document::{
+        ApplicationDocument, ApplicationDocumentError, ApplicationDocumentRead,
+        ApplicationSourceEdit, ApplicationSourceKind, DocumentCommand,
+    },
+};
 use neume_dsl::{
     DslType, ForeignOperationSignature, PackageValue, RuntimeProviders,
     diagnostic::Diagnostic,
@@ -90,6 +97,69 @@ route controls -> macro dimmer where
     );
 }
 
+fn check_application_document(app: &ApplicationCompositionRoot) {
+    let source = "@title 'Tāla'\nvoice phrase with synth :pluck = \"60 62\"\n";
+    let open = || DocumentCommand::Open {
+        label: "phrase.neu".into(),
+        source: source.into(),
+    };
+    let mut document = ApplicationDocument::default();
+    let draft = document.start_compile(open()).unwrap().unwrap();
+    let revision = document.snapshot(1).draft.unwrap().document_revision;
+    let foreign = ApplicationDocument::default()
+        .start_compile(open())
+        .unwrap()
+        .unwrap();
+    assert!(matches!(
+        document.retain_compiled(foreign),
+        Err(ApplicationDocumentError::StateUnavailable)
+    ));
+
+    let program = parse(draft.text()).unwrap();
+    assert_eq!(app.schedule(&program).unwrap().voices["phrase"].len(), 2);
+    let compiled = document.retain_compiled(draft).unwrap();
+    document.mark_sounding(compiled, 1).unwrap();
+
+    let inside_title_glyph = source.find('ā').unwrap() + 1;
+    assert!(matches!(
+        document.start_compile(DocumentCommand::ApplyEdits {
+            expected_document_revision: revision,
+            edits: vec![ApplicationSourceEdit {
+                start: inside_title_glyph,
+                end: inside_title_glyph,
+                replacement: "x".into(),
+            }],
+        }),
+        Err(ApplicationDocumentError::Document(
+            DocumentError::InvalidRange { .. }
+        ))
+    ));
+
+    let invalid = document
+        .start_compile(DocumentCommand::Replace {
+            expected_document_revision: revision,
+            source: "voice phrase with synth :pluck =\n".into(),
+        })
+        .unwrap()
+        .unwrap();
+    let error = parse(invalid.text()).unwrap_err();
+    let diagnostic = Diagnostic::from_walk_error(&error, invalid.text(), invalid.label());
+    document.reject_compile(&invalid, Some(diagnostic));
+    let snapshot = document.snapshot(2);
+    assert_eq!(snapshot.diagnostic.unwrap().code, "E_PARSE");
+    assert_eq!(snapshot.sounding_runtime_revision, Some(1));
+    assert_eq!(snapshot.compiled.unwrap().document_revision, revision);
+    let chunk = document
+        .read(ApplicationDocumentRead {
+            source: ApplicationSourceKind::Sounding,
+            document_revision: revision,
+            offset: 0,
+            limit_bytes: 64,
+        })
+        .unwrap();
+    assert_eq!(chunk.text, source);
+}
+
 fn main() {
     let program = parse(LARGE_SCORE).expect("the maintained large score parses");
     let spans = voice_spans(LARGE_SCORE);
@@ -114,6 +184,7 @@ fn main() {
     .expect("application assembles without host resources");
     check_midi_override(&app);
     check_foreign_provider(&app);
+    check_application_document(&app);
     let mut document = DocumentSession::default();
     let initial = document.load(PHRASE, None).unwrap();
     assert_eq!(document.request_compile(), initial);

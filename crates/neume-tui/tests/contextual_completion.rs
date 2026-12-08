@@ -1,14 +1,14 @@
 //! Active-package and typed-sort completion integration regressions.
 
 use crossterm::event::{KeyCode, KeyModifiers};
+use neume_app::completion::{
+    ApplicabilityRecord, SourceCompletionContext, contextual_completion_response,
+};
 use neume_dsl::parse;
 use neume_package::{
     ComponentContract, ComponentError, ComponentImplementation, ComponentKind, ComponentParameter,
     ComponentRequest, ObjectSort, PackageContract, PackageDefinition, PackageId, PackageRegistry,
     PackageValue, PackageVersion, ParameterValueKind, RegistryId, StableKey,
-};
-use neume_tui::completion::{
-    ApplicabilityRecord, SourceCompletionContext, contextual_completion_response,
 };
 use neume_tui::event::key_mod;
 use neume_tui::{App, Focus};

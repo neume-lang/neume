@@ -4,6 +4,26 @@ The WebAssembly compiler parses and schedules a Neume score in the browser.
 The renderer reads event batches, and the storage fixture shows how to
 restore the project revision that produced those events after a reload.
 
+## Check the standard scores
+
+The portable score fixture uses the standard package assembly in native
+Rust and WebAssembly. Both builds check the realized roles in *Cycle Flower*,
+the 22-shruti tuning and three voices of *Yaman in Teental*, and the combined
+effect of the two knobs in *Yaman response study*. CI compares the ordered
+note events across the two builds, including onset, duration, velocity,
+and channel. These checks run before any renderer opens an audio device.
+[Cycle Flower](../tutorials/16-cyclic-interlocking/index.md) ·
+[Yaman in Teental](https://github.com/neume-lang/neume/blob/main/examples/book/hindustani/04-yaman-in-teental.neu) ·
+[Yaman response study](https://github.com/neume-lang/neume/blob/main/examples/small/performance/yaman_lens_response.neu)
+
+The package completion query uses the active imports and the typed context
+at the cursor. The TUI and language server use that query, which is also
+available to portable editors.
+Each suggestion carries its parameters and names the sorts an explicit
+bridge would need to connect. The editor chooses how to present and
+insert it.
+[Completion protocol](https://github.com/neume-lang/neume/blob/main/crates/neume-app/src/completion.rs)
+
 ## Render a schedule
 
 The Chromium fixture validates *prepared render batches* before passing

@@ -56,6 +56,12 @@ unmodified draft, so a batch can be assembled in any order. The model accepts
 up to 4 MiB of source and 4,096 edits in a batch. Invalid UTF-8 boundaries,
 overlaps, and stale revisions leave the draft unchanged.
 
+Native and portable hosts use `neume_app::source_document` for the command
+payloads and retained source views. The host compiles the returned draft and
+reports when its renderer has taken up that revision. The WebAssembly
+fixture checks that an invalid draft still leaves the previous source
+available in the sounding view.
+
 For `document_text`, request `source` as `draft`, `compiled`, or `sounding`,
 the exact `document_revision`, a UTF-8 byte `offset`, and `limit_bytes` from
 4 to 65,536. Read again at `next_offset` until the field is `null`. A newer

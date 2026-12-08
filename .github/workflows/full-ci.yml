@@ -48,7 +48,7 @@ jobs:
           CC_wasm32_unknown_unknown: clang
           AR_wasm32_unknown_unknown: llvm-ar
         run: |
-          cargo tree --locked -p neume-engine -p neume-app --target wasm32-unknown-unknown \
+          cargo tree --locked -p neume-engine -p neume-app -p neume-standard --target wasm32-unknown-unknown \
             --edges normal,build --prefix none > "$RUNNER_TEMP/portable-dependencies"
           if grep -E '^(neume-(rt|live)|cpal|midir|alsa|rosc|mdns-sd|libloading|vst3|clack-host|getrandom) v' \
             "$RUNNER_TEMP/portable-dependencies"; then
@@ -60,6 +60,7 @@ jobs:
           cargo run --locked -p neume-engine --example scheduled_audio_smoke
           cargo build --locked -p neume-app --example semantic_wasm_smoke --target wasm32-unknown-unknown
           cargo build --locked -p neume-engine --example scheduled_audio_smoke --target wasm32-unknown-unknown
+          cargo build --locked -p neume-standard --example portable_scores --target wasm32-unknown-unknown
           node --input-type=module - <<'JS'
           import assert from 'node:assert/strict';
           import { readFileSync } from 'node:fs';
@@ -72,6 +73,18 @@ jobs:
             assert.equal(instance.exports.main(0, 0), 0, example);
             assert.deepEqual(new Uint8Array(instance.exports.memory.buffer, 0, 65536), lowPage, example);
           }
+          JS
+          native="$(cargo run --quiet --locked -p neume-standard --example portable_scores)"
+          node --input-type=module - "$native" <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const source = readFileSync('target/wasm32-unknown-unknown/debug/examples/portable_scores.wasm');
+          const module = new WebAssembly.Module(source);
+          assert.deepEqual(WebAssembly.Module.imports(module), []);
+          const instance = new WebAssembly.Instance(module);
+          const digest = BigInt.asUintN(64, instance.exports.portable_score_digest());
+          assert.equal(digest.toString(16).padStart(16, '0'), process.argv[2]);
+          console.log('Native and WebAssembly score digests agree:', process.argv[2]);
           JS
       - name: Exercise portable browser fixtures
         run: |

@@ -1,20 +1,21 @@
 {
   "candidate": {
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "evidence": {
-    "path": "artifacts/v0.2.0-rehearsal.json",
-    "sha256": "f25e65bb6f59d58216df4f80929cf1921e58830e9119a12cd73ba4e8f3e042c6"
+    "path": "artifacts/v0.3.0-rehearsal.json",
+    "sha256": "4dbe8b3d786c41d6c84aba6f3a8f57b390acef929b9513c281bdf616f31168a2"
   },
   "item": "REL-007",
   "kind": "neume_release_readiness_evidence",
   "notes": [
     "The physical stage soak, governance exercises, and human accessibility reviews are pending.",
+    "The browser runtime ships as portable components and developer fixtures.",
     "Review the installed-artifact reports and SHA256SUMS from the tag run before approving publication."
   ],
   "review": {
-    "decision_ref": "https://github.com/neume-lang/neume/actions/runs/47976715843",
-    "reviewed_at": "2026-12-08T04:04:47Z",
+    "decision_ref": "https://github.com/neume-lang/neume/actions/runs/48166237215",
+    "reviewed_at": "2026-12-08T22:44:12Z",
     "reviewers": [
       "aaronstevenwhite"
     ],

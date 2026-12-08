@@ -6,8 +6,8 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Borders, Clear, Paragraph};
 
 use crate::app::App;
-use crate::completion::ApplicabilityRecord;
 use crate::theme::Role;
+use neume_app::completion::ApplicabilityRecord;
 
 /// Render package-authored, sort-aware completion metadata.
 pub fn draw(frame: &mut Frame<'_>, area: Rect, app: &App) {

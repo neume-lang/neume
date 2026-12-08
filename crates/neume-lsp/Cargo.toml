@@ -18,6 +18,7 @@ name = "neume-lsp"
 path = "src/main.rs"
 
 [dependencies]
+neume-app = { path = "../neume-app" }
 neume-dsl = { path = "../neume-dsl" }
 neume-grammar = { path = "../neume-grammar" }
 neume-jsonrpc = { path = "../neume-jsonrpc" }
