@@ -30,6 +30,7 @@ EXPECTED_TARGETS = frozenset(
     }
 )
 EXPECTED_ITEMS = frozenset({"REL-007", "OPS-001", "GOV-001", "ACC-001"})
+PRERELEASE_ADVISORY_ITEMS = frozenset({"OPS-001", "GOV-001", "ACC-001"})
 APPROVAL_ENVIRONMENT = "release-acceptance"
 REQUIRED_REHEARSAL_CHECKS = frozenset(
     {
@@ -460,23 +461,33 @@ def verify_readiness(
     if records_root.is_symlink() or not records_root.is_dir():
         raise ReadinessError("records root must be a regular directory")
     record_paths = sorted(records_root.glob("*.json"))
-    expected_names = {f"{item}.json" for item in EXPECTED_ITEMS}
+    advisory_items = PRERELEASE_ADVISORY_ITEMS if version.startswith("0.") else frozenset()
+    required_items = EXPECTED_ITEMS - advisory_items
+    allowed_names = {f"{item}.json" for item in EXPECTED_ITEMS}
+    required_names = {f"{item}.json" for item in required_items}
     actual_names = {path.name for path in record_paths}
-    if actual_names != expected_names:
+    if not required_names <= actual_names <= allowed_names:
         raise ReadinessError(
-            f"readiness record set is invalid: expected {sorted(expected_names)}, found {sorted(actual_names)}"
+            f"readiness record set is invalid: required {sorted(required_names)}, found {sorted(actual_names)}"
         )
-    accepted = []
+
+    evidence = []
     for item in sorted(EXPECTED_ITEMS):
         record_path = records_root / f"{item}.json"
-        accepted_record = validate_record(
-            read_json(record_path),
-            expected_item=item,
-            expected_version=version,
-            evidence_root=evidence_root,
-        )
-        accepted_record["record_sha256"] = sha256(record_path)
-        accepted.append(accepted_record)
+        try:
+            record = validate_record(
+                read_json(record_path),
+                expected_item=item,
+                expected_version=version,
+                evidence_root=evidence_root,
+            )
+        except ReadinessError as error:
+            if item in required_items:
+                raise
+            evidence.append({"item": item, "status": "advisory_pending", "reason": str(error)})
+            continue
+
+        evidence.append({**record, "status": "accepted", "record_sha256": sha256(record_path)})
     return {
         "schema_version": SCHEMA_VERSION,
         "kind": "neume_release_candidate",
@@ -488,7 +499,7 @@ def verify_readiness(
         },
         "clean_host_targets": sorted(targets),
         "clean_host_reports": dict(sorted(reports.items())),
-        "evidence": accepted,
+        "evidence": evidence,
     }
 
 

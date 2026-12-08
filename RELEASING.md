@@ -60,7 +60,7 @@ On each of the four targets, the rehearsal installs a downloaded archive into a 
 ## Review evidence and approve publication
 
 1. Record release authority, the proposed commit and version, delegated permissions, disclosed conflicts, and how each unresolved private security report was handled. Keep confidential details in the security reporting channel.
-2. Complete and review the four [readiness records](release/readiness/README.md) for the intended version. REL-007 records the native clean-host matrix and known limitations. OPS-001 includes a supervised eight-hour run. GOV-001 and ACC-001 cover the maintainer exercises and human accessibility checks for the shipped interfaces.
+2. Review the four-host rehearsal and document known limitations in the REL-007 [readiness record](release/readiness/README.md). For v0.x, the physical stage run, governance exercises, and human accessibility reviews are advisory. The candidate records which of these reviews are pending. Starting with v1.0.0, all four records require acceptance.
 3. Have the authorized release operator create and push an annotated tag pointing to the reviewed release commit.
 
    ```console
@@ -68,10 +68,10 @@ On each of the four targets, the rehearsal installs a downloaded archive into a 
    git push origin v0.1.0
    ```
 
-4. Open the tag run. The `release-candidate` job validates all four reports and the reviewed records from the tag. Its `release-candidate.json` records the version, commit, checksum manifest digest, report hashes, and external evidence hashes.
+4. Open the tag run. The `release-candidate` job validates all four installed-artifact reports and the required records from the tag. Its `release-candidate.json` records the version, commit, checksum manifest digest, report hashes, accepted evidence hashes, and any pending advisory reviews.
 5. As a designated reviewer, open the `release-acceptance` environment's candidate artifact. Compare its digest with the preparation job summary, inspect the evidence and release limitations, and approve or reject that deployment in GitHub. The gate reads the run's approval history and binds the approval to the prepared candidate hash. The initiator can approve only when their login matches `NEUME_SOLE_MAINTAINER`. Use a fresh workflow run for a fresh candidate and approval.
 
-You can exercise artifact construction and installation while an evidence record says `not_ready`. A tagged run with an incomplete record stops before requesting approval. All publishers wait for a successful `release-readiness` job.
+You can exercise artifact construction and installation while an evidence record says `not_ready`. A tagged run with incomplete required evidence stops before requesting approval. All publishers wait for a successful `release-readiness` job.
 
 ## Verify each distribution
 

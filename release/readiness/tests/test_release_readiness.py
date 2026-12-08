@@ -17,7 +17,7 @@ readiness = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = readiness
 SPEC.loader.exec_module(readiness)
 
-VERSION = "0.1.0"
+VERSION = "1.0.0"
 COMMIT = "a" * 40
 
 
@@ -27,7 +27,8 @@ def write_json(path: Path, value: dict) -> None:
 
 
 class AcceptedFixture:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, version: str = VERSION):
+        self.version = version
         self.root = root
         self.reports = root / "reports"
         self.records = root / "records"
@@ -57,7 +58,7 @@ class AcceptedFixture:
                 source,
                 {
                     "schema_version": 1,
-                    "version": VERSION,
+                    "version": self.version,
                     "target": target,
                     "status": "repository_ready_checks_passed",
                     "release_signoff": False,
@@ -72,7 +73,7 @@ class AcceptedFixture:
             readiness.bind_rehearsal(
                 source,
                 destination,
-                version=VERSION,
+                version=self.version,
                 commit=COMMIT,
                 checksums_path=self.checksums,
                 target=target,
@@ -94,7 +95,7 @@ class AcceptedFixture:
                 "item": item,
                 "status": "accepted",
                 "candidate": {
-                    "version": VERSION,
+                    "version": self.version,
                 },
                 "evidence": {
                     "path": f"artifacts/{item}.json",
@@ -116,7 +117,7 @@ class AcceptedFixture:
             self.records,
             self.evidence,
             self.checksums,
-            version=VERSION,
+            version=self.version,
             commit=COMMIT,
         )
 
@@ -377,6 +378,29 @@ class ReleaseReadinessTests(unittest.TestCase):
                     version=VERSION,
                     commit=COMMIT,
                 )
+
+    def test_prerelease_keeps_unverified_evidence_visible_without_blocking(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = AcceptedFixture(Path(temporary), version="0.1.0")
+            path, record = fixture.read_record("OPS-001")
+            write_json(path, {**record, "status": "not_ready"})
+            (fixture.records / "ACC-001.json").unlink()
+            path, record = fixture.read_record("GOV-001")
+            write_json(path, {**record, "candidate": {"version": "0.0.1"}})
+
+            result = fixture.verify()
+            states = {entry["item"]: entry["status"] for entry in result["evidence"]}
+            self.assertEqual(states, {
+                "ACC-001": "advisory_pending",
+                "GOV-001": "advisory_pending",
+                "OPS-001": "advisory_pending",
+                "REL-007": "accepted",
+            })
+
+            path, record = fixture.read_record("REL-007")
+            write_json(path, {**record, "status": "not_ready"})
+            with self.assertRaisesRegex(readiness.ReadinessError, "REL-007 status must be accepted"):
+                fixture.verify()
 
     def test_approval_binds_exact_candidate_and_run(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

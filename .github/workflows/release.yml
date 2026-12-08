@@ -608,7 +608,7 @@ jobs:
         with:
           name: neume-checksums
           path: candidate
-      - name: Bind complete automated checks and approved external evidence
+      - name: Bind complete automated checks and record readiness evidence
         id: prepare
         env:
           RELEASE_VERSION: ${{ needs.validate.outputs.version }}
