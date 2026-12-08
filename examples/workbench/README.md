@@ -40,10 +40,14 @@ arrangement, hardware routes, or live controls, the compiler can still
 check the source and the transport explains which playback feature it
 needs.
 
-Use **Complete** for the package operations available from the active
-imports of the most recently checked score. Use the arrow keys and Enter
-to select an operation. Press **Help** to reopen the
-walkthrough at any time.
+Type `with synth :so` on a voice declaration to see the matching presets
+near the cursor. Move through the menu with the arrow keys to read what
+each choice does, and press Tab to insert the selected name. After a pipe,
+the menu suggests transforms. On a `use` line, it shows packages. **Complete**
+opens the same menu on demand.
+
+Click **Shortcuts** or press Alt+Shift+/ to open the key guide from the score.
+Press **Help** to reopen the walkthrough.
 
 ## Check a build
 

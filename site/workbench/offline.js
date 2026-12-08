@@ -1,6 +1,6 @@
 const cachePrefix = `neume-workbench-${self.registration.scope}-`;
 const cacheName = `${cachePrefix}__BUILD_DIGEST__`;
-const assets = ["./", "./index.html", "./workbench.css", "./workbench.js", "./compiler.js", "./repository.js", "./first-loop.neu", "./neume_web.wasm"];
+const assets = ["./", "./index.html", "./workbench.css", "./workbench.js", "./compiler.js", "./completions.js", "./neume.svg", "./repository.js", "./first-loop.neu", "./neume_web.wasm"];
 const urls = new Set(assets.map(path => new URL(path, self.location.href).href));
 
 self.addEventListener("install", event => {

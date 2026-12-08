@@ -13,6 +13,7 @@ target_directory=$(cargo metadata --locked --no-deps --format-version 1 | python
   'import json, sys; print(json.load(sys.stdin)["target_directory"])')
 cp "$repository/site/workbench/"* "$output/"
 cp "$repository/examples/browser-storage/repository.js" "$output/repository.js"
+cp "$repository/.github/brand/mark-dark.svg" "$output/neume.svg"
 cp "$repository/examples/workbench/first-loop.neu" "$output/first-loop.neu"
 cp "$target_directory/wasm32-unknown-unknown/release/neume_web.wasm" "$output/neume_web.wasm"
 
@@ -23,7 +24,7 @@ import sys
 
 root = Path(sys.argv[1])
 digest = hashlib.sha256()
-for name in ["index.html", "workbench.css", "workbench.js", "compiler.js",
+for name in ["index.html", "workbench.css", "workbench.js", "compiler.js", "completions.js", "neume.svg",
              "first-loop.neu", "repository.js", "neume_web.wasm", "offline.js"]:
     digest.update((root / name).read_bytes())
 worker = root / "offline.js"

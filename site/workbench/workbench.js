@@ -1,4 +1,5 @@
 import { openRepository } from "./repository.js";
+import { installCompletions } from "./completions.js";
 
 const byId = id => document.getElementById(id);
 const score = byId("score");
@@ -6,13 +7,15 @@ const status = byId("status");
 const diagnostic = byId("diagnostic");
 const transport = byId("transport");
 const guide = byId("guide");
-const suggestions = byId("suggestions");
+const shortcutMenu = byId("shortcut-menu");
 const skipGuide = byId("skip-guide");
 const storage = byId("storage");
 const showError = byId("show-error");
 const fileInput = byId("open-file");
 const restoreDraft = byId("restore-draft");
 const project = "score";
+const numbers = byId("line-numbers");
+const highlight = byId("highlight");
 
 let repository;
 let storedRevision = null;
@@ -77,12 +80,80 @@ function position() {
   byId("position").textContent = `${row}:${before.length - before.lastIndexOf("\n")}`;
 }
 
+function alignSource() {
+  numbers.scrollTop = score.scrollTop;
+  highlight.scrollTop = score.scrollTop;
+  highlight.scrollLeft = score.scrollLeft;
+}
+
+function paintSource() {
+  const source = score.value;
+  const body = score.closest(".editor-body");
+  if (source.length > 32000) {
+    body.dataset.highlight = "off";
+    highlight.replaceChildren();
+    numbers.textContent = "";
+    return;
+  }
+  const decorations = document.createDocumentFragment();
+  const tokens = /(?<comment>#[^\n]*)|(?<string>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(?<keyword>@[\w]+|\b(?:voice|instrument|percussion|bus|use|let|effect|macro|pattern|with|on|synth|section|match|handle|perform)\b)/g;
+  let from = 0;
+  for (const token of source.matchAll(tokens)) {
+    decorations.append(source.slice(from, token.index));
+    const span = document.createElement("span");
+    span.className = `token-${Object.keys(token.groups).find(key => token.groups[key])}`;
+    span.textContent = token[0];
+    decorations.append(span);
+    from = token.index + token[0].length;
+  }
+  decorations.append(source.slice(from), "\n");
+  highlight.replaceChildren(decorations);
+  numbers.textContent = source.split("\n").map((_, index) => index + 1).join("\n");
+  body.dataset.highlight = "on";
+  alignSource();
+}
+
+function drawPhrase(phrase) {
+  const chart = byId("phrase-view");
+  const notes = byId("phrase-notes");
+  chart.hidden = !phrase?.tracks.length;
+  if (chart.hidden) return;
+  byId("phrase-context").textContent = `${phrase.bpm} bpm`;
+  notes.replaceChildren();
+  for (const track of phrase.tracks) {
+    const row = document.createElement("div");
+    row.className = "voice-row";
+    const name = document.createElement("div");
+    name.className = "voice-name";
+    name.textContent = track.voice;
+    const strip = document.createElement("div");
+    strip.className = "rhythm-strip";
+    strip.setAttribute("aria-label", `${track.notes.length} shown notes in ${track.voice}`);
+    strip.setAttribute("role", "img");
+    const pitches = track.notes.map(note => note[2]);
+    const low = Math.min(...pitches);
+    const span = Math.max(1, Math.max(...pitches) - low);
+    for (const [start, end, pitch] of track.notes) {
+      const mark = document.createElement("span");
+      mark.className = "rhythm-note";
+      const left = Math.max(0, start / phrase.ticks);
+      mark.style.left = `${100 * left}%`;
+      mark.style.width = `${100 * Math.max(0, end / phrase.ticks - left)}%`;
+      mark.style.bottom = `${14 + ((pitch - low) / span) * 58}%`;
+      strip.append(mark);
+    }
+    row.append(name, strip);
+    notes.append(row);
+  }
+}
+
 async function initialize() {
   try {
     const example = await fetch("./first-loop.neu");
     if (!example.ok) throw new Error("The first loop could not load.");
     const source = await example.text();
     if (editCount === 0) score.value = source;
+    paintSource();
     position();
     show("Ready to check");
   } catch (error) {
@@ -94,6 +165,7 @@ async function initialize() {
     storedRevision = draft?.revision ?? null;
     storedSource = draft?.source;
     if (draft && editCount === 0) score.value = draft.source;
+    paintSource();
     storage.textContent = draft ? "Draft restored" : "Edits save in this browser";
     position();
     if (editCount > 0) saveDraft();
@@ -106,13 +178,16 @@ function saveDraft() {
   clearTimeout(saveTimer);
   if (!repository) return;
   const source = score.value;
+  const editedAt = editCount;
   saved = saved.then(async () => {
-    if (storedSource === source) return;
-    const result = await repository.commit(project, storedRevision, { source, assets: [] });
-    storedRevision = result.revision;
-    storedSource = source;
-    storage.textContent = "Draft saved";
+    if (storedSource !== source) {
+      const result = await repository.commit(project, storedRevision, { source, assets: [] });
+      storedRevision = result.revision;
+      storedSource = source;
+    }
+    if (editedAt === editCount && source === score.value) storage.textContent = "Draft saved";
   }).catch(error => {
+    if (editedAt !== editCount || source !== score.value) return;
     storage.textContent = error.code === "conflict"
       ? "The saved draft changed in another tab. Download this draft to keep it."
       : `Draft could not be saved. ${error.message}`;
@@ -121,8 +196,10 @@ function saveDraft() {
 
 function edited() {
   editCount += 1;
+  paintSource();
   position();
   show("Draft edited");
+  if (repository) storage.textContent = "Saving draft…";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveDraft, 200);
 }
@@ -149,6 +226,7 @@ async function checkDraft(source) {
       showError.textContent = location.row ? `Go to line ${location.row}` : "Go to error";
     }
   } else {
+    drawPhrase(result.phrase);
     show(`Draft ${revision} checks · ${result.voices} ${result.voices === 1 ? "voice" : "voices"}`);
   }
   return result;
@@ -207,6 +285,7 @@ function play() {
     playing = node;
     old?.stop();
     transport.textContent = `Looping revision ${pcm.revision}`;
+    transport.dataset.playing = "true";
     if (source === score.value) show(`Draft ${pcm.revision} checks`);
     else show("Draft edited since the last check");
     await compiler()({ operation: "sounding", revision: pcm.revision });
@@ -218,39 +297,7 @@ function stop() {
   playing?.stop();
   playing = undefined;
   transport.textContent = "Stopped";
-}
-
-function complete() {
-  const source = score.value;
-  const end = score.selectionStart;
-  const selectionEnd = score.selectionEnd;
-  const prefix = source.slice(0, end).match(/[a-zA-Z_][\w]*$/)?.[0] ?? "";
-  const suffix = source.slice(selectionEnd).match(/^\w*/)[0];
-  enqueue(async () => {
-    const result = await compiler()({ operation: "complete", prefix });
-    if (source !== score.value || end !== score.selectionStart || selectionEnd !== score.selectionEnd) return;
-    const list = byId("completion-list");
-    list.replaceChildren();
-    for (const item of result.items) {
-      const name = item.key.split(".").at(-1);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "completion";
-      button.textContent = name;
-      const detail = document.createElement("span");
-      detail.textContent = item.summary;
-      button.append(detail);
-      button.addEventListener("click", () => {
-        score.setRangeText(name, end - prefix.length, selectionEnd + suffix.length, "end");
-        suggestions.close();
-        edited();
-      });
-      list.append(button);
-    }
-    if (result.items.length === 0) list.textContent = "No package suggestions at this cursor.";
-    suggestions.showModal();
-    list.querySelector("button")?.focus();
-  });
+  delete transport.dataset.playing;
 }
 
 function download() {
@@ -306,7 +353,14 @@ byId("check").addEventListener("click", () => {
   const source = score.value;
   enqueue(() => checkDraft(source));
 });
-byId("complete").addEventListener("click", complete);
+const completions = installCompletions(score, command => compiler()(command), (previous, restore) => {
+  if (restore) {
+    previousDraft = previous;
+    restoreDraft.hidden = false;
+  }
+  edited();
+});
+byId("complete").addEventListener("click", completions.show);
 showError.addEventListener("click", focusDiagnostic);
 byId("open").addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", openFile);
@@ -314,6 +368,7 @@ restoreDraft.addEventListener("click", restorePreviousDraft);
 byId("download").addEventListener("click", download);
 byId("help").addEventListener("click", () => guide.showModal());
 score.addEventListener("input", edited);
+score.addEventListener("scroll", alignSource);
 score.addEventListener("blur", saveDraft);
 document.addEventListener("selectionchange", () => {
   if (document.activeElement === score) position();
@@ -323,27 +378,25 @@ guide.addEventListener("close", () => {
   catch { /* Guide preferences are optional. */ }
   score.focus();
 });
-suggestions.addEventListener("close", () => score.focus());
-suggestions.addEventListener("keydown", event => {
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-  const items = Array.from(byId("completion-list").querySelectorAll("button"));
-  if (items.length === 0) return;
-  event.preventDefault();
-  const current = items.indexOf(document.activeElement);
-  const step = event.key === "ArrowDown" ? 1 : -1;
-  const next = current === -1 ? 0 : Math.min(items.length - 1, Math.max(0, current + step));
-  items[next].focus();
-});
+function showShortcuts() {
+  completions.dismiss();
+  if (!shortcutMenu.open && !guide.open) shortcutMenu.showModal();
+}
+byId("shortcuts").addEventListener("click", showShortcuts);
 document.addEventListener("keydown", event => {
-  if (guide.open || suggestions.open || event.repeat || event.isComposing) return;
+  if (guide.open || shortcutMenu.open || event.repeat || event.isComposing) return;
   if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
     play();
   } else if (event.key === "Escape") {
     stop();
-  } else if (event.key === "/" && event.altKey && document.activeElement === score) {
+  } else if ((event.code === "Slash" && event.altKey && event.shiftKey)
+      || (event.key === "?" && document.activeElement !== score)) {
     event.preventDefault();
-    complete();
+    showShortcuts();
+  } else if (event.code === "Slash" && event.altKey && document.activeElement === score) {
+    event.preventDefault();
+    completions.show();
   }
 });
 

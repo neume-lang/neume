@@ -12,6 +12,7 @@ const mime = {
   "first-loop.neu": "text/plain",
   "workbench.css": "text/css",
   "neume_web.wasm": "application/wasm",
+  "neume.svg": "image/svg+xml",
 };
 const pages = new Map();
 const shell = '<!doctype html><meta charset="utf-8"><title>Workbench fixture</title>'
@@ -20,7 +21,7 @@ const shell = '<!doctype html><meta charset="utf-8"><title>Workbench fixture</ti
 pages.set("/", { type: "text/html", content: shell });
 pages.set("/check.js", { type: "text/javascript", content: await readFile(new URL("./check.js", import.meta.url)) });
 for (const file of ["index.html", "first-loop.neu", "workbench.css", "workbench.js",
-  "compiler.js", "neume_web.wasm", "repository.js", "offline.js"]) {
+  "compiler.js", "completions.js", "neume.svg", "neume_web.wasm", "repository.js", "offline.js"]) {
   pages.set(`/workbench/${file}`, {
     type: mime[file] ?? "text/javascript",
     content: await readFile(join(directory, file)),

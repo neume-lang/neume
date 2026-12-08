@@ -2,14 +2,17 @@
 
 mod preview;
 
+use std::collections::BTreeMap;
+
 use neume_app::completion::{
-    CompletionRecord, SourceCompletionContext, contextual_completion_response,
+    ApplicabilityRecord, SourceCompletionContext, contextual_completion_response,
 };
 use neume_app::document::{CompiledRevision, MAX_SOURCE_BYTES};
 use neume_app::source_document::{
     ApplicationDocument, ApplicationDocumentSnapshot, DocumentCommand,
 };
-use neume_dsl::{Program, Schedule, diagnostic::Diagnostic, parse};
+use neume_core::{Event, Ticks};
+use neume_dsl::{Program, Schedule, Stmt, diagnostic::Diagnostic, parse};
 use serde::{Deserialize, Serialize};
 
 #[cfg(target_family = "wasm")]
@@ -20,10 +23,32 @@ const MAX_REQUEST_BYTES: usize = 6 * MAX_SOURCE_BYTES + 4096;
 #[derive(Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 enum Request {
-    Compile { command: DocumentCommand },
-    Render { sample_rate: u32 },
-    Sounding { revision: u64 },
-    Complete { prefix: String },
+    Compile {
+        command: DocumentCommand,
+    },
+    Render {
+        sample_rate: u32,
+    },
+    Sounding {
+        revision: u64,
+    },
+    Complete {
+        prefix: String,
+        source: String,
+        cursor: usize,
+        context: CompletionKind,
+    },
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum CompletionKind {
+    Expression,
+    Transform,
+    Package,
+    Preset,
+    Tuning,
+    Bus,
 }
 
 #[derive(Serialize)]
@@ -32,6 +57,7 @@ enum Response {
     Compiled {
         document: ApplicationDocumentSnapshot,
         voices: usize,
+        phrase: Option<Phrase>,
     },
     Rejected {
         document: ApplicationDocumentSnapshot,
@@ -44,11 +70,76 @@ enum Response {
     },
     Sounding,
     Completions {
-        items: Vec<CompletionRecord>,
+        items: Vec<Suggestion>,
     },
     Error {
         message: String,
     },
+}
+
+#[derive(Serialize)]
+struct Phrase {
+    bpm: f64,
+    ticks: Ticks,
+    tracks: Vec<PhraseTrack>,
+}
+
+#[derive(Serialize)]
+struct PhraseTrack {
+    voice: String,
+    notes: Vec<(Ticks, Ticks, u8)>,
+}
+
+impl Phrase {
+    fn from_schedule(score: &Schedule) -> Self {
+        let ticks = score
+            .voices
+            .values()
+            .map(neume_core::Pattern::duration_ticks)
+            .max()
+            .unwrap_or(0)
+            .max(score.cycle.cycle_ticks());
+        let tracks = score
+            .voices
+            .iter()
+            .take(6)
+            .map(|(voice, pattern)| PhraseTrack {
+                voice: voice.clone(),
+                notes: pattern
+                    .events()
+                    .iter()
+                    .take(64)
+                    .map(|note| (note.start_tick(), note.end_tick(), note.pitch()))
+                    .collect(),
+            })
+            .collect();
+        Self {
+            bpm: score.bpm,
+            ticks,
+            tracks,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Suggestion {
+    insert: String,
+    import: Option<String>,
+    kind: String,
+    summary: String,
+    detail: String,
+}
+
+impl Suggestion {
+    fn named(insert: &str, kind: &str, summary: impl Into<String>) -> Self {
+        Self {
+            insert: insert.into(),
+            import: None,
+            kind: kind.into(),
+            summary: summary.into(),
+            detail: String::new(),
+        }
+    }
 }
 
 impl Response {
@@ -97,7 +188,12 @@ impl Workbench {
             Request::Compile { command } => self.compile(command),
             Request::Render { sample_rate } => self.render(sample_rate),
             Request::Sounding { revision } => self.sounding(revision),
-            Request::Complete { prefix } => self.complete(&prefix),
+            Request::Complete {
+                prefix,
+                source,
+                cursor,
+                context,
+            } => self.complete(&prefix, &source, cursor, context),
         }
     }
 
@@ -157,6 +253,10 @@ impl Workbench {
                 .prepared
                 .as_ref()
                 .map_or(0, |score| score.schedule.voices.len()),
+            phrase: self
+                .prepared
+                .as_ref()
+                .map(|score| Phrase::from_schedule(&score.schedule)),
         }
     }
 
@@ -191,27 +291,167 @@ impl Workbench {
         }
     }
 
-    fn complete(&self, prefix: &str) -> Response {
+    fn complete(
+        &self,
+        prefix: &str,
+        source: &str,
+        cursor: usize,
+        context: CompletionKind,
+    ) -> Response {
+        if source.len() > MAX_SOURCE_BYTES || !source.is_char_boundary(cursor) {
+            return Response::error("The completion request is outside the source.");
+        }
+        let names: Option<Vec<_>> = match context {
+            CompletionKind::Preset => Some(
+                neume_synth::presets::names()
+                    .iter()
+                    .filter(|name| name.starts_with(prefix))
+                    .take(12)
+                    .map(|name| {
+                        Suggestion::named(name, "Synth preset", preview::preset_summary(name))
+                    })
+                    .collect(),
+            ),
+            CompletionKind::Tuning => Some(
+                neume_synth::BUILTIN_TUNING_NAMES
+                    .iter()
+                    .filter(|name| name.starts_with(prefix))
+                    .take(12)
+                    .map(|name| {
+                        Suggestion::named(
+                            name,
+                            "Tuning",
+                            format!("Use the built-in {name} pitch table for this score."),
+                        )
+                    })
+                    .collect(),
+            ),
+            _ => None,
+        };
+        if let Some(items) = names {
+            return Response::Completions { items };
+        }
         let root = match neume_standard::standard() {
             Ok(root) => root,
             Err(error) => return Response::error(error.to_string()),
         };
-        let program = self.prepared.as_ref().map(|score| &score.program);
-        let items = contextual_completion_response(
+        if matches!(context, CompletionKind::Package) {
+            let items = root.packages().projection().packages.into_iter()
+                .filter(|package| package.id.starts_with(prefix)).take(12)
+                .map(|package| {
+                    let summary = format!("Import {} public components, including its musical constructors and transforms.", package.components.len());
+                    Suggestion::named(&package.id, "Package", summary)
+                })
+                .collect();
+            return Response::Completions { items };
+        }
+        // A half-typed expression need not hide package imports on other lines.
+        let program = parse(source).ok().or_else(|| {
+            let line_start = source[..cursor].rfind('\n').map_or(0, |start| start + 1);
+            let line_end = source[cursor..]
+                .find('\n')
+                .map_or(source.len(), |end| cursor + end);
+            let mut remaining = source.to_owned();
+            remaining.replace_range(line_start..line_end, "");
+            parse(&remaining).ok()
+        });
+        let program = program
+            .as_ref()
+            .or_else(|| self.prepared.as_ref().map(|score| &score.program));
+        let mut local_items: Vec<_> = program
+            .into_iter()
+            .flat_map(|program| &program.statements)
+            .filter_map(|statement| match (context, statement) {
+                (CompletionKind::Bus, Stmt::BusDecl { name, .. }) => {
+                    Some((name, "Bus", "Send this voice's events to the named bus."))
+                }
+                (CompletionKind::Bus, Stmt::InstrumentDecl { name, .. }) => Some((
+                    name,
+                    "Instrument",
+                    "Play this voice through the declared instrument.",
+                )),
+                (
+                    CompletionKind::Expression,
+                    Stmt::LetDecl { name, .. } | Stmt::ValueDecl { name, .. },
+                ) => Some((
+                    name,
+                    "Score binding",
+                    "Use the value defined in this score.",
+                )),
+                (
+                    CompletionKind::Expression | CompletionKind::Transform,
+                    Stmt::TransformDecl { name, .. },
+                ) => Some((
+                    name,
+                    "Score transform",
+                    "Apply the named musical transform defined in this score.",
+                )),
+                _ => None,
+            })
+            .filter(|(name, _, _)| name.starts_with(prefix))
+            .take(12)
+            .map(|(name, kind, summary)| Suggestion::named(name, kind, summary))
+            .collect();
+        if matches!(context, CompletionKind::Bus) {
+            return Response::Completions { items: local_items };
+        }
+        let imports = program
+            .into_iter()
+            .flat_map(|program| &program.statements)
+            .filter_map(|statement| {
+                let Stmt::UseDecl(import) = statement else {
+                    return None;
+                };
+                Some((import.package.join("."), import))
+            })
+            .collect::<BTreeMap<_, _>>();
+        let components = contextual_completion_response(
             root.packages(),
             program,
             &SourceCompletionContext::default(),
         )
         .items
         .into_iter()
-        .filter(|item| {
-            item.key
-                .rsplit('.')
-                .next()
-                .is_some_and(|name| name.starts_with(prefix))
+        .filter(|component| {
+            !matches!(context, CompletionKind::Transform) || component.kind == "transform"
         })
-        .take(32)
-        .collect();
-        Response::Completions { items }
+        .filter_map(|component| {
+            let name = component.key.rsplit('.').next()?;
+            let (insert, import) = match imports.get(&component.package) {
+                Some(import) if import.exposing.iter().any(|exposed| exposed == name) => {
+                    (name.to_owned(), None)
+                }
+                Some(import) => {
+                    let qualifier = if import.alias.is_empty() {
+                        import.package.last()?.as_str()
+                    } else {
+                        import.alias.as_str()
+                    };
+                    (format!("{qualifier}.{name}"), None)
+                }
+                None => (
+                    name.to_owned(),
+                    Some(format!("use {} exposing [{name}]", component.package)),
+                ),
+            };
+            if !insert.starts_with(prefix) && (prefix.contains('.') || !name.starts_with(prefix)) {
+                return None;
+            }
+            let detail = match component.applicability {
+                ApplicabilityRecord::Applicable => component.applicability_explanation,
+                ApplicabilityRecord::RequiresBridge { from, to } => {
+                    format!("Bridge {from} to {to}. {}", component.remediation)
+                }
+            };
+            Some(Suggestion {
+                insert,
+                import,
+                kind: component.kind,
+                summary: component.summary,
+                detail,
+            })
+        });
+        local_items.extend(components.take(12usize.saturating_sub(local_items.len())));
+        Response::Completions { items: local_items }
     }
 }

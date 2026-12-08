@@ -82,3 +82,35 @@ fn preview_reports_a_native_route_without_rendering_it() {
     );
     assert!(engine.audio().is_empty());
 }
+
+#[test]
+fn suggestions_follow_the_cursor_kind_and_current_package_import() {
+    let mut engine = Workbench::default();
+    let source = "use org.neume.structure.cyclic_interlocking as cycle\npart = cycle.point";
+    let package = request(
+        &mut engine,
+        &json!({
+            "operation": "complete", "context": "expression",
+            "prefix": "cycle.point", "source": source, "cursor": source.len(),
+        }),
+    );
+    let items = package["items"].as_array().unwrap();
+    let constructor = items
+        .iter()
+        .find(|item| item["insert"] == "cycle.pointed_cycle")
+        .expect("qualified constructor is suggested");
+    assert!(constructor["import"].is_null());
+    assert!(!constructor["summary"].as_str().unwrap().is_empty());
+
+    let source = "voice answer with synth :so";
+    let presets = request(
+        &mut engine,
+        &json!({
+            "operation": "complete", "context": "preset",
+            "prefix": "so", "source": source, "cursor": source.len(),
+        }),
+    );
+    let presets = presets["items"].as_array().unwrap();
+    assert!(presets.iter().any(|item| item["insert"] == "soft_lead"));
+    assert!(presets.iter().all(|item| item["kind"] == "Synth preset"));
+}

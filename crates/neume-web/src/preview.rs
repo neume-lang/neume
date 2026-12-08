@@ -7,11 +7,28 @@ use neume_core::Event;
 use neume_dsl::{Program, Schedule, Stmt, desugar_program};
 use neume_engine::synth::{SynthProgramAssignment, prepare_default_synth};
 use neume_engine::tempo_map::{TempoMap, TempoPoint};
-use neume_synth::{DRUM_CHANNEL, TuningTable};
+use neume_synth::{DRUM_CHANNEL, TuningTable, patch::VoiceKindTag, presets};
 
 const BLOCK_FRAMES: usize = 128;
 const MAX_SECONDS: f64 = 24.0;
 const MAX_NOTES: usize = 8192;
+
+pub(crate) fn preset_summary(name: &str) -> &'static str {
+    match name {
+        "soft_lead" => "Give a melody a soft attack and a rounded lead sound.",
+        "micro_pluck" => "Use a short pluck that leaves space between pitches.",
+        "ambient_drone" => "Sustain a slowly evolving layer under the other voices.",
+        _ => match presets::lookup(name).map(|patch| patch.params.voice_kind) {
+            Some(VoiceKindTag::Fm) => "Shape the voice with six frequency-modulated operators.",
+            Some(VoiceKindTag::Wavetable) => {
+                "Move through a wavetable to change the voice's color."
+            }
+            Some(VoiceKindTag::Sample) => "Play a built-in sampled instrument.",
+            Some(VoiceKindTag::Drum) => "Play a single percussion sound on this voice.",
+            _ => "Shape the built-in synth with oscillators, a filter, and envelopes.",
+        },
+    }
+}
 
 #[derive(Clone, Copy)]
 struct Note {

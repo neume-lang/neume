@@ -65,6 +65,36 @@ async function test() {
   get("restore-draft").click();
   expect(get("score").value === original, "the previous draft can be restored after opening a score");
 
+  get("shortcuts").click();
+  expect(get("shortcut-menu").open, "the Shortcuts button opens the key guide");
+  get("shortcut-menu").close();
+  get("score").focus();
+  get("score").dispatchEvent(new KeyboardEvent("keydown", {
+    code: "Slash", key: "?", altKey: true, shiftKey: true, bubbles: true,
+  }));
+  expect(get("shortcut-menu").open, "the keyboard opens the same key guide from the editor");
+  get("shortcut-menu").close();
+
+  const incomplete = `${original}\nvoice accent with synth :s`;
+  get("score").value = incomplete;
+  get("score").focus();
+  get("score").setSelectionRange(incomplete.length, incomplete.length);
+  get("score").dispatchEvent(new Event("input", { bubbles: true }));
+  await until(() => get("completion-options").textContent.includes("soft_lead"), () => "typing at a synth cursor should suggest presets");
+  expect(!get("inline-completions").hidden, "suggestions open at the cursor as the user types");
+  expect(Array.from(get("completion-options").querySelectorAll("small")).every(kind => kind.textContent === "Synth preset"), "this cursor only shows playable synth presets");
+  expect(get("completion-detail").querySelector("p").textContent.length > 20, "the selected preset has an explanation");
+  const first = get("score").getAttribute("aria-activedescendant");
+  get("score").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+  const selected = get("score").getAttribute("aria-activedescendant");
+  expect(selected !== first, "the arrow key moves to another suggestion");
+  const inserted = frame.contentDocument.getElementById(selected).querySelector("span").textContent;
+  get("score").dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+  expect(get("score").value.endsWith(`:${inserted}`), "Tab replaces the prefix with the selected preset");
+  expect(get("inline-completions").hidden, "accepting a suggestion dismisses the menu");
+  get("score").value = original;
+  get("score").dispatchEvent(new Event("input", { bubbles: true }));
+
   const frames = await verifyWorker();
   get("play").click();
   await until(
@@ -85,15 +115,6 @@ async function test() {
   get("stop").click();
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
 
-  get("score").setSelectionRange(0, 0);
-  get("complete").click();
-  await until(() => get("suggestions").open, () => "package completion menu should open");
-  expect(get("completion-list").querySelector("button"), "registry suggestions appear");
-  const first = frame.contentDocument.activeElement;
-  first.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
-  expect(frame.contentDocument.activeElement !== first, "the completion menu moves by keyboard");
-  get("suggestions").close();
-
   await until(() => get("storage").textContent === "Draft saved", () => get("storage").textContent);
   await frame.contentWindow.navigator.serviceWorker.ready;
   await until(
@@ -111,7 +132,8 @@ async function test() {
   expect(!get("guide").open, "the walkthrough preference survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
-  return { ok: true, framesAt44100: frames, retainedPlayback: true, offlineDraft: true, walkthrough: true };
+  return { ok: true, framesAt44100: frames, retainedPlayback: true, offlineDraft: true,
+    walkthrough: true, inlineCompletion: true, shortcutMenu: true };
 }
 
 let result;

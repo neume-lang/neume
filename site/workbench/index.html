@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#181512">
   <meta name="description" content="Write and play Neume scores in your browser.">
   <title>Neume Workbench</title>
   <link rel="stylesheet" href="./workbench.css">
@@ -11,9 +12,13 @@
 </head>
 <body>
   <header class="masthead">
-    <h1><span>neume</span> / workbench</h1>
+    <div class="identity">
+      <img src="./neume.svg" width="36" height="36" alt="">
+      <h1>Neume <span>Workbench</span></h1>
+    </div>
     <nav aria-label="Workbench help">
       <a href="https://neumelang.org/book/">Book</a>
+      <button type="button" id="shortcuts" aria-keyshortcuts="Alt+Shift+/">Shortcuts</button>
       <button type="button" id="help">Help</button>
     </nav>
   </header>
@@ -38,12 +43,26 @@
             <label for="score">score.neu</label>
             <span id="position" aria-hidden="true">1:1</span>
           </div>
-          <textarea id="score" spellcheck="false" autocapitalize="off"
-            autocomplete="off" autocorrect="off" wrap="off"></textarea>
+          <div class="editor-body">
+            <pre id="line-numbers" aria-hidden="true">1</pre>
+            <pre id="highlight" aria-hidden="true"></pre>
+            <textarea id="score" spellcheck="false" autocapitalize="off"
+              autocomplete="off" autocorrect="off" wrap="off"
+              aria-autocomplete="list" aria-controls="completion-options"></textarea>
+          </div>
+          <div id="inline-completions" class="completion-popup" hidden>
+            <ul id="completion-options" role="listbox" aria-label="Completion suggestions"></ul>
+            <div id="completion-detail"></div>
+          </div>
+          <div id="completion-announcement" class="visually-hidden" role="status"></div>
         </div>
         <section class="output" aria-label="Score status">
           <div class="pane-title">Transport</div>
           <p id="transport" role="status">Stopped</p>
+          <div id="phrase-view" hidden>
+            <div class="pane-title">Phrase <span id="phrase-context"></span></div>
+            <div id="phrase-notes"></div>
+          </div>
           <div class="pane-title">Compiler</div>
           <p id="status" role="status">Loading the workbench…</p>
           <button id="show-error" type="button" hidden>Go to error</button>
@@ -62,18 +81,25 @@
         <li>Change an interval or pulse in <strong>score.neu</strong>. Press <strong>Check</strong> to see whether it compiles, then <strong>Play</strong> to hear the change.</li>
         <li>Press <strong>Complete</strong> for package suggestions with the cursor on a word.</li>
       </ol>
-      <p><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> plays. <kbd>Esc</kbd> stops. <kbd>Alt</kbd> + <kbd>/</kbd> opens completions.</p>
+      <p>Use <strong>Shortcuts</strong> in the header to look up the keyboard controls.</p>
       <p><label><input type="checkbox" id="skip-guide"> Skip this walkthrough on startup</label></p>
       <button class="primary" value="edit" autofocus>Start editing</button>
     </form>
   </dialog>
-  <dialog id="suggestions" aria-labelledby="suggestions-title">
+  <dialog id="shortcut-menu" aria-labelledby="shortcut-title">
     <form method="dialog">
       <div class="dialog-header">
-        <h2 id="suggestions-title">Package suggestions</h2>
-        <button value="close">Close</button>
+        <h2 id="shortcut-title">Keyboard shortcuts</h2>
+        <button value="close" autofocus>Close</button>
       </div>
-      <div id="completion-list"></div>
+      <dl class="key-guide">
+        <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Play the current draft</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Dismiss the menu or stop playback</dd>
+        <dt><kbd>Alt</kbd> + <kbd>/</kbd></dt><dd>Show suggestions at the cursor</dd>
+        <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Read another suggestion</dd>
+        <dt><kbd>Tab</kbd> or <kbd>Enter</kbd></dt><dd>Insert the selected suggestion</dd>
+        <dt><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>/</kbd></dt><dd>Open this menu</dd>
+      </dl>
     </form>
   </dialog>
 </body>
