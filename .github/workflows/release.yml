@@ -44,19 +44,22 @@ jobs:
             echo "tag $GITHUB_REF_NAME does not match workspace version $version" >&2
             exit 1
           fi
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "$version" == "0.1.0" ]]; then
-            if [[ "$(git rev-list --count "$GITHUB_SHA")" != "1" ]]; then
-              echo "The initial release tag must point to a single root commit." >&2
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]] &&
+            ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "The tagged commit must already be on main." >&2
+            exit 1
+          fi
+          if [[ "$version" == "0.1.0" ]]; then
+            roots="$(git rev-list --max-parents=0 "$GITHUB_SHA")"
+            if [[ "$roots" != "872bc5811aae7f6688dfa00b407d78560f8d1c22" ]]; then
+              echo "The initial release must descend from the reviewed public root alone." >&2
               exit 1
             fi
-            if [[ "$(git log -1 --format=%s "$GITHUB_SHA")" != "chore(release): cut Neume v$version" ]]; then
-              echo "The initial release commit must use its scoped release subject." >&2
-              exit 1
-            fi
-            private_paths="$(git ls-files -- plans notes .agents .aws .claude .codex .env '.env.*' ':!.env.example' \
+            private_history="$(git rev-list --full-history --max-count=1 "$GITHUB_SHA" -- \
+              plans notes .agents .aws .claude .codex .env '.env.*' ':!.env.example' \
               integrations/ableton-extensions/evidence examples/integrations/vst3/prophet5-fugue/parameters.txt)"
-            if [[ -n "$private_paths" ]]; then
-              echo "The initial release tree contains private or local files." >&2
+            if [[ -n "$private_history" ]]; then
+              echo "Initial release history contains private or local files." >&2
               exit 1
             fi
           fi
@@ -649,10 +652,11 @@ jobs:
         with:
           name: release-candidate
           path: candidate-review
-      - name: Require a recorded approval from a separate reviewer
+      - name: Verify the recorded maintainer approval
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_SHA256: ${{ needs.release-candidate.outputs.candidate_sha256 }}
+          SOLE_MAINTAINER: ${{ vars.NEUME_SOLE_MAINTAINER }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
             --jq '{reviews: map({state, environments: [.environments[].name], reviewer: .user.login, reviewer_type: .user.type})}' \
@@ -661,6 +665,7 @@ jobs:
             --candidate candidate-review/release-candidate.json --candidate-sha256 "$CANDIDATE_SHA256" \
             --reviews "$RUNNER_TEMP/release-reviews.json" --initiator "$GITHUB_ACTOR" \
             --run-id "$GITHUB_RUN_ID" --run-attempt "$GITHUB_RUN_ATTEMPT" \
+            --sole-maintainer "$SOLE_MAINTAINER" \
             --output release-readiness-result.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

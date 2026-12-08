@@ -421,6 +421,42 @@ class ReleaseReadinessTests(unittest.TestCase):
                             candidate, candidate_digest, reviews, initiator="operator", run_id="123", run_attempt=attempt
                         )
 
+    def test_sole_maintainer_still_needs_recorded_human_approval(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            fixture = AcceptedFixture(Path(temporary))
+            candidate = fixture.root / "release-candidate.json"
+            reviews = fixture.root / "reviews.json"
+            write_json(candidate, fixture.verify())
+            digest = readiness.sha256(candidate)
+            approval = {
+                "state": "approved",
+                "environments": [readiness.APPROVAL_ENVIRONMENT],
+                "reviewer": "Operator",
+                "reviewer_type": "User",
+            }
+            write_json(reviews, {"reviews": [approval]})
+            result = readiness.authorize_candidate(
+                candidate, digest, reviews,
+                initiator="operator", run_id="123", run_attempt="1", sole_maintainer="OPERATOR",
+            )
+            self.assertEqual(result["approval"]["reviewers"], ["Operator"])
+            self.assertEqual(result["approval"]["prepared_candidate_sha256"], digest)
+
+            for history, maintainer in (
+                ([approval], "different-maintainer"),
+                ([{**approval, "reviewer_type": "Bot"}], "operator"),
+                ([{**approval, "environments": ["other"]}], "operator"),
+                ([approval, {**approval, "state": "rejected"}], "operator"),
+                ([], "operator"),
+            ):
+                with self.subTest(history=history, maintainer=maintainer):
+                    write_json(reviews, {"reviews": history})
+                    with self.assertRaises(readiness.ReadinessError):
+                        readiness.authorize_candidate(
+                            candidate, digest, reviews,
+                            initiator="operator", run_id="123", run_attempt="1", sole_maintainer=maintainer,
+                        )
+
     def test_workflow_has_one_tag_gate_for_every_publisher(self) -> None:
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
 

@@ -2,7 +2,7 @@
 
 Review the exact artifacts you intend to publish. The `release-candidate`
 job collects the installed-artifact reports and external review records. A
-second maintainer approves that candidate through `release-readiness`.
+designated maintainer approves that candidate through `release-readiness`.
 
 ## Prepare the candidate
 
@@ -39,15 +39,17 @@ Review it again if the evidence or candidate version changes.
 
 ## Approve the exact run
 
-Configure `release-acceptance` with required reviewers, self-review
-prevention, administrator bypass disabled, and deployment limited to release
-tags. Open the environment's deployment URL, compare the checksums to the
-candidate and its evidence, then have a maintainer other than the initiator
-record approval in GitHub.
+Configure `release-acceptance` with required reviewers, administrator bypass
+disabled, and deployment limited to release tags. A designated reviewer opens
+the environment's deployment URL, checks the candidate digest and evidence,
+and records approval in GitHub. If the repository has one maintainer, only the
+account named in the environment's `NEUME_SOLE_MAINTAINER` variable can approve
+a run it initiated. See [Configure the repository](../../RELEASING.md#configure-the-repository)
+for the GitHub settings.
 
 The gate reads approval history from that run. A rejection, a missing
 review, or candidate bytes that differ from the reviewed bytes fails the
-gate. A rerun needs its own approval. After approval, publishers use the
+gate. A new candidate needs a fresh workflow run and approval. After approval, publishers use the
 artifacts from that same run.
 
 Run the local contract tests from a checkout. The protected environment

@@ -500,11 +500,14 @@ def authorize_candidate(
     initiator: str,
     run_id: str,
     run_attempt: str,
+    sole_maintainer: str | None = None,
 ) -> dict[str, Any]:
     """Record a protected GitHub environment approval for one prepared candidate."""
     if not re.fullmatch(r"[1-9][0-9]{0,19}", run_id) or run_attempt != "1":
         raise ReadinessError("approval requires the first attempt of an identified workflow run")
     initiator = bounded_text(initiator, "workflow initiator", maximum=128).casefold()
+    if sole_maintainer is not None:
+        sole_maintainer = bounded_text(sole_maintainer, "sole maintainer", maximum=128).casefold()
     candidate = exact_object(
         read_json(candidate_path),
         {"schema_version", "kind", "status", "candidate", "clean_host_targets", "clean_host_reports", "evidence"},
@@ -532,10 +535,10 @@ def authorize_candidate(
             raise ReadinessError("the protected release environment was rejected")
         if review["state"] == "approved" and review["reviewer_type"] == "User":
             reviewer = bounded_text(review["reviewer"], "GitHub reviewer", maximum=128)
-            if reviewer.casefold() != initiator:
+            if reviewer.casefold() != initiator or reviewer.casefold() == sole_maintainer:
                 approvers.add(reviewer)
     if not approvers:
-        raise ReadinessError("a separate human must approve the protected release environment")
+        raise ReadinessError("the protected release environment needs recorded human approval")
 
     return {
         **candidate,
@@ -575,6 +578,7 @@ def main(argv: list[str] | None = None) -> int:
     authorize.add_argument("--initiator", required=True)
     authorize.add_argument("--run-id", required=True)
     authorize.add_argument("--run-attempt", required=True)
+    authorize.add_argument("--sole-maintainer", help="GitHub login configured in release-acceptance")
     authorize.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     try:
@@ -606,6 +610,7 @@ def main(argv: list[str] | None = None) -> int:
                 initiator=args.initiator,
                 run_id=args.run_id,
                 run_attempt=args.run_attempt,
+                sole_maintainer=args.sole_maintainer or None,
             )
             write_json(args.output, result)
         print(json.dumps(result, indent=2, sort_keys=True))
