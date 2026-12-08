@@ -111,6 +111,11 @@ jobs:
           fallback: none
       - name: Check licenses and dependency sources
         run: cargo deny --locked check licenses sources
+      - name: Fetch registry entries for audited workspaces
+        run: |
+          cargo fetch --locked
+          cargo fetch --locked --manifest-path fuzz/Cargo.toml
+          cargo fetch --locked --manifest-path providers/ableton-link/Cargo.toml
       - name: Check RustSec advisories in all three lockfiles
         run: |
           database="$RUNNER_TEMP/rustsec-advisory-db"
