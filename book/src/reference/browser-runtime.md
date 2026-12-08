@@ -16,8 +16,9 @@ and channel. These checks run before any renderer opens an audio device.
 [Yaman in Teental](https://github.com/neume-lang/neume/blob/main/examples/book/hindustani/04-yaman-in-teental.neu) ·
 [Yaman response study](https://github.com/neume-lang/neume/blob/main/examples/small/performance/yaman_lens_response.neu)
 
-The TUI and portable editors can query the same package completion
-response. It uses the active imports and the typed context at the cursor.
+The package completion query uses the active imports and the typed context
+at the cursor. The TUI and language server use that query, which is also
+available to portable editors.
 Each suggestion carries its parameters and names the sorts an explicit
 bridge would need to connect. The editor chooses how to present and
 insert it.

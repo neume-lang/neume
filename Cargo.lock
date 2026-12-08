@@ -2356,6 +2356,7 @@ dependencies = [
 name = "neume-lsp"
 version = "0.2.0"
 dependencies = [
+ "neume-app",
  "neume-dsl",
  "neume-grammar",
  "neume-jsonrpc",
