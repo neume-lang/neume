@@ -1,22 +1,25 @@
 {
-  "schema_version": 1,
-  "kind": "neume_release_readiness_evidence",
-  "item": "REL-007",
-  "status": "not_ready",
   "candidate": {
-    "version": null
+    "version": "0.1.0"
   },
   "evidence": {
-    "path": null,
-    "sha256": null
+    "path": "artifacts/v0.1.0-rehearsal.json",
+    "sha256": "7468d7e85b2ef2573acc51784aae45ba0efee0051aef12a36df1c824b4664c8b"
   },
-  "review": {
-    "status": "not_reviewed",
-    "reviewers": [],
-    "reviewed_at": null,
-    "decision_ref": null
-  },
+  "item": "REL-007",
+  "kind": "neume_release_readiness_evidence",
   "notes": [
-    "The four-host native rehearsal matrix and known limitations still need maintainer review."
-  ]
+    "The physical stage soak, governance exercises, and human accessibility reviews are pending.",
+    "Review the installed-artifact reports and SHA256SUMS from the tag run before approving publication."
+  ],
+  "review": {
+    "decision_ref": "https://github.com/neume-lang/neume/actions/runs/47970033445",
+    "reviewed_at": "2026-12-08T03:06:25Z",
+    "reviewers": [
+      "aaronstevenwhite"
+    ],
+    "status": "approved"
+  },
+  "schema_version": 1,
+  "status": "accepted"
 }

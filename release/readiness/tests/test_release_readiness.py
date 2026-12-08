@@ -354,30 +354,36 @@ class ReleaseReadinessTests(unittest.TestCase):
             with self.assertRaises(readiness.ReadinessError):
                 readiness.read_json(oversized)
 
-    def test_checked_records_are_honestly_not_ready(self) -> None:
-        records = ROOT / "release/readiness/evidence"
+    def test_checked_readiness_records_match_their_review_state(self) -> None:
+        evidence_root = ROOT / "release/readiness"
+        records = evidence_root / "evidence"
         self.assertEqual(
             {path.name for path in records.glob("*.json")},
             {f"{item}.json" for item in readiness.EXPECTED_ITEMS},
         )
         for path in records.glob("*.json"):
             record = readiness.read_json(path)
-            self.assertEqual(record["status"], "not_ready")
-            self.assertEqual(record["review"]["status"], "not_reviewed")
-            self.assertIsNone(record["candidate"]["version"])
+            self.assertEqual(record["item"], path.stem)
+            if record["status"] == "accepted":
+                version = readiness.exact_version(record["candidate"]["version"], "record version")
+                readiness.validate_record(
+                    record,
+                    expected_item=path.stem,
+                    expected_version=version,
+                    evidence_root=evidence_root,
+                )
+            else:
+                self.assertEqual(record["status"], "not_ready")
+                self.assertEqual(record["review"]["status"], "not_reviewed")
+                self.assertIsNone(record["candidate"]["version"])
 
-    def test_checked_not_ready_records_reject_an_otherwise_valid_candidate(self) -> None:
+    def test_unreviewed_stable_record_rejects_an_otherwise_valid_candidate(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             fixture = AcceptedFixture(Path(temporary))
-            with self.assertRaisesRegex(readiness.ReadinessError, "status must be accepted"):
-                readiness.verify_readiness(
-                    fixture.reports,
-                    ROOT / "release/readiness/evidence",
-                    ROOT / "release/readiness",
-                    fixture.checksums,
-                    version=VERSION,
-                    commit=COMMIT,
-                )
+            path, record = fixture.read_record("OPS-001")
+            write_json(path, {**record, "status": "not_ready"})
+            with self.assertRaisesRegex(readiness.ReadinessError, "OPS-001 status must be accepted"):
+                fixture.verify()
 
     def test_prerelease_keeps_unverified_evidence_visible_without_blocking(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
