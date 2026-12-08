@@ -1,7 +1,7 @@
 # neume-hierarchy
 
-`neume-hierarchy` represents labelled groupings of events. It also has
-separate carriers for timed hierarchies and shared subgraphs.
+`neume-hierarchy` represents labelled event groupings, timed hierarchies,
+and graphs with shared subtrees.
 
 > **Status:** Neume is prerelease. Public APIs may change without compatibility
 > layers.
@@ -23,8 +23,8 @@ values up the tree.
 
 ## Use
 
-Let's count the leaves of a phrase. The first function gives each pitch a
-count of one. The second adds the counts for each group.
+To count the leaves of a phrase, assign one to each note and sum the child
+counts at each group.
 
 ```rust
 use neume_hierarchy::FreeHierarchy;

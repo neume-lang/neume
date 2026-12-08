@@ -1,6 +1,9 @@
 # Arrangement vs session
 
-A neume program can describe its timeline in two complementary modes: as an *arrangement* (a fixed bar grid with named sections, like a song's timeline in Pro Tools or Logic) or as a *session* (a matrix of launchable loops, like Ableton's session view). The runtime auto-detects which mode applies; you can mix the two in a single file.
+Use an *arrangement* for named sections on a fixed bar grid, as in the
+timeline in Pro Tools or Logic. Use a *session* for a matrix of launchable
+loops, as in Ableton Live. The runtime selects a mode from the declarations.
+One `.neu` file can contain both sections and loops.
 
 ## In plain terms
 
@@ -54,7 +57,9 @@ voice tone on pad = "60"
 
 ## Mixing arrangement and session
 
-A `.neu` file with both `section` and `loop` declarations is *both*: the sections drive the arrangement playback, the loops are session-launchable. The bundled `examples/small/sections/section_and_loops.neu` demonstrates this:
+In a file with both `section` and `loop` declarations, sections drive
+arrangement playback and loops remain available for launch.
+The following excerpt is from `examples/small/sections/section_and_loops.neu`.
 
 ```neume
 voice kick  on drums = "bd ~ bd ~"

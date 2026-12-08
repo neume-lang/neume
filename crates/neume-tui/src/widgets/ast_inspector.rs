@@ -155,10 +155,16 @@ fn stmt_decoration(stmt: &Stmt) -> (&'static str, Role) {
         Stmt::SectionDecl { .. } => ("▦", Role::Section),
         Stmt::LoopDecl { .. } => ("⟳", Role::Section),
         Stmt::TransformDecl { .. } => ("~", Role::Transform),
-        Stmt::UseDecl(_) | Stmt::TypeSignatureDecl { .. } | Stmt::ValueDecl { .. } => {
-            ("λ", Role::Kernel)
-        }
-        Stmt::ImprovDecl { .. } => ("λ", Role::Kernel),
+        Stmt::UseDecl(_)
+        | Stmt::TypeSignatureDecl { .. }
+        | Stmt::EffectDecl { .. }
+        | Stmt::EffectLawDecl { .. }
+        | Stmt::HandlerLawCheck { .. }
+        | Stmt::LensLawCheck { .. }
+        | Stmt::ModuleSignatureDecl { .. }
+        | Stmt::ModuleApplyDecl { .. }
+        | Stmt::ImprovDecl { .. }
+        | Stmt::ValueDecl { .. } => ("λ", Role::Kernel),
         Stmt::BusDecl { .. }
         | Stmt::InstrumentDecl { .. }
         | Stmt::DeviceDecl { .. }
@@ -215,9 +221,11 @@ fn stmt_label(stmt: &Stmt) -> String {
             };
             format!("use {package}{alias}{exposing}")
         }
-        Stmt::TypeSignatureDecl {
-            name, annotation, ..
-        } => format!("type {name} : {}", annotation.path.join(".")),
+        Stmt::TypeSignatureDecl { .. }
+        | Stmt::EffectDecl { .. }
+        | Stmt::EffectLawDecl { .. }
+        | Stmt::HandlerLawCheck { .. }
+        | Stmt::LensLawCheck { .. } => neume_dsl::unparse::unparse_stmt(stmt),
         Stmt::ValueDecl { name, params, .. } => {
             if params.is_empty() {
                 format!("value {name}")
@@ -234,7 +242,21 @@ fn stmt_label(stmt: &Stmt) -> String {
         }
         Stmt::ImportDecl { source, .. } => format!("import {source}"),
         Stmt::ExportDecl { names, .. } => format!("export {}", names.join(", ")),
-        Stmt::ModuleDecl { name, .. } => format!("module {name}"),
+        Stmt::ModuleDecl {
+            name, signature, ..
+        } => signature.as_ref().map_or_else(
+            || format!("module {name}"),
+            |signature| format!("module {name} : {signature}"),
+        ),
+        Stmt::ModuleSignatureDecl { name, .. } => format!("signature {name}"),
+        Stmt::ModuleApplyDecl {
+            name,
+            functor,
+            arguments,
+            ..
+        } => {
+            format!("module {name} = {functor}({})", arguments.join(", "))
+        }
         Stmt::CueDecl { name, .. } => format!("cue '{name}'"),
         Stmt::OnCueDecl { name, .. } => format!("on cue '{name}'"),
         Stmt::SolverDecl { name, .. } => format!("solver {name}"),
@@ -242,7 +264,9 @@ fn stmt_label(stmt: &Stmt) -> String {
         Stmt::ZoomBlock { .. } => "zoom ...".to_owned(),
         Stmt::HookDecl { event, .. } => format!("hook {event}"),
         Stmt::AlbumDecl { name, .. } => format!("album {name}"),
-        Stmt::MacroDecl { name, .. } => format!("macro {name}"),
+        Stmt::MacroDecl { name, .. } | Stmt::PerformanceMacroDecl { name, .. } => {
+            format!("macro {name}")
+        }
         Stmt::ModDecl { name, .. } => format!("mod {name}"),
         Stmt::SendDecl { name, .. } => format!("send {name}"),
         Stmt::FxDecl { track, .. } => format!("fx {track}"),
@@ -282,6 +306,7 @@ fn stmt_label(stmt: &Stmt) -> String {
         Stmt::CountInDecl { bars, .. } => format!("@count-in {bars} bars"),
         Stmt::InputDecl { name, port, .. } => format!("input {name} : midi '{port}'"),
         Stmt::RouteDecl { source, .. } => format!("route {source}"),
+        Stmt::PerformanceRouteDecl { source, name, .. } => format!("route {source} → macro {name}"),
         Stmt::MidiClockDecl { body, .. } => match body {
             neume_dsl::ast::MidiClockBody::Role { role, port } => {
                 let r = match role {

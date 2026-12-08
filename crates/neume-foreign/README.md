@@ -8,11 +8,10 @@ other languages. It also supplies editable foreign views of a Neume program.
 
 ## Purpose
 
-When you move a passage from LilyPond to ABC, the *score route* extracts
-musical structure from the parsed source, then
-projects it into the target. The route reports what the target can express
-and what needs to be carried separately. The same idea applies to other
-capabilities, such as patterns, tuning, and automation.
+The *score route* parses a passage in LilyPond and writes its representable
+structure in ABC. The result reports which details the target represents
+and retains the rest as route data. Patterns, tuning, and automation
+have their own routes.
 
 ## Highlights
 

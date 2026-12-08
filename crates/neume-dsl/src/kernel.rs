@@ -330,7 +330,16 @@ fn eval(
             kernel: kernel.name.clone(),
             form: "match",
         }),
-        Expr::FieldAccess { .. }
+        Expr::Hole { .. } => Err(KernelError::Unsupported {
+            kernel: kernel.name.clone(),
+            form: "unfilled hole",
+        }),
+        Expr::Lambda { .. }
+        | Expr::Invoke { .. }
+        | Expr::Variant { .. }
+        | Expr::Destructure { .. }
+        | Expr::WithInstance { .. }
+        | Expr::FieldAccess { .. }
         | Expr::Index { .. }
         | Expr::Quote { .. }
         | Expr::At { .. }

@@ -1,11 +1,11 @@
 # Render batches
 
-A render batch carries prepared events over a range of absolute
-audio frames. The sender resolves targets to dense handles for the
-current epoch. The receiver validates the batch against its event and
-handle capacities before selecting events for each half-open frame
-range. Keep the packet bytes immutable for the validated view's
-lifetime. [Rust encoder and decoder](../../crates/neume-engine/src/render_batch.rs) ·
+A render batch contains prepared events in a half-open range of absolute
+audio frames. The sender looks up each target's handle in the current
+epoch. The receiver checks event and handle capacities before reading a
+range through the validated view. Keep the underlying bytes immutable as
+long as the view is in use.
+[Rust encoder and decoder](../../crates/neume-engine/src/render_batch.rs) ·
 [Portable C decoder](../../crates/neume-sdk/include/neume_render_batch.h)
 
 ## Wire layout

@@ -1,8 +1,8 @@
 # Route events to external MIDI
 
-A MIDI bus sends the notes in a Neume voice to a port. The instrument that
-receives those notes produces the sound. I'll use a virtual port so we can
-send the notes to a synth in another application on the same computer.
+A MIDI bus sends a Neume voice's notes to an instrument on a MIDI port.
+Use a virtual port to play a synth in another application on the same
+computer.
 
 ## List available output ports
 

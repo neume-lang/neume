@@ -1,14 +1,13 @@
 # Mathematical contracts
 
-An algebraic certificate records the law, implementation, and carrier
-it checks. For instance, a category checker can exhaust every
-composable triple in a supplied finite carrier. The resulting claim
-covers that carrier. Use exhaustive coverage for a declared complete finite carrier.
+An algebraic certificate names the law, implementation, and carrier
+checked. For a complete finite category, check every composable triple
+before claiming associativity over the whole carrier.
 
-Package registration uses declared model requirements and matching
-certificates. Read the coverage from the certificate before extending
-a claim to other values. A registry that only resolves names supplies
-lookup semantics. [Semantic glossary](generalized-musical-glossary.md) ·
+Package registration matches the model's declared requirements to law
+certificates. Read the certificate for coverage. If a registry only
+resolves names, its contract covers lookup.
+[Semantic glossary](generalized-musical-glossary.md) ·
 [Verification scopes](../../book/src/explanation/verification-limits.md) ·
 [Model registration](../../crates/neume-cat/src/registration.rs)
 

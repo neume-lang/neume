@@ -1,10 +1,8 @@
 # Split one figure between two voices
 
-I'll start with eight notes in order, as though one player
-could play the whole bar. Then our two parts can take turns.
-We already have a name for this kind of assignment from the
-[clave exchange](../09-son-clave/04-inspect-the-onset-cell.md),
-a *role scheme*.
+Write eight notes in order and have two players take turns. A *role
+scheme* assigns the attacks, as in the [clave
+exchange](../09-son-clave/04-inspect-the-onset-cell.md).
 
 ```neume
 {{#include ../../../../examples/book/balinese/lesson-01-two-parts.neu:figure}}
@@ -12,9 +10,8 @@ a *role scheme*.
 
 To hear the unsplit version, use
 `voice whole with synth :fm_marimba = figure`. Replace it with
-the following two voices for the other version. I've used a
-marimba sound for polos and a bell sound for sangsih in the
-score, slightly apart in the stereo field.
+the following two voices for the split version. A marimba plays polos
+and a bell plays sangsih, with the two sounds panned slightly apart.
 
 ```neume
 {{#include ../../../../examples/book/balinese/lesson-01-two-parts.neu:parts}}

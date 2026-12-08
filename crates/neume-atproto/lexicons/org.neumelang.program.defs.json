@@ -317,6 +317,45 @@
         }
       }
     },
+    "effectRowAnnotation": {
+      "type": "object",
+      "required": [
+        "instances"
+      ],
+      "properties": {
+        "instances": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4194304
+          }
+        },
+        "tail": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#effectTailAnnotation"
+        }
+      }
+    },
+    "effectTailAnnotation": {
+      "type": "object",
+      "required": [
+        "name",
+        "lacks"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "lacks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4194304
+          }
+        }
+      }
+    },
     "eventKind": {
       "type": "object",
       "required": [
@@ -775,6 +814,10 @@
           "type": "ref",
           "ref": "org.neumelang.program.defs#matchPattern"
         },
+        "guard": {
+          "type": "ref",
+          "ref": "org.neumelang.program.expression#expr"
+        },
         "body": {
           "type": "ref",
           "ref": "org.neumelang.program.expression#expr"
@@ -790,6 +833,9 @@
         "node": {
           "type": "union",
           "refs": [
+            "org.neumelang.program.defs#matchPatternRecord",
+            "org.neumelang.program.defs#matchPatternTuple",
+            "org.neumelang.program.defs#matchPatternVariant",
             "org.neumelang.program.defs#matchPatternIdentifier",
             "org.neumelang.program.defs#matchPatternSymbol",
             "org.neumelang.program.defs#matchPatternInteger",
@@ -824,6 +870,21 @@
         }
       }
     },
+    "matchPatternRecord": {
+      "type": "object",
+      "required": [
+        "fields"
+      ],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#patternField"
+          }
+        }
+      }
+    },
     "matchPatternStringLit": {
       "type": "object",
       "required": [
@@ -845,6 +906,38 @@
         "name": {
           "type": "string",
           "maxLength": 4194304
+        }
+      }
+    },
+    "matchPatternTuple": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#matchPattern"
+          }
+        }
+      }
+    },
+    "matchPatternVariant": {
+      "type": "object",
+      "required": [
+        "label",
+        "payload"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "payload": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#matchPattern"
         }
       }
     },
@@ -1495,6 +1588,89 @@
         }
       }
     },
+    "patternField": {
+      "type": "object",
+      "required": [
+        "name",
+        "pat"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "pat": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#matchPattern"
+        }
+      }
+    },
+    "performanceControl": {
+      "type": "object",
+      "required": [
+        "filter",
+        "gesture"
+      ],
+      "properties": {
+        "filter": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#routeFilter"
+        },
+        "gesture": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "cv": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#performanceCv"
+        },
+        "downbeat": {
+          "type": "boolean"
+        }
+      }
+    },
+    "performanceCv": {
+      "type": "object",
+      "required": [
+        "channel",
+        "low",
+        "high"
+      ],
+      "properties": {
+        "channel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "low": {
+          "type": "string",
+          "maxLength": 350,
+          "description": "Finite binary64 value as a canonical decimal string that round-trips exactly."
+        },
+        "high": {
+          "type": "string",
+          "maxLength": 350,
+          "description": "Finite binary64 value as a canonical decimal string that round-trips exactly."
+        }
+      }
+    },
+    "performanceOutput": {
+      "type": "object",
+      "required": [
+        "lane",
+        "target"
+      ],
+      "properties": {
+        "lane": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "target": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#routeTarget"
+        }
+      }
+    },
     "portKind": {
       "type": "object",
       "required": [
@@ -1752,6 +1928,7 @@
             "org.neumelang.program.defs#routeTargetParam",
             "org.neumelang.program.defs#routeTargetCommand",
             "org.neumelang.program.defs#routeTargetScene",
+            "org.neumelang.program.defs#routeTargetSceneBank",
             "org.neumelang.program.defs#routeTargetLaunchClip"
           ]
         }
@@ -1826,6 +2003,40 @@
           "type": "string",
           "maxLength": 20,
           "description": "Unsigned integer in canonical decimal notation."
+        }
+      }
+    },
+    "routeTargetSceneBank": {
+      "type": "object",
+      "required": [
+        "scenes"
+      ],
+      "properties": {
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4194304
+          }
+        }
+      }
+    },
+    "rowType": {
+      "type": "object",
+      "required": [
+        "fields"
+      ],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "ref",
+            "ref": "org.neumelang.program.defs#typedMember"
+          }
+        },
+        "tail": {
+          "type": "string",
+          "maxLength": 4194304
         }
       }
     },
@@ -2635,6 +2846,35 @@
             "type": "ref",
             "ref": "org.neumelang.program.defs#typeExpr"
           }
+        },
+        "row": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#rowType"
+        },
+        "variant": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#rowType"
+        },
+        "effects": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#effectRowAnnotation"
+        }
+      }
+    },
+    "typedMember": {
+      "type": "object",
+      "required": [
+        "name",
+        "annotation"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 4194304
+        },
+        "annotation": {
+          "type": "ref",
+          "ref": "org.neumelang.program.defs#typeExpr"
         }
       }
     },

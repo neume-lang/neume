@@ -1,13 +1,11 @@
 # Add a walking bass
 
-Now let's give the roots back to the bass and write a way to get from
-one to the next. A *figuration cell* is a short rhythmic pattern that
-we can fill with notes. The bass plan can use the current chord to
-choose some of those notes and the following chord to choose others.
+Give the bass the roots and a pattern for moving between them. A
+*figuration cell* provides the rhythm. The walking bass plan fills it
+with notes from the current chord and notes that lead to the next.
 
-Add `walking_bass_plan` to the import. I want room for this part below
-the keyboard, so I'll give it a lower range and keep the keyboard part
-we just wrote.
+Import `walking_bass_plan` and give it a range below the existing
+keyboard part.
 
 ```neume
 bus bass : synth 'bass'

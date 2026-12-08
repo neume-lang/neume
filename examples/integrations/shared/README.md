@@ -1,15 +1,12 @@
 # Prepared schedules in an embedded host
 
-Let's follow one note in *Cycle Flower* in both directions. To play
-it, the host needs a frame, channel, key, and velocity. To find out
-where it came from, look up the same note's `owner_origins` under
-`previews[].notes`. Here we need the plan ID and output index. They
-take us to the role, abstract origins, and derivation in
-`owner.materializations`.
+Play a *Cycle Flower* note using its frame, channel, key, and velocity.
+To trace its source, find `owner_origins` in that note's
+`previews[].notes` entry. Look up the plan ID and output index in
+`owner.materializations` for its role, abstract origins, and derivation.
 
-*Yaman in Teental* gives us a way to compare tuning choices. With a
-`-tuned` packet, pass the supplied `sruti_22` tuning to the renderer
-and keep the source note keys. With the 12-EDO packet, each pitched
+*Yaman in Teental* has two tuning variants. For a `-tuned` packet,
+pass `sruti_22` to the renderer and keep the source note keys. With the 12-EDO packet, each pitched
 note goes to the nearest semitone, with its source frequency in
 microhertz and signed error in millicents in the manifest. Both
 keep the tabla keys and identify the three voice patterns and their

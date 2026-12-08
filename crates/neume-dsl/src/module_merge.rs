@@ -47,7 +47,11 @@ pub fn check_parametric_modules(prog: &Program) -> Result<(), ScheduleError> {
 fn check_stmts(stmts: &[Stmt]) -> Result<(), ScheduleError> {
     for stmt in stmts {
         if let Stmt::ModuleDecl {
-            name, params, body, ..
+            name,
+            params,
+            body,
+            signature: None,
+            ..
         } = stmt
         {
             if !params.is_empty() {
@@ -71,7 +75,13 @@ pub fn merge_modules(prog: &Program) -> Program {
     let mut out: Vec<Stmt> = Vec::with_capacity(prog.statements.len());
     for stmt in &prog.statements {
         out.push(stmt.clone());
-        if let Stmt::ModuleDecl { body, exports, .. } = stmt {
+        if let Stmt::ModuleDecl {
+            body,
+            exports,
+            signature: None,
+            ..
+        } = stmt
+        {
             let exports_set: BTreeSet<&str> = exports.iter().map(String::as_str).collect();
             for inner in body {
                 if let Some(name) = decl_name(inner) {
@@ -108,7 +118,13 @@ fn merge_one_pass(prog: &Program) -> Program {
     let mut out: Vec<Stmt> = Vec::with_capacity(prog.statements.len());
     for stmt in &prog.statements {
         out.push(stmt.clone());
-        if let Stmt::ModuleDecl { body, exports, .. } = stmt {
+        if let Stmt::ModuleDecl {
+            body,
+            exports,
+            signature: None,
+            ..
+        } = stmt
+        {
             let exports_set: BTreeSet<&str> = exports.iter().map(String::as_str).collect();
             for inner in body {
                 if let Some(name) = decl_name(inner) {

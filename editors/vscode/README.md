@@ -1,12 +1,12 @@
 # Neume for VS Code
 
-Open a `.neu` file to get highlighting, diagnostics, completion, and
-formatting in VS Code. The extension and its bundled `neume-lsp` server
-come from the same release. You need VS Code 1.91 or newer.
+Open a `.neu` file in VS Code 1.91 or later for highlighting,
+diagnostics, completion, and formatting. The extension bundles the
+`neume-lsp` server from the same release.
 
 ## Language features
 
-Try a hover on a local binding to see its inferred type and identity.
+Hover over a local binding to see its inferred type and identity.
 Completion shows local names and installed package components. The server
 also supports go to definition, references, rename, semantic highlighting,
 and canonical formatting. It uses the same language and package registry
@@ -54,8 +54,9 @@ that the packaged binary is for the host that runs the extension.
 
 ## Build and install from a checkout
 
-Use Rust 1.97 or newer, Node.js 22 and npm. Build the language server and
-editor client from the same checkout. Here is the Apple silicon example.
+Use Rust 1.97 or newer, Node.js 22, and npm. Build the language server
+and editor client from the same checkout. These commands target Apple
+silicon.
 
 ```console
 cargo build --release --locked -p neume-lsp

@@ -1,8 +1,8 @@
 # Export a score or render audio
 
-If you want to keep editing notes, export MIDI or notation. If you want
-the sound of the Neume mix, render a WAV. I'll use the microhouse score
-because we can follow the same pad part into both kinds of output.
+Export MIDI or notation to edit the notes elsewhere. Render WAV to capture
+the Neume mix. The examples use the same pad part from the microhouse
+score.
 
 ```console
 cp examples/compositions/microhouse_d_dorian.neu microhouse.neu
@@ -32,8 +32,8 @@ neume export -i microhouse.neu -o /tmp/pad-mpe.mid -f mpe --track-name pad
 Overlapping notes receive exclusive member channels and channel-local
 pitch bends under the active tuning. Without a voice selector, Neume
 combines all scheduled notes and controls into one Type 0 MPE track.
-A dense passage can exhaust the member channels. The full microhouse
-arrangement reaches that limit, so we'll export just its pad line.
+Overlapping notes in the complete microhouse arrangement exceed the available
+member channels. Select the pad line for this export.
 
 ## MusicXML
 
@@ -74,9 +74,8 @@ neume convert --from neume --to lilypond --capability score route_score.neu --ou
 lilypond route_score.ly
 ```
 
-The score adapter applies its target loss policy as it translates the
-document. See the [score route](../reference/foreign-languages.md#score-route)
-for the supported forms.
+The score adapter checks the selected loss policy during translation.
+[Score route and supported forms](../reference/foreign-languages.md#score-route)
 
 ## Reaper RPP
 
@@ -103,9 +102,8 @@ contributions to the mix, use offline stem rendering.
 
 ## Render a score with Csound
 
-Use the semantic *score* route to send a finite score to Csound. I'll use
-the small `route_score.neu` from the Lilypond example above. Run the
-target engine's syntax check before rendering.
+Convert `route_score.neu` from the Lilypond example through the semantic
+*score* route. Check the converted score with Csound before rendering.
 
 ```console
 neume convert --from neume --to csound --capability score route_score.neu --output route_score.csd

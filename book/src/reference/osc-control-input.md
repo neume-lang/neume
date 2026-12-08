@@ -1,10 +1,9 @@
 # OSC control input
 
-If you want a controller to start Neume, send an Open Sound Control (OSC)
-message with the address `/transport/play`. That address belongs to the same
-*endpoint namespace* the live runtime exposes to its other controllers.
-An `OscControlInput` worker receives the UDP message and checks the
-endpoint's access rules before it hands the typed command to the runtime.
+Send the Open Sound Control (OSC) message `/transport/play` to start
+Neume. An `OscControlInput` worker receives the UDP datagram, checks the
+address against the runtime's endpoint namespace and access rules, then
+submits a typed command.
 
 ## Ownership and flow
 
@@ -102,8 +101,9 @@ limit also has a hard ceiling.
 The receiver discards an oversized datagram before decoding. It continues
 receiving subsequent datagrams within the configured limit.
 
-Flooding never grows the audio callback's work. Work is rejected at the first
-full or rate-limited boundary and represented by monotonic counters. The
+When a rate limit is reached or a queue fills, the input worker drops the
+excess traffic and increments the corresponding counter before it can reach
+the audio callback. The
 combined `OscControlInputSnapshot` reports network authorization, malformed
 and oversized packets, pre-decode and post-decode rate limits, queue overflow,
 invalid paths and values, future-store overflow, runtime saturation, lowering
@@ -126,6 +126,15 @@ println!("OSC listening on {}", input.local_addr());
 
 The application keeps `OscControlInput` alive for as long as the binding is
 active. Dropping it stops and joins both workers.
+
+## Inspect a performance macro
+
+An OSCQuery client can list its gestures and destinations under
+`/performance`. These endpoints describe the bindings and have
+read-only access. Use the score's MIDI or calibrated CV route to
+send a gesture. Use the writable transport and track endpoints for
+separate application controls.
+[Connect a host or device](integration-contracts.md#perform-with-midi-or-cv)
 
 ## OSCQuery discovery
 

@@ -1,8 +1,8 @@
 # Declarations
 
-A *declaration* gives the rest of a program something to refer to. For
-example, we can declare a voice named `bass` and use that name later in a
-section. The forms below show what each top-level declaration accepts.
+A top-level *declaration* introduces a named value or configures the
+composition. For example, define a voice named `bass`, then refer to it
+by name in a section.
 [Grammar](grammar.md)
 
 ## theory
@@ -39,9 +39,8 @@ percussion drums = kit :default
 ```
 
 Both declarations introduce a routable name. `instrument` is pitched and
-participates in the active `@scale` and `@tuning`; `percussion` is unpitched
-and selects the drum realization path without relying on a magic channel
-number. The preset is a registry symbol and defaults to `:default`.
+uses the active `@scale` and `@tuning`. The unpitched `percussion` target
+chooses drum realization by target type. The preset is a registry symbol and defaults to `:default`.
 
 ## bus
 
@@ -109,8 +108,8 @@ voices from figure using roles :kotekan_polos_sangsih
 ```
 
 `as` is useful when the voice name should differ from the registered role.
-The declaration desugars to ordinary role transforms without copying or
-discarding the role-scheme abstraction.
+The compiler lowers the declaration to role transforms and retains the
+registered scheme.
 
 ## section
 
@@ -158,9 +157,9 @@ transform chains, or package-defined structural values.
 let kick_pat = "bd ~ bd ~"
 ```
 
-For structural harmony, bind the result of a tonal-package constructor such as
-`chord_symbol('Dm7')`; a parallel MIDI-number stack is a realized pattern, not
-the chord's semantic definition.
+For structural harmony, bind a sonority such as `chord_symbol('Dm7')` from
+the tonal package. Stack MIDI numbers with `||` to write the individual
+simultaneous notes of a realized pattern.
 
 ## transform
 
@@ -210,6 +209,11 @@ module NAME [(PARAMS)] [extends OTHER] [exports A, B, ...] where
 ```
 
 Modules group related declarations. `extends OTHER` pulls in another module's bindings; `exports A, B, ...` restricts what the module re-exports.
+
+A module with `: Signature` exposes checked members under its own name.
+Add parameters such as `(Style : Voicing)` to make it a functor. Its
+application, `module Tonight = Arrange(Rehearsal)`, checks the argument
+interface and prepares the resulting members. [Module signatures and functors](typed-definitions.md#module-signatures)
 
 File imports search the importing directory first, then the configured
 module roots in order. In each directory, `import 'rhythm'` tries `rhythm`
@@ -396,10 +400,32 @@ Declares an improv kernel: a stateful free-monad evaluator that the runtime can 
 ```text
 input NAME : midi 'PORT' [channel K]
 
-route SOURCE [note RANGE | cc N [channel K]] -> TARGET
+route SOURCE [note RANGE | cc N [channel K]] -> TARGET [using FUNCTION]
 ```
 
 `input NAME : midi 'PORT'` opens an external MIDI port at runtime. `route SRC [filter] -> TGT` routes incoming events from a source through an optional filter (note range, CC number) to a target (host parameter, scene, launch command, bus).
+
+Add `using FUNCTION` to a CC-to-parameter route to shape the controller
+value. A one-argument function maps the incoming CC value. A two-argument
+function takes the route's remembered state and the incoming value, and
+returns the output and next state. Neume checks every input to the mapping
+when loading the score. [Checked effect rows and handlers](checked-effects.md#midi-controls-for-sound-effects)
+
+A CC can also select a scene through a prepared mapping.
+
+```neume
+route macros cc 21 -> scene ['Pulse', 'Interlock'] using density
+route macros cc 21 -> echoes.'feedback' using feedback
+```
+
+Each name in the bank names a `section` or `loop`. The function returns
+a zero-based slot in the bank. Neume checks every output against the
+list. The native scene launcher uses the session's quantization grid.
+The first matching CC selects a scene. Further messages launch a new
+scene when the slot changes. Each bank keeps its latest pending choice.
+A sounding clip follows its normal playback rules. A second route with
+the same filter receives the same CC independently.
+[Two-knob performance patch](../how-to/route-midi-in.md#map-two-knobs-to-phrases-and-effects)
 
 ## zoom
 
@@ -421,7 +447,88 @@ macro NAME controls
   ...
 ```
 
-The first two forms define an inline macro expanded at parse time. The third declares a macro with control inputs (a parametric macro that takes runtime values).
+The expression forms substitute arguments when the score expands.
+The `controls` form declares control ranges in the source. For a checked
+macro that runs from live MIDI, use `macro NAME using STEP`.
+
+## Typed performance macros
+
+A performance macro gives one or more controls named gestures and
+outputs. Define its step function with ordinary typed definitions.
+Connect its inputs and outputs in a route block.
+
+```neume
+adjust(gesture: <depth>, cc: Integer) = {wet=cc}
+macro depth using adjust
+input knobs : midi 'IAC Driver Bus 1'
+route knobs -> macro depth where
+    cc 21 -> :depth
+    wet -> echoes.'mix'
+```
+
+The gesture type is a closed variant of labels. The second argument
+is a control value from 0 through 127, and the result is a closed record with an
+`Integer` for each output lane. Use `macro NAME using Module.step` to
+reuse a step exported by a typed module.
+
+For shared state, add a state argument at the front of the step
+function. Return `(outputs, next_state)` and give the macro a finite
+list of allowed states.
+
+```neume
+macro weave using step over [{dense=false, lift=false}, {dense=true, lift=false}, {dense=false, lift=true}, {dense=true, lift=true}]
+```
+
+Each route block starts from the first state in the list. Its gestures
+share that state. Another block can bind the same macro to different
+inputs or destinations and starts with its own state. State is initialized
+when the binding loads.
+
+- Bind each MIDI gesture to one CC with an optional MIDI channel. Within
+  a block, the filters must select a single gesture for each message.
+  Append `on downbeat` to use the latest value at each bar start. An
+  ordinary CC binding takes effect when it receives a message. Downbeat
+  gestures in the same block run in the order of their binding lines.
+- Connect each result field to one destination. A parameter lane uses
+  an output from 0 through 127, scaled to the destination range. A
+  scene lane selects a zero-based slot in a named scene bank. After the
+  first selection, a message-driven binding requests a launch when the
+  slot changes. A downbeat binding launches at that bar start, including
+  when it selects the same one-bar scene again.
+- Preparation checks all 128 values for each gesture and each declared
+  state, including states you might reach only later in a set. The step
+  must handle its effects and return a state from the declared list.
+  Use up to 128 distinct states and 16 gestures or output lanes. A
+  macro table covers at most 65,536 input assignments.
+
+An accepted gesture takes one prepared transition and sends its outputs
+through the usual scene and parameter routes. A new selection in the
+same bank replaces its pending launch. The audio callback reads the
+table directly.
+[Two-knob performance macro](../how-to/route-midi-in.md#play-a-shared-two-knob-macro) ·
+[Musical structures behind the patch](../explanation/programming-and-composition.md)
+
+### Calibrated CV gestures
+
+```neume
+route audio -> macro depth where
+    cv 5 from -0.1 to 0.1 -> :depth on downbeat
+    wet -> echoes.'mix'
+```
+
+A CV route reads one-based physical channels from the active audio
+input, before audio bus mapping. Supply distinct normalized endpoints
+between −1 and 1. The first endpoint maps to 0 and the second maps to
+127. Intermediate values are rounded to the nearest integer and values
+outside the interval clamp at its ends. CV uses the downbeat even when
+the suffix is omitted. Use one CV channel per gesture in an audio block.
+
+At the bar start, the runtime takes the latest capture level. It averages
+up to 32 samples at the end of the input callback. Without fresh capture,
+the CV binding skips that downbeat. A MIDI downbeat binding starts with
+the first CC it receives, then holds the latest value for subsequent bars.
+Downbeat sampling runs during playback. Offline renders use the authored
+arrangement. [Choose a reply with CV or MIDI](../how-to/route-cv-in.md)
 
 ## hook (directive form)
 

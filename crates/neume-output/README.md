@@ -21,11 +21,9 @@ channels to give notes independent bends and reports the chosen
 realization. The CLI combines all voices into this track when an MPE
 export selects no single voice.
 
-MusicXML writes notes and measures with a limited set of expressive
-markings. Reaper export gives you MIDI tracks to work with in Reaper.
-See the format reference for which details to add in the destination.
-LilyPond is exported through the separate language bridge in
-`neume-foreign`. This crate ships as part of Neume's applications.
+The MusicXML writer preserves notes and measures. The Reaper writer
+places notes in MIDI items. Use `neume-foreign` to export LilyPond.
+See the format reference for details each writer can preserve.
 [File formats and export limits](../../book/src/reference/file-formats.md) ·
 [Render to files](../../book/src/how-to/render-to-files.md) ·
 [Pitch gesture options](../../book/src/reference/pitch-gestures.md)

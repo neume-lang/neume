@@ -554,6 +554,48 @@ mod tests {
     }
 
     #[test]
+    fn program_records_round_trip_optional_match_guards() {
+        for arm in ["n -> \"60\"", "n if n >= 2 -> \"60\""] {
+            let source = format!("voice lead on default = match 2 with\n    {arm}\n");
+            let program = neume_dsl::parse(&source).unwrap();
+            assert_eq!(
+                decode_program(&encode_program(&program).unwrap()).unwrap(),
+                program
+            );
+        }
+    }
+
+    #[test]
+    fn program_records_round_trip_typed_definitions_and_drafts() {
+        for source in [
+            include_str!("../../../examples/small/structure/typed_variations.neu"),
+            include_str!("../../../examples/small/structure/phrase_choices.neu"),
+            include_str!("../../../examples/small/structure/indexed_tuning.neu"),
+            include_str!("../../../examples/small/effects/checked_delay.neu"),
+            include_str!("../../../examples/small/effects/open_delay.neu"),
+            include_str!("../../../examples/small/effects/stateful_delay.neu"),
+            include_str!("../../../examples/small/effects/branching_phrase.neu"),
+            include_str!("../../../examples/small/effects/layered_delay.neu"),
+            include_str!("../../../examples/small/effects/masked_delay.neu"),
+            include_str!("../../../examples/small/effects/override_delay.neu"),
+            include_str!("../../../examples/small/effects/foreign_delay.neu"),
+            include_str!("../../../examples/small/effects/law_checked_delay.neu"),
+            include_str!("../../../examples/small/performance/call_and_weave.neu"),
+            include_str!("../../../examples/small/performance/lens_call_and_weave.neu"),
+            include_str!("../../../examples/small/performance/yaman_lens_response.neu"),
+            include_str!("../../../examples/small/performance/two_knob_phrases.neu"),
+            include_str!("../../../examples/small/performance/downbeat_reply.neu"),
+            "helper(settings: {copies: Integer | rest}) = (?count: Integer)\nvoice lead on default = ?motif\n",
+        ] {
+            let program = neume_dsl::parse(source).unwrap();
+            let encoded = encode_program(&program).unwrap();
+            let decoded = decode_program(&encoded).unwrap();
+            assert_eq!(neume_dsl::unparse(&decoded), neume_dsl::unparse(&program));
+            assert_eq!(encode_program(&decoded).unwrap(), encoded);
+        }
+    }
+
+    #[test]
     fn preserves_wide_integers_and_numeric_precision_in_disjoint_variants() {
         let source_span = Span::new(6, 23);
         let program = Program {

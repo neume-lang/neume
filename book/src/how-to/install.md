@@ -1,10 +1,9 @@
 # Install and set up
 
-If you're here to play a score, you need `neume` and, if you want the
-terminal editor, `neume-tui`. The archive for your machine contains both.
-You can build from source when the version you want has no archive. I'll
-use `0.1.0` in the filenames below. Check what has been published and
-substitute the version you download. [GitHub Releases](https://github.com/neume-lang/neume/releases)
+The binary archive contains `neume` and the terminal editor `neume-tui`.
+Build from source if no archive matches your machine or version. The
+commands below use `0.1.0`. Substitute the version you download.
+[GitHub Releases](https://github.com/neume-lang/neume/releases)
 
 ## Install a prerelease binary archive
 
@@ -82,10 +81,9 @@ cd neume
 cargo build --release --locked -p neume-cli -p neume-tui -p neume-lsp
 ```
 
-The first build compiles the grammars and the Panproto dependencies selected
-by the workspace's current feature graph. Subsequent builds reuse those
-artifacts. Keep `Cargo.lock` from the checkout so `--locked` uses the pinned
-dependencies.
+Cargo's current feature graph selects the grammars and Panproto dependencies.
+The first build compiles them and later builds reuse those artifacts.
+Keep `Cargo.lock` from the checkout so `--locked` uses the pinned dependencies.
 
 | Program | Unix path | Windows path |
 | --- | --- | --- |
@@ -100,8 +98,8 @@ own packaged server.
 
 ## Smoke test
 
-Let's make a WAV so we can tell whether the program works before choosing
-an audio device. The archive includes `share/neume/rehearsal/first-sound.neu`.
+Render a WAV to test your installation before configuring live audio.
+The archive includes `share/neume/rehearsal/first-sound.neu`.
 If you built from source, `examples/book/foundations/01-first-sound.neu`
 works for this check. Substitute the path to the file you have.
 

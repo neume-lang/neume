@@ -1,13 +1,12 @@
 # Your first sound
 
-Suppose we want two kicks in a bar, one on beat 1 and one on beat 3.
-We'll need something that tells us *when* to play and something that
-supplies the sound. In Neume the first of these is a *voice*. I'll use the
-built-in drum kit for the second. [Install Neume](../how-to/install.md)
+Put a kick on beats 1 and 3 of a bar. In Neume, a *voice* tells the kit
+when to play. This lesson uses the built-in drum kit. [Install
+Neume](../how-to/install.md)
 
 ## Play one kick
 
-For now, save a single kick as `hello.neu`.
+Save this one-kick score as `hello.neu`.
 
 ```neume
 @bpm 120
@@ -32,9 +31,8 @@ the default meter). The kick sounds right at the start.
 
 ## Put a gap between two kicks
 
-We want the second kick halfway through the bar. I'll split the bar
-into four equal parts and give the second and fourth to a *rest*,
-written `~`. Replace the line beginning with `voice`.
+Replace the `voice` line with a pattern that divides the bar into four
+equal slots. A tilde (`~`) leaves its slot silent.
 
 ```neume
 voice kick on drums = "bd ~ bd ~"

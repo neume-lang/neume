@@ -1,9 +1,7 @@
 # Place oscillation inside a phrase
 
-The phrase gives us Ga as a place to arrive. I want to
-compare holding it steady with moving around it for the same
-duration. We'll use `ornament` to add that motion to the
-pitches from the last lesson.
+Compare a steady Ga with one that oscillates for the same duration.
+Apply `ornament` to the melody from the previous lesson.
 
 ```neume
 {{#include ../../../../examples/book/hindustani/lesson-05-oscillation.neu:ornament}}
@@ -16,10 +14,8 @@ you time to hear the pitch move more than once. Then vary
 `rate` while holding `depth` fixed. This changes how often
 the bend recurs while the same note occupies the same slot.
 
-Using one oscillation lets us isolate that change. Ratanjankar
-discusses several uses of gamaka terminology. For a discussion
-of how melodic motion can help define a tone in khayal, see
-McIntosh.
+Ratanjankar discusses how musicians use gamaka terminology. McIntosh
+follows the role of melodic motion in defining a tone in khayal.
 [Ratanjankar, *Gamakas in Hindusthani Music*](https://musicacademymadras.in/catalogue/files/journals/Vol.31_1960.PDF.pdf) ·
 [McIntosh, doctoral research](https://openaccess.city.ac.uk/id/eprint/8265/)
 

@@ -26,10 +26,13 @@ pub mod handlers;
 pub mod kernel;
 pub mod lifecycle;
 pub mod macros;
+#[cfg(all(feature = "migration", not(target_family = "wasm")))]
+pub mod migration;
 pub mod mini;
 pub mod module_merge;
 pub mod objective_solve;
 pub mod resolver;
+pub mod runtime_providers;
 pub mod schedule;
 pub mod schedule_boundary;
 pub mod theory;
@@ -50,7 +53,9 @@ pub use crate::ast::{
 pub use crate::desugar::desugar_program;
 pub use crate::elaborate::{
     CompileDiagnostic, CompileLint, Compiler, CoreExpr, CoreForm, DslType, EffectClass,
-    ExpandedProgram, QualifiedComponent, SourceCoreIdentity, compile, elaborate, expand,
+    EffectLawReport, EffectRow, ExpandedProgram, HoleGoal, LensLawReport, MAX_PERFORMANCE_GESTURES,
+    MAX_PERFORMANCE_LANES, PerformanceMacroTable, QualifiedComponent, SourceCoreIdentity, compile,
+    elaborate, expand,
 };
 pub use crate::elaborated_program::{
     ElaboratedProgramCodec, ElaboratedProgramCodecError, elaborated_program_schema,
@@ -60,13 +65,18 @@ pub use crate::mini::{
     MiniError, MiniNode, MiniOptions, drum_pitch, mini_to_timetree, mini_to_timetree_with_options,
     parse_mini, parse_mini_ast, resolve_token,
 };
+pub use crate::runtime_providers::{
+    ForeignOperationSignature, RuntimeProviderError, RuntimeProviders,
+};
 pub use crate::schedule::{
     AutomationPlan, CueBody, DEFAULT_BPM, DEFAULT_PPQ, LiveSolverBuildError, LiveSolverDescriptor,
     ModulationPlan, RenderTrace, Schedule, ScheduleError, SchemaColimitTrace, SectionPlan,
     SolverCueCommand, TempoPoint, TempoRamp, TracedSchedule, TransformApplicationTrace,
     meter_bar_ticks, schedule, schedule_meter, schedule_traced, schedule_traced_with_realization,
     schedule_traced_with_realization_and_registry, schedule_traced_with_registry,
-    schedule_with_realization, schedule_with_realization_and_registry, schedule_with_registry,
+    schedule_traced_with_runtime_providers, schedule_with_realization,
+    schedule_with_realization_and_registry, schedule_with_registry,
+    schedule_with_runtime_providers,
 };
 pub use crate::schedule_boundary::{
     MaterializationSequenceError, NamedMaterialization, NamedMaterializationSegment,
@@ -75,3 +85,4 @@ pub use crate::schedule_boundary::{
 pub use crate::unparse::unparse;
 pub use crate::walk::{WalkError, errors, parse, walk};
 pub use neume_bus::PortKind;
+pub use neume_package::PackageValue;

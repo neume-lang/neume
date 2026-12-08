@@ -8,10 +8,9 @@ compositions. Their time coordinates are integer ticks.
 
 ## Purpose
 
-A `Pattern<E>` holds events in onset order. The event type determines what
-else each event carries. For instance, a `MidiEvent` specifies pitch, velocity,
-and channel, while the generic pattern operations can shift events without
-knowing those fields.
+A `Pattern<E>` holds events in onset order. Pattern operations such as
+shifting work across event types. `MidiEvent` adds pitch, velocity, and
+channel to an event.
 
 ## Highlights
 

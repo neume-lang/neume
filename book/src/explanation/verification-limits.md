@@ -1,9 +1,8 @@
 # Verification scopes and claim boundaries
 
-Neume uses types, construction-time validation, exact finite algorithms,
-property tests, bounded law checkers, and Panproto model checks. These are
-different kinds of evidence. None should be advertised as “certification by
-construction” without stating exactly what was checked.
+State the claim, the values it applies to, and the evidence. A Panproto
+model check, a constructor check, and an exhaustive finite test support
+claims of different scope.
 
 ## In plain terms
 
@@ -15,15 +14,11 @@ A green test can mean:
 - a data structure rejected malformed input; or
 - a formal model satisfied equations over the supplied interpretation.
 
-Those conclusions are not interchangeable. A program can be structurally
-valid while a package's musical claim is poor. A finite mathematical model can
-be exhaustively checked while an infinite model is only sampled. A cultural
-description cannot be certified by an algebraic law checker at all.
+Structural validation can check whether a relation names existing
+entities. Judging the package's musical claim requires evidence about
+the material and practice it models.
 
-The useful question is not “is it verified?” but:
-
-> Which claim, over which carrier, under which observations, with which
-> witnesses, was checked?
+Name the carrier, observations, and witnesses in the report.
 
 ## Four claim classes
 
@@ -34,11 +29,11 @@ The useful question is not “is it verified?” but:
 | Mathematical | Correspondence composition has identities and is associative | Named category, complete or explicitly bounded carriers, law witnesses |
 | Cultural or interpretive | A package's bounded phrase model is useful for a stated pedagogical setting | Sources, domain review, explicit scope, musical examples, community accountability |
 
-A fifth category, **integration**, asks whether implemented components are
-wired end to end. Having all the carrier types does not show that the current
-DSL elaborates into them or that the runtime consumes them.
+Integration tests follow a score through its public entry point to the
+result. For example, compile from `.neu` and verify that the runtime
+consumes the scheduled events.
 
-## Type safety establishes shape, not laws
+## Invariants enforced by types
 
 Rust types currently ensure many important facts:
 
@@ -57,8 +52,8 @@ Types alone do not establish:
 - completeness of candidate generation; or
 - cultural adequacy.
 
-Smart constructors add more invariants, but only the invariants they actually
-check.
+A smart constructor enforces the invariants it checks when it admits a
+value.
 
 ## Complete finite checking
 
@@ -76,9 +71,8 @@ model.
 Examples in the workspace include finite cyclic groups and bounded
 correspondence categories used in tests.
 
-Even then, the conclusion is narrow. Proving a group law for a carrier says
-nothing about whether a musical package chose an appropriate tuning or
-analysis.
+A tuning or analysis needs its own musical evidence even when the model's
+group laws hold.
 
 ## Bounded and sampled checking
 
@@ -94,15 +88,9 @@ Violations retain:
 - carrier indices where relevant; and
 - scope metadata.
 
-A passing bounded or sampled report means:
-
-> No violation was found within this declared scope.
-
-It does not mean:
-
-> The law has been proved for all possible values.
-
-Documentation and registration diagnostics must preserve that wording.
+A passing report records that the checker found no violation within the
+declared scope. Use that scope in documentation and registration
+diagnostics.
 
 ## Property testing
 
@@ -115,8 +103,8 @@ valuable for:
 - deterministic seed behavior; and
 - observational equivalence.
 
-They find counterexamples; they do not turn an infinite carrier into an
-exhaustively checked one.
+State the generator and observation when reporting a property test. An
+infinite carrier remains sampled.
 
 For example, the effect term's left identity, right identity, and
 associativity are compared through a deterministic scripted handler over
@@ -126,7 +114,7 @@ That is meaningful behavioral evidence for the tested fragment. It is not a
 proof about arbitrary external handlers, nontermination, concurrency, or
 undocumented observations.
 
-## Deliberate negative models matter
+## Negative controls
 
 A checker tested only against valid models may be:
 
@@ -140,8 +128,8 @@ The generalized algebra tests include deliberately broken categories,
 projections, lifts, preservation systems, and correspondence models. Tests
 assert the exact named law and witness that must fail.
 
-Negative controls show that the checker can detect the defect it claims to
-detect. They still do not enlarge the positive carrier's scope.
+Negative controls verify that a specific defect produces a violation.
+Report it alongside the scope of the passing tests.
 
 ### The TemporalMedia boundary
 
@@ -161,7 +149,7 @@ associativity, parallel associativity, and parallel commutativity for the
 temporal-media algebra over the declared carrier. An available substitution
 function is not enough to call a type an operad.
 
-### Default-mediated merge is not a pushout
+### Default-mediated merge equations
 
 `DefaultMediatedMerge` states three equations: the default yields on the left,
 the default yields on the right, and merging a value with itself is
@@ -172,7 +160,7 @@ Particular fixed-shape genre carriers may have additional checked monoid laws.
 Those results must name their carrier and conflict policy. They do not turn
 arbitrary recursive JSON merge into a colimit.
 
-## Registration evidence is not a magic word
+## Evidence attached to registrations
 
 A stable registry key can point to a model declaration and law report. It makes
 evidence discoverable and prevents a term from carrying an uncheckable prose
@@ -191,7 +179,7 @@ It does not make the claim true by being present. A consumer must:
 carrier validates their structural use. The host still has to resolve them
 before execution.
 
-## Round trip is not semantic completeness
+## Round-trip evidence
 
 `neume-panproto` currently round-trips identities, contexts, diagrams, regions,
 analyses, typed transform declarations and traces, and realization policies,

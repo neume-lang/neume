@@ -1,9 +1,8 @@
 # Control Neume from Ableton Live
 
-Suppose you want to press Play in Live and hear a Neume score start. Max for
-Live can observe changes in Live's transport through the *Live Object Model*
-(LOM). The example patch turns those changes into OSC messages. I would try
-it in an empty Set first, since there are only two messages to check.
+The Max for Live example listens to Live's transport through the *Live
+Object Model* (LOM) and sends OSC start and stop messages to Neume.
+Test the patch in an empty Live Set first.
 [Live Object Model][lom] · [Song][song]
 
 ## Map Live transport to OSC
@@ -28,8 +27,8 @@ address `127.0.0.1:9002`. Leave the process running while you set up Live.
 
 `live.thisdevice` resolves `live_set`. A `live.observer` watches its
 `is_playing` property, and `udpsend` sends a *trigger* whenever the state
-changes. A trigger has an address and zero arguments. The state from Live
-chooses the address, so we use no numeric argument for it.
+changes. The transport state selects the trigger address. Both triggers take zero
+arguments.
 [Max for Live initialization][device] · [Max 8 observer][observer] ·
 [Max 8 UDP sender][udp] · [Neume OSC controls][osc]
 
@@ -44,6 +43,25 @@ in the Neume terminal to end the test and read `Transport writes admitted to
 the runtime`. If the count is zero, check the Follow toggle and the UDP
 port in both programs. To share tempo, beat, and phase, set up Link in
 addition to sending the transport triggers. [Synchronize with Link][link]
+
+## Send a phrase cue from a clip
+
+Use the MIDI patch bay in Downbeat Reply and set `input knob` to the
+virtual MIDI port you send to from Live. Enable **Track** for that
+port's output in Live's MIDI settings. On a MIDI track routed to the
+port, make a two-bar clip. In the clip envelope chooser, select
+**MIDI Ctrl** and CC 22. Start with a low value such as 24. Put a high
+value such as 112 near the end of the first bar, before Neume's next
+downbeat. Leave the values at each level long enough to hear a full
+reply.
+[Live's MIDI settings](https://help.ableton.com/hc/en-us/articles/209774205-Live-s-MIDI-Settings) ·
+[MIDI controller envelopes](https://www.ableton.com/en/live-manual/12/clip-envelopes/)
+
+Use Link if you want Live and Neume to share beat and phase. In Neume,
+watch for Plain and Tuck in the TUI scene grid. CC 22 changes the
+phrase's contour, landing and echo at the next Neume downbeat.
+[Downbeat Reply patch](route-cv-in.md#use-a-midi-knob) ·
+[Synchronize with Link][link]
 
 ## Inspect a clip
 
@@ -81,6 +99,11 @@ start and stop with the Set you intend to play.
 If you use AbletonOSC on Live 11 or later, map its `/live/...` paths to
 Neume's `/transport/...` addresses explicitly. The Max patch already makes
 the two mappings above. [AbletonOSC][ableton-osc] · [Extensions SDK preflight][sdk]
+
+To drive the temporary override example from Live, send CC 74 or 71 to the
+virtual MIDI port named in the score. The OSC patch can keep following Live's
+transport while the MIDI route supplies control values.
+[Temporary MIDI override](route-midi-in.md#shape-a-controller-range)
 
 [lom]: https://docs.cycling74.com/apiref/lom/
 [song]: https://docs.cycling74.com/apiref/lom/song/

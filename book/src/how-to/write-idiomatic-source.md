@@ -1,11 +1,15 @@
 # Write idiomatic `.neu` source
 
-Suppose a score works and you'd like to change it without spending
-the afternoon counting notes in a string. Start by giving each bar a
-line. Then look for declarations and seeds you can share. In each
-case, compare the result you actually use, e.g. the MIDI export,
-before taking the rewrite as equivalent.
+Put each bar on its own line so you can find notes by position. Reuse
+declarations and seeds where they express a musical relationship. Compare
+the MIDI export or render before and after to check the rewrite.
 [Declarations](../reference/declarations.md) · [Expressions](../reference/expressions.md)
+
+For typed composition and live controls, start with a phrase in relative
+degrees and give its entrances separate names. Prepare the versions you
+want to play, then keep the device name, channel and controller numbers
+in the route block. A knob or LFO can use the same named gesture.
+[Worked language examples](worked-language-examples.md)
 
 ## Inspect before changing
 
@@ -76,9 +80,8 @@ string:
 voice guide on drums = hits([1, 5, 9, 13], pitch=:bd, velocity=88, steps=16)
 ```
 
-Keep a Boolean `onsets` mask when the mask itself is imported data or the
-object of an algorithm. The ergonomic form should reveal intent, not erase
-the data representation you are studying.
+Keep a Boolean `onsets` mask when you import the mask as data or pass it to
+an algorithm that uses that representation.
 
 ## Use named arguments
 
@@ -106,13 +109,13 @@ degrees:
 voice answer with synth :pluck = "^1 ^2 ^3 ^4 ^5 ^4 ^3 ^1"
 ```
 
-Keep scientific pitches or numeric MIDI values when absolute pitch is the
-point. Do not mechanically turn every number into a degree.
+Use scientific pitches or MIDI note numbers when a passage needs fixed
+pitches.
 
 If a pitched voice already uses the active frame, remove a trailing
-`quantize` that merely repeats the same frame choice. Retain explicit
-quantization when converting absolute or foreign material at a deliberate
-boundary.
+`quantize` that merely repeats the same frame choice. Keep explicit
+quantization where you convert absolute pitches or imported material to
+the active frame.
 
 ## Consolidate complementary roles
 

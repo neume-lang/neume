@@ -1,14 +1,13 @@
 # Build a cycle that two players can share
 
-In the [Balinese interlocking tutorial](../08-balinese-kotekan/index.md),
-one part supplied the attacks the other part left out. Suppose we now
-want to repeat an interlocking figure at a different density and mark
-the start of each repetition with a gong. Which information belongs
-to the cycle, and which belongs to the parts that play in it?
+The two parts in the [Balinese interlocking
+tutorial](../08-balinese-kotekan/index.md) filled the gaps in each
+other's patterns. Here, repeat an interlocking figure at two densities
+and have the gong mark its return. The score specifies the cycle once
+and assigns its attacks to separate parts.
 
-I'll start with four pulses so we can take those decisions one at a
-time. In the last lesson we can listen to the same construction with
-sixteen pulses.
+Work out the assignments over four pulses. The final example applies the
+same idea to sixteen.
 
 1. [Mark four pulses](01-pointed-cycle.md) and attach a pitch to each.
 2. [Place two densities in a form](02-hierarchy-and-density.md).

@@ -1,9 +1,8 @@
 # Turn the motif into a measured refrain
 
-Our opening rests on sam and begins below the middle Sa, so for
-the answer I'll experiment with putting Sa right on sam. This
-gives us one change we can hear even without following the
-rest of the phrase. Listen for it against the same theka.
+The first phrase rests on *sam* and starts below middle Sa. To give the
+answer a different entrance, put Sa on *sam* and listen for it with the
+opening stroke of the theka.
 
 ```neume
 {{#include ../../../../examples/book/hindustani/lesson-04-refrain.neu:refrain}}

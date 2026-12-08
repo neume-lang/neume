@@ -1,6 +1,10 @@
 # Releasing Neume
 
-A native prerelease candidate is one Git commit, one version, and one `SHA256SUMS` over the artifacts built from that commit. The release workflow rehearses those artifacts on clean hosts. An independent maintainer reviews that candidate before any publisher can run. The [release artifact reference](book/src/reference/release-artifacts.md) identifies the included surfaces.
+A native prerelease candidate ties one version and `SHA256SUMS` manifest
+to a single Git commit. The workflow installs the artifacts on clean
+hosts. An independent maintainer must review the candidate before
+publication.
+[Release artifact reference](book/src/reference/release-artifacts.md)
 
 Neume's prerelease compatibility policy applies to the language, APIs, schemas, project files, and editor protocol. [Governance](GOVERNANCE.md) names the release authority. [Security](SECURITY.md), [Support](SUPPORT.md), and the [Code of Conduct](CODE_OF_CONDUCT.md) define the reporting and escalation routes.
 
@@ -25,6 +29,10 @@ Python API reference from the candidate wheel.
 ## Rehearse the candidate
 
 Version the workspace, Python package, and editor extension together. Tag names use `vMAJOR.MINOR.PATCH` and have to match all three version sources. Check the proposed notes and crate archives locally.
+
+If the source grammar changed, freeze the open grammar revision and run
+`neume migrate --check` before cutting the candidate.
+[Maintaining grammar revisions](docs/architecture/language-evolution.md#maintaining-grammar-revisions)
 
 The first public tag must point to a root commit. Use
 `chore(release): cut Neume v0.1.0` as its subject. The workflow checks
@@ -52,7 +60,11 @@ Both routes run full CI and install the constructed artifacts on clean runners.
 Publication requires a version tag and the separate approval below.
 [Contributor checks](CONTRIBUTING.md)
 
-Inspect the notes and artifact manifest. The candidate includes four native archives and four inspected, target-specific VSIX files, three Python wheel distributions, five foundational `.crate` archives, and a documentation archive. Linux wheels and source-built native archives have distinct platform contracts. The installation book gives the exact targets. [Release artifacts](book/src/reference/release-artifacts.md)
+Inspect the notes and artifact manifest. Expect four native archives,
+four inspected, target-specific VSIX files, three Python wheel distributions,
+five foundational `.crate` archives, and a documentation archive. Check
+the reference for the supported wheel and native targets.
+[Release artifacts](book/src/reference/release-artifacts.md)
 
 On each of the four targets, the rehearsal installs a downloaded archive into a temporary prefix. It probes the CLI, TUI, wheel, and VSIX, renders a first example, resolves a locked audio profile, and activates a Wasm component. The Linux runner also rebuilds a downstream project using the downloaded crates, opens the assembled book and Python API pages, and executes a score in the pinned Csound package. Each observation records the checked asset hashes.
 
@@ -80,4 +92,10 @@ Check the resulting channels against the candidate. Start `neume --version` and 
 
 ## Handle a failed release
 
-Keep the candidate, logs, approval result, and registry receipts. Establish which channels accepted which exact asset digests. An existing tag and the assets attached to it are immutable. If publication was partial, publish the correction under a new version after a fresh rehearsal and approval. For crate visibility delays and exact-byte retry behavior inside the same publication job, follow the [crates.io playbook](docs/maintainers/crates-io.md).
+Preserve the candidate, logs, approval result, and registry receipts.
+Record the artifact digests accepted by each channel. Existing tags and
+their assets are immutable. If publication was partial, rehearse and get
+approval for the correction under a new version. See the crates.io
+playbook for visibility delays and exact-byte retries within a publication
+job.
+[Crates.io playbook](docs/maintainers/crates-io.md)

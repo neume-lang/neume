@@ -1,9 +1,8 @@
 # Add an episode and a cadence
 
-The third entrance leaves us with the subject in the bass. What happens
-if we bring back the soprano four bars later with a line of its own? I'll
-use a descending figure for this *episode*, the passage between the bass
-entry and the subject's next entrance.
+After the bass entry, bring the soprano back with a descending figure
+before it plays the subject again. The passage between those two entries
+is the *episode*.
 
 Go back to the three-voice file and add the episode above the voices.
 

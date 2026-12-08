@@ -1,0 +1,17 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect calibration.map(Integer, Integer, Integer): Integer
+calibrate = foreign_handler(calibration, 'org.neume.midi', 'range.v1')
+
+feedback_cc(cc: Integer) = handle(calibrate, perform calibration.map(cc, 0, 95))
+mix_cc(cc: Integer) = handle(calibrate, perform calibration.map(cc, 16, 110))
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using feedback_cc
+route knobs cc 71 -> repeats.'mix' using mix_cc

@@ -1,0 +1,29 @@
+@title 'Two landings'
+@bpm 88
+@root 'C4'
+@scale :yaman
+@tuning :sruti_22
+
+bus home_bus : synth 'micro_pluck'
+bus open_bus : synth 'micro_pluck'
+
+signature Arrival where
+    interval : Lens[{anchor: Integer, landing: Integer}, Integer]
+
+module Response : Arrival where
+    distance(phrase: {anchor: Integer, landing: Integer}) = phrase.landing - phrase.anchor
+    place(phrase: {anchor: Integer, landing: Integer}, steps: Integer) = update(phrase, landing=phrase.anchor + steps)
+    interval = lens(distance, place)
+
+arrival = Response.interval
+home = {anchor=3, landing=1}
+phrase = {focus=arrival, notes=home}
+one_step_higher(focus: Lens[{anchor: Integer, landing: Integer}, Integer], notes: {anchor: Integer, landing: Integer}) = over(focus, notes, fn(steps) => steps + 1)
+open = one_step_higher(phrase.focus, phrase.notes)
+check lens arrival over [[home, open], [-2, -1, 0]]
+
+Pulse = axis(:entry, :approach, :landing, :gap)
+voice close on home_bus = degree_grid(family(Pulse, home.anchor, 2, home.landing, 0))
+voice suspend on open_bus = degree_grid(family(Pulse, open.anchor, 2, open.landing, 0))
+section 'Resolve' bars 0..1 voices [close]
+section 'Leave open' bars 1..2 voices [suspend]

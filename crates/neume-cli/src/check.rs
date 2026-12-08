@@ -19,11 +19,17 @@ pub struct CheckArgs {
     /// Emit the complete result as one versioned JSON document.
     #[arg(long)]
     pub json: bool,
+    /// Check structural definitions and show draft hole goals without preparing audio.
+    #[arg(long, conflicts_with = "rules")]
+    pub types: bool,
 }
 
 /// Schedule a source file and report stable, ordered violations.
 pub fn run(args: &CheckArgs) -> Result<(), CliError> {
     let loaded = crate::source::load_program(&args.file)?;
+    if args.types {
+        return check_types(&loaded, args.json);
+    }
     let schedule = crate::source::render_schedule(&loaded.program, &loaded.source, &loaded.path)?;
     let rule_set = neume_genres::rule_set(&args.rules).ok_or_else(|| {
         CliError::Usage(format!(
@@ -49,6 +55,69 @@ pub fn run(args: &CheckArgs) -> Result<(), CliError> {
     } else {
         Err(CliError::SilentExit(1))
     }
+}
+
+fn check_types(loaded: &crate::source::Loaded, json: bool) -> Result<(), CliError> {
+    let app = neume_standard::standard().map_err(|error| CliError::Runtime(error.to_string()))?;
+    let expanded = app.elaborate(&loaded.program).map_err(|diagnostics| {
+        let error = neume_dsl::ScheduleError::Elaboration {
+            summary: diagnostics
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n"),
+            diagnostics,
+        };
+        crate::source::emit_diagnostic(&neume_dsl::diagnostic::Diagnostic::from_schedule_error(
+            &error,
+            Some(&loaded.program),
+            &loaded.source,
+            &loaded.path,
+        ));
+        CliError::Schedule(error)
+    })?;
+    if json {
+        let mut report = serde_json::json!({
+            "schema_version": 1,
+            "status": if expanded.holes.is_empty() { "clean" } else { "draft" },
+            "holes": expanded.holes,
+        });
+        if !expanded.law_checks.is_empty() {
+            report["law_checks"] = serde_json::json!(expanded.law_checks);
+        }
+        if !expanded.lens_checks.is_empty() {
+            report["lens_checks"] = serde_json::json!(expanded.lens_checks);
+        }
+        println!("{report}");
+    } else if expanded.holes.is_empty() {
+        println!("{}: structural types checked", loaded.path);
+        for check in &expanded.lens_checks {
+            println!("  lens {} passed ({} comparisons)", check.lens, check.cases);
+        }
+        for check in &expanded.law_checks {
+            println!(
+                "  {} using {} passed ({} cases)",
+                check.law, check.handler, check.cases
+            );
+        }
+    } else {
+        for goal in &expanded.holes {
+            let prefix = loaded
+                .source
+                .get(..goal.span.start as usize)
+                .unwrap_or_default();
+            let line = prefix.bytes().filter(|byte| *byte == b'\n').count() + 1;
+            let column = prefix
+                .rsplit('\n')
+                .next()
+                .unwrap_or_default()
+                .chars()
+                .count()
+                + 1;
+            println!("{}:{line}:{column}: {goal}", loaded.path);
+        }
+    }
+    Ok(())
 }
 
 /// Render the complete checker result as one stable, versioned JSON document.

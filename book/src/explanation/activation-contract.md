@@ -2,28 +2,25 @@
 
 ## In plain terms
 
-A package is not active merely because its Rust crate compiles. A composer
-needs to import its vocabulary, transform its values, ask for a concrete
-result, hear or export that result, and inspect why it exists. Neume therefore
-uses one end-to-end activation contract with ten observable stages.
+The activation test follows a package from source to playback. It parses
+and elaborates the score, checks its denotation, applies a transform,
+realizes it, and schedules the result. It also unparses and reparses the
+source, renders the music, and inspects the evidence behind what played.
 
-The complete gate currently covers seven contrasting fixtures. Every fixture
-passes every stage, producing 70 supported cells and 0 unsupported cells out
-of 70.
+All seven fixtures pass the ten stages, yielding 70 supported cells and 0
+unsupported cells out of 70.
 
-## Registration is necessary but insufficient
+## From registration to activation
 
-A `PackageDefinition` proves that a contract and its implementations agree.
-It checks stable component keys, input and output sorts, dependencies,
-capabilities, provenance, modeling limits, and categorical evidence. That is
-the correct package-local boundary.
+`PackageDefinition` checks the agreement between a package contract and its
+implementations, including component keys, sorts, dependencies, capabilities,
+provenance, modeling limits, and evidence for mathematical laws.
 
-Registration alone cannot prove that an application installed the package,
-that the source language can resolve its notation, or that selected material
-survives scheduling and inspection. Those are composition claims spanning
-several crates.
+The activation test then installs the package into an application, resolves
+its names from source, and follows its material through scheduling and
+inspection.
 
-## The ten stages form one evidence chain
+## Activation stages
 
 ```mermaid
 flowchart LR
@@ -39,11 +36,10 @@ flowchart LR
     S --> I
 ```
 
-The diagram has two branches because canonical source and concrete playback
-are different observations of one program. Unparse and reparse protect
-editable source. Realize and schedule protect sounding material. Denotation
-protects structural views. Inspection joins selected structure with the
-concrete result and its provenance.
+Unparse and reparse exercise the editable source. Denotation produces the
+structure that a view reads. Realization and scheduling prepare the material
+that the renderer receives. The inspector relates the played events back
+to the selection and its provenance.
 
 Dropping any one stage leaves a realistic false positive:
 
@@ -53,26 +49,23 @@ Dropping any one stage leaves a realistic false positive:
 - render without inspect can produce notes whose origin is unknowable;
 - unparse without reparse can emit source the language cannot read.
 
-## The application composition root is explicit
+## Application setup
 
-`neume-dsl` is intentionally unable to choose a default set of traditions.
-The CLI application owns that choice. It installs bundled
-`PackageDefinition` values, freezes one registry snapshot, and supplies
-realization boundaries to the otherwise generic language pipeline.
+The application selects bundled `PackageDefinition` values, freezes the
+registry snapshot, and supplies realization boundaries to the generic
+`neume-dsl` pipeline.
 
-This separation keeps the universal crates open. The parser recognizes
-package forms without recognizing tonal, serial, spectral, modal, or cyclic
-package names. The scheduler consumes materialization plans without deciding
-which musical theory produced them.
+The parser recognizes package forms for tonal, serial, spectral, modal,
+cyclic, and third-party packages. The scheduler consumes their
+materialization plans through one interface.
 
-The external fixture is the critical counterexample. It crosses the same ten
-stages with an application-owned package. If a new bundled feature only works
-after a package-name branch is added to a universal crate, the external row
-will not prove that design general.
+The external echo fixture uses an application-owned package and exercises
+all ten stages through the public API. It tests the same extension path
+available to an outside package author.
 
-## Why seven rows are enough for this gate
+## Fixture coverage
 
-The fixtures are architecture contrasts:
+Each fixture exercises a distinct operation or integration path.
 
 - tonal keyboard search uses symbolic harmony and global voicing;
 - SATB counterpoint uses anchored multi-voice constraint search;
@@ -82,42 +75,31 @@ The fixtures are architecture contrasts:
 - cyclic realization assigns complementary ensemble roles globally;
 - external echo proves the extension seam is public.
 
-Maqam, Javanese, and continuous-pitch tutorials add important musical and
-target behavior, but they reuse these structural seams or focused carriers.
-They receive dedicated executable documentation rather than redundant matrix
-rows.
+The maqam, Javanese, and continuous-pitch tutorials exercise the shared
+interfaces or focused carriers in executable examples.
 
-## What 70 of 70 establishes
+## What the matrix measures
 
-The matrix establishes that each checked fixture can traverse the public
-application pipeline and leave evidence at every stage. Its JSON file is
-compared with a runtime execution ledger, so prose cannot declare a cell
-supported on its own.
+The test compares the matrix JSON with an execution ledger produced from
+the fixtures. A supported cell records a stage the application completed
+and for which it retained evidence.
 
-It does not prove universal musical expressiveness, cultural adequacy,
-perceptual quality, or compatibility with every device. Those claims require
-different evidence. It also does not freeze APIs. Neume is fully prerelease,
-so a better general model should replace a weaker one through a clean breaking
-change and an updated matrix.
+The matrix measures integration for those fixtures. Device compatibility,
+perceptual quality, and the adequacy of a musical model each need separate
+evidence. Update the matrix with changes to the prerelease interfaces.
 
-## Why tutorials have another test layer
+## Executable tutorials
 
-The matrix uses compact fixtures to isolate architecture. Tutorials use
-complete compositions and listening targets. Their tests can therefore check
-musical invariants that the matrix intentionally omits: exact row order,
-spectral ratio error, modal contour, cyclic collision freedom, SATB
-correspondence, scoped pathet evidence, or pitch-bend range policy.
-
-Both layers matter:
+The activation matrix uses small fixtures. The tutorial tests use complete
+compositions to check musical details such as serial order, spectral ratio
+error, modal contour, cyclic collision freedom, SATB correspondences,
+scoped pathet evidence, and pitch-bend range policy.
 
 ```text
 activation matrix    public path is connected
 tutorial contract    documented composition uses it correctly
 mdbook test          displayed code compiles independently
 ```
-
-Together they make documentation part of the implementation contract instead
-of a parallel description that can drift.
 
 ## Related pages
 

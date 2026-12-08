@@ -8,7 +8,7 @@ $$
 \mathsf{Program} ::= [\mathsf{Stmt}]
 $$
 
-Statements are one of fifteen forms (the closed list in [Reference: declarations](../../reference/declarations.md)):
+The following fragment covers the original statement forms.
 
 $$
 \begin{aligned}
@@ -24,7 +24,15 @@ $$
 \end{aligned}
 $$
 
-Expressions are tiered by precedence (rightmost binds tightest within a tier; tiers shown in [Reference: expressions](../../reference/expressions.md)):
+The full grammar adds typed definitions, signatures and module
+applications, effect and lens law checks, and performance-route blocks.
+A route block can delimit a CV calibration or a MIDI CC and specify
+when the gesture runs.
+[Grammar reference](../../reference/grammar.md) ·
+[Worked scores](../../how-to/worked-language-examples.md)
+
+Precedence determines how the parser groups expressions.
+[Expression reference](../../reference/expressions.md)
 
 $$
 \begin{aligned}
@@ -40,7 +48,7 @@ $$
 \end{aligned}
 $$
 
-Atoms are the leaves:
+The atomic forms in this fragment are
 
 $$
 \mathsf{Atom} ::= \mathsf{Lit} \mid \mathsf{Ident} \mid \mathsf{QualifiedIdent} \mid \mathsf{Symbol} \mid \mathsf{Mini} \mid \mathsf{List} \mid \mathsf{Tuple} \mid \mathsf{Record}
@@ -50,7 +58,7 @@ Mini-notation strings are atomic at the expression level but have their own sub-
 
 ## Abstract syntax
 
-The walker at [`crates/neume-dsl/src/walk.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/walk.rs) produces typed `Program`, `Stmt`, `Expr` Rust enums whose constructors mirror the BNF non-terminals one-to-one. We write the abstract syntax with the same names; for instance, the abstract counterpart of a `voice X on Y = E` statement is
+The walker at [`crates/neume-dsl/src/walk.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/walk.rs) produces a `Program` of `Stmt` values. Several surface forms can share an AST node. For instance, a voice with a named bus becomes a `VoiceDecl`.
 
 ```text
 Stmt::VoiceDecl {
@@ -64,7 +72,8 @@ The full abstract syntax lives in [`crates/neume-dsl/src/ast.rs`](https://github
 
 ## Semantic domain
 
-The semantic domain at this level is the *abstract syntax itself*: the typed AST is the data the rest of the semantics consumes. The "denotation" of surface syntax is the AST.
+The denotation of surface syntax is the typed abstract syntax tree
+consumed by the later interpretation stages.
 
 Strictly: $\llbracket \cdot \rrbracket_{\mathsf{syn}} : \mathsf{SourceText} \to \mathsf{Program}$ where $\mathsf{Program}$ is the AST type. This is a partial function; ill-formed source yields $\bot$ (a `WalkError`).
 
@@ -90,11 +99,11 @@ $$
 \forall P \in \mathsf{Program}.\ \llbracket \mathsf{unparse}(P) \rrbracket_{\mathsf{syn}} = P.
 $$
 
-The parser is also *error-tolerant*: tree-sitter recovery means partial source still produces a parse tree (with `ERROR` nodes for the broken regions). The walker reports `WalkError::SyntaxError { byte, snippet }` rather than crashing.
+Tree-sitter can recover a partial parse tree and mark broken regions
+with `ERROR` nodes. The walker reports those regions through
+`WalkError::SyntaxError { byte, snippet }`.
 
 ## What is intentionally not modelled
-
-Three deliberate gaps:
 
 - **Layout-sensitive comments**: tree-sitter's `extras` mechanism absorbs comments transparently. The abstract syntax loses comment positions. Comments are not part of $\llbracket P \rrbracket$ and are not round-trippable through the canonical unparser because the AST does not carry them as decorations.
 - **External-scanner internal state**: the indent / dedent / newline state machine is part of the parser but not part of the AST; the walker reads only the typed tree.

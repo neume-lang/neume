@@ -1,10 +1,8 @@
 # Edit and launch a track in the TUI
 
-Let's use the [four-bar track](02-first-track.md) to try two
-kinds of editing while we play. First we'll change a bass note.
-Then we'll choose when the whole bass part comes in. A *scene*
-is a set of clips that we can launch together. I'll give the
-drums a scene of their own so you can hear what the bass adds.
+Change a note in the [four-bar track](02-first-track.md) while it plays
+in the TUI. Then set up two *scenes*, sets of clips you can launch
+together. Use one scene for the drums and another that includes bass.
 [Arrangement and session](../explanation/arrangement-vs-session.md)
 
 ## Change a note
@@ -35,10 +33,7 @@ pitch change. After a pause, the TUI reparses it for you.
 
 ## Give the drums a scene of their own
 
-Now suppose we want to choose when the bass comes in. We can
-set up one set of clips with three drum voices and one with the
-same three voices plus bass. Stop playback with **F5**, append
-these declarations, and reparse.
+Stop playback with **F5**, append the two scenes, and reparse.
 
 ```neume
 loop 'drums_only' voices [kick, snare, hats]
@@ -53,13 +48,10 @@ the whole scene. When you're ready to hear the bass, enter
 
 ## Choose when the bass comes in
 
-I'd like to cue the bass between beats and have its phrase
-begin on a downbeat. We can do this with *launch quantization*,
-which sets the boundary at which the scene will launch. Try
-`:quantize 1` with the drums playing. Cue the bass early and
-count where you hear its phrase start. Then set `:quantize none`
-and cue it from the middle of a bar. You can hear the effect of
-the boundary in the space between the cue and the entrance.
+Use *launch quantization* to cue the bass between beats and have it
+enter on a downbeat. With the drums playing, set `:quantize 1` and cue
+the bass early. Count where its phrase starts. Then try the same cue
+with `:quantize none` and listen for the bass to come in mid-bar.
 
 [Track with two scenes](https://github.com/neume-lang/neume/blob/main/examples/book/foundations/03-live-scenes.neu) ·
 [Scene controls and keybindings](../reference/tui.md)

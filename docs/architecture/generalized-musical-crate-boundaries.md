@@ -1,10 +1,10 @@
 # Crate boundaries
 
-Start with the value a change acts on. For instance, changing how a score
-names a melodic frame belongs to the source and package boundary.
-Changing how the chosen pitch reaches an instrument belongs to the
-materialization and runtime boundary. The [crate map](../../book/src/reference/crate-map.md)
-lists every workspace member.
+Changes to melodic-frame names belong to source and package code.
+Changes to the delivery of a realized pitch belong to materialization
+and runtime code. Use the table to identify the crate that owns the
+value you are changing.
+[Workspace crate map](../../book/src/reference/crate-map.md)
 
 | Value or boundary | Owner |
 | --- | --- |
@@ -32,11 +32,11 @@ A correspondence between abstract members and concrete voices belongs
 to the shared structure and realization boundary. Package code depends
 on those carriers and supplies the registered behavior.
 
-The application chooses an assembly by passing package definitions
-and realization boundaries to the composition root. The compiler
-resolves packaged operations against the resulting snapshot. This lets
-an application add a model without adding a branch for that package in
-the scheduler. [External package tests](../../crates/neume-cli/tests/cross_theory_acceptance.rs) ·
+The application passes package definitions and realization boundaries to
+the composition root. The compiler resolves operations against the resulting
+snapshot. The tested external package uses the same scheduler as the
+bundled packages.
+[External package tests](../../crates/neume-cli/tests/cross_theory_acceptance.rs) ·
 [Package contract](../../crates/neume-package/README.md)
 
 ## Structural projections and output

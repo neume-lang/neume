@@ -119,7 +119,8 @@ pub use runtime::{
 };
 pub use session::{
     ArrangementSection, AudioCaptureRoute, DeviceBinding, InputRoute, InputSource, LaunchQuantize,
-    MidiClockSessionConfig, Scene, Session, SessionTempoMap, SessionTempoPoint, SessionTempoRamp,
+    MidiClockSessionConfig, PerformanceRoute, Scene, Session, SessionTempoMap, SessionTempoPoint,
+    SessionTempoRamp,
 };
 pub use state_transfer::{
     AuthoredFingerprint, AuthoredPluginFormat, AuthoredState, EffectImplementation,

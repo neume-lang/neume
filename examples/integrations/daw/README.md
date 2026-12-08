@@ -1,11 +1,8 @@
 # Hand a Neume score to a DAW
 
-Suppose we want to rewrite the melody in *Yaman in Teental* while
-keeping the original sound to compare with our edit. We need two
-things from the score, namely some notes we can move in a DAW and a
-render we can listen to. Keep the `.neu` file beside them if you want
-to follow those notes back to the tuning, cycle, and roles that
-produced them.
+Import MIDI to rewrite the melody of *Yaman in Teental*, and keep the
+original render nearby for comparison. Keep the `.neu` file to trace
+the exported notes back to the tuning, cycle, and roles that produced them.
 
 ```sh
 output=$(mktemp -d)
@@ -37,8 +34,7 @@ stems, read the capture-stage descriptions.
 
 The archive and metadata XML pass the DAWproject 1.0 schemas.
 After importing, check how your DAW placed the clips and how the
-chosen instrument handles pitch. The macOS probe checks a separate
-part of the handoff, namely how AudioToolbox reads the files and
-what CoreMIDI receives during live clock output.
+chosen instrument handles pitch. The macOS probe checks how AudioToolbox reads the files and what
+CoreMIDI receives during live clock output.
 [DAWproject 1.0 schemas](https://github.com/bitwig/dawproject/tree/ee4dcdde75940f30e14e55401a26955a58b8322b) ·
 [macOS MIDI probes](macos/README.md)

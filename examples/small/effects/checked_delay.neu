@@ -1,0 +1,22 @@
+@bpm 112
+
+bus pluck : synth 'epiano'
+voice pulse on pluck = "C4 ~ Eb4 ~ G4 ~ Bb4 ~"
+send repeats : delay time=0.375 feedback=0.28 mix=1
+send pluck -> repeats amount=-12
+section 'Pulse' bars 0..8 voices all
+
+effect pedal.read(): Integer
+effect echo.limit(Integer, Integer): Integer
+
+feedback : Function[Integer, Integer] !{pedal, echo}
+feedback(ceiling) = perform echo.limit(perform pedal.read(), ceiling)
+
+limit_feedback(value: Integer, ceiling: Integer) = if value > ceiling then ceiling else value
+capped(ceiling: Integer) = handle(echo, feedback(ceiling), limit=limit_feedback)
+
+delay_cc : Function[Integer, Integer] !{}
+delay_cc(cc) = handle(pedal, capped(95), read=fn() => cc)
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using delay_cc

@@ -18,15 +18,13 @@ Dependencies must satisfy all of these rules:
 - GPL, LGPL, AGPL, and proprietary-only dependencies are not allowed in the
   public MIT workspace.
 
-An exception is not a compatibility promise. Neume is fully prerelease, so the
-preferred response is to upgrade, replace, or remove the dependency cleanly.
-Any unavoidable exception must name the affected package or advisory, explain
-why Neume is not exposed, link to a removal issue, and include a review date.
-The exception is a material project decision under
-[GOVERNANCE.md](GOVERNANCE.md), so a non-conflicted maintainer must approve and
-record it. A suspected dependency compromise, malicious release, leaked
-publication credential, or exploitable advisory belongs in the private route
-defined by [SECURITY.md](SECURITY.md), not a public exception request.
+Prefer upgrading, replacing, or removing the dependency. For an
+unavoidable exception, name the package or advisory, explain why Neume
+is unexposed, link the removal issue, and give a review date. A
+non-conflicted maintainer must approve and record the decision. Report a
+suspected compromise, malicious release, exposed publication credential,
+or exploitable advisory through the private security route.
+[Governance](GOVERNANCE.md) · [Security](SECURITY.md)
 
 ## Local verification
 
@@ -44,10 +42,9 @@ cargo deny check licenses sources
 cargo audit --deny warnings
 ```
 
-The policy intentionally separates responsibilities. cargo-deny checks
-licenses and source provenance. cargo-audit checks the locked graph against the
-current RustSec advisory database. The existing `cargo machete` CI job reports
-unused direct dependencies.
+`cargo-deny` checks licenses and sources. `cargo-audit` checks the locked
+dependencies against RustSec advisories. The CI `cargo machete` job
+reports unused direct dependencies.
 
 ## Changing the policy
 

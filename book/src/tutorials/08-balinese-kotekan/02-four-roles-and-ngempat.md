@@ -1,20 +1,17 @@
 # Distribute the same figure across four roles
 
-We can keep the eight notes and share them among four voices.
-I'll give each player two attacks by using `kotekan_empat`.
-Add the two destination instruments from the example file, then
-replace the two original voices with the four below.
+Use `kotekan_empat` to give four players two attacks apiece. Add the two
+destination instruments from the example file and replace the original
+voices with these four.
 
 ```neume
 {{#include ../../../../examples/book/balinese/lesson-02-four-parts.neu:roles}}
 ```
 
-Take out `third_part` for one listen. We gave that player two
-of the eight slots, so you should hear two gaps. Bring it back
-and see if you can still pick out its two notes in the full
-figure. This rule works by slot position. Christiana and Adi
-discuss *ngempat* in relation to its pitch materials and how it
-follows the core melody.
+Mute `third_part` and listen for the two gaps. Then restore it and pick
+out its notes in the full figure. The assignment uses slot positions.
+Christiana and Adi discuss how *ngempat* uses pitch and follows the
+core melody.
 [Christiana and Adi, *Garap Kotekan Gamelan Bali*](https://jurnal.isbi.ac.id/index.php/Prosiding/article/download/3167/1787)
 
 ```sh

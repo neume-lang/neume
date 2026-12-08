@@ -1,21 +1,16 @@
 # Keep the cycle and double the density
 
-Suppose we give two players the same phrase and one plays it
-twice as fast. To last as long as the other player, they can
-play the notes of each bar twice in the time of one bar. This
-is an increase in *density*, which we can specify here with
-`laya`.
+Use `laya` to play the notes of each bar twice in the time of one bar.
+The upper part doubles its *density*, or the number of notes it plays in
+that span.
 
 ```neume
 {{#include ../../../../examples/book/javanese/lesson-02-density.neu:density}}
 ```
 
-I've transposed the upper line by five MIDI key numbers so
-the two versions are easier to hear apart. Remove just
-`laya` and leave `transpose(5)` where it is. You'll hear
-fewer notes in the upper line and the same punctuation
-throughout. The gong still has the full eight bars to get
-back to the boundary.
+The upper line is five MIDI key numbers higher. Compare the two
+densities by removing `laya` and keeping `transpose(5)`. Count to the
+next gong stroke in both versions. Each cycle still takes eight bars.
 
 We'll use this relation between density and span in the next
 lesson. For what else changes with *irama*, look at Sumarsam's

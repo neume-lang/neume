@@ -4,7 +4,7 @@ A project specification declares the local source and integration environment
 needed to resolve a Neume project. A project lock records the exact normalized
 declarations and local bytes observed during resolution.
 
-The two filenames use deliberately distinct suffixes:
+The suffix identifies which file to pass to each command.
 
 | Artifact | Conventional suffix | Encoding | Owner |
 | --- | --- | --- | --- |
@@ -13,11 +13,9 @@ The two filenames use deliberately distinct suffixes:
 | Runtime performance snapshot | `.neume-project` | JSON | `neume-live` |
 | Component manifest | component-selected `.toml` path | TOML | `neume-ext-contract` |
 
-The specification and lock contain no mixer faders, transport state, plugin
-parameter values, session tracks, or recorded takes. The `.neume-project`
-snapshot contains no module roots, component declarations, profile roots,
-adapter configuration, or project-lock digests. These are separate artifacts,
-not versions of one schema.
+Use the specification and lock for source dependencies such as module
+roots, components, profiles, and adapters. Use a `.neume-project` snapshot
+for faders, transport settings, plugin parameters, tracks, and takes.
 
 ## Specification schema
 
@@ -116,9 +114,8 @@ this shape:
 | `license` | yes | SPDX expression or a project-specific license identifier. |
 | `permissions` | no | Consumer permissions, sorted and deduplicated during normalization. |
 
-The specification references profile roots rather than duplicating profile
-fields. USB identity, MIDI port roles, channel layouts, current audio devices,
-and supported audio configurations remain external profile data.
+Keep USB identity, port roles, channel layouts, and audio settings in
+the profile files. The specification names their roots.
 
 ### Audio profile binding
 
@@ -136,9 +133,9 @@ file. `neume-project` does not parse that file. `neume-rt` owns the strict
 audio-profile schema, source and invocation precedence, device negotiation,
 fallback policy, and physical open plan.
 
-This boundary lets a non-audio project omit `audio_profile`. When a binding is
-present, resolution never substitutes another root or profile. A missing file,
-directory, symlink, traversal attempt, or digest change is an error.
+A project without audio can omit `audio_profile`. If set, it must
+identify the exact ordinary file. A missing file, directory, symlink,
+traversal attempt, or digest change is an error.
 
 ### Component references
 

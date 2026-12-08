@@ -1,13 +1,11 @@
 # Recipe sections, projections, and realization lifts
 
-A *recipe* on an axis (pitch, rhythm, groove, motif, form, control, space,
-timbre, interaction) is a named parameterization. `neume-recipe` resolves
-recipe metadata into bundles and projects bundles back to metadata. Older code
-and prose called this structure a “recipe fibration.” That name is stronger
-than the equations the implementation supplies.
-
-This chapter states the current boundary and shows how it connects to the
-morphism-level realization abstraction in `neume-cat`.
+A *recipe* names a parameterization on one axis, such as pitch, rhythm,
+groove, motif, form, control, space, timbre, or interaction. `neume-recipe`
+resolves recipe metadata into bundles and projects bundles to metadata.
+The workspace checks section/merge equations on this structure. Older
+documentation called it a “recipe fibration,” which requires additional
+morphism-level laws.
 
 ## What the section/merge checker proves
 
@@ -74,7 +72,8 @@ on bounded or sampled carriers it is a bounded cocartesian witness.
 
 ## Why the weaker recipe algebra is still useful
 
-The section/merge equations are useful without the fibration name:
+The equations support a projection round trip and resolve feature merges
+consistently with the declared section.
 
 - `project(lift(g)) = g` prevents recipe resolution from silently changing
   the requested recipe metadata.

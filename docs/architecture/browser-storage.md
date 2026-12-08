@@ -1,11 +1,10 @@
 # Browser project storage
 
-The storage fixture gives a project one current revision pointer
-and keeps revision manifests immutable. Each manifest names an asset
-by the SHA-256 of its bytes. The catalog resolves that address to a
-closed file in the origin private file system (OPFS) or to a bounded
-set of IndexedDB chunks. Readers use the same manifest with either
-adapter. [Run the storage fixture](../../examples/browser-storage/README.md)
+The browser storage fixture stores immutable revision manifests and a
+pointer to the current revision. Manifests address assets by SHA-256. The
+catalog resolves a digest to an already closed OPFS file or a bounded
+set of IndexedDB chunks. The two adapters share the manifest format.
+[Run the storage fixture](../../examples/browser-storage/README.md)
 
 ## Commit a revision
 

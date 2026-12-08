@@ -1,10 +1,9 @@
 # Standalone compositions
 
-Start with `microhouse_d_dorian.neu` to hear a repeated figure move
-through a long arrangement. If you want to follow the edits that
-make a similar figure, the book builds a twelve-bar version and lets
-you stop after each instrument or mix change. The `night_axis/`
-directory gives you several movements and their MIDI exports.
+Play `microhouse_d_dorian.neu` to hear a repeated figure over a long
+arrangement. The tutorial builds a related twelve-bar version in steps,
+with a render after each change. Scores and MIDI exports for the
+movements of *Night Axis* are under `night_axis/`.
 [Microhouse score](microhouse_d_dorian.neu) ·
 [Short microhouse tutorial](../../book/src/tutorials/03-microhouse/index.md) ·
 [Night Axis](night_axis/)

@@ -1,9 +1,8 @@
 # Write three chord changes
 
-Let's play D, G, and C, one to a bar. Those are the roots of the
-opening three chords of *Afterglow*. I'll write down a chord symbol
-for each so we can keep the same changes while we write different
-parts for the cadence.
+Play D, G, and C, one root per bar. Write the opening changes of
+*Afterglow* as chord symbols so the bass and keyboard can use the same
+progression.
 
 ```neume
 use org.neume.tonal.western exposing [chord_symbol]
@@ -16,12 +15,9 @@ neume play examples/book/tonal-jazz-keyboard/01-three-changes.neu \
   --output cadence-roots.wav --seconds 7
 ```
 
-I wrote the bass in the file as three one-note patterns. The
-`roots` binding puts them in order, with one bar for each root. The
-`changes` binding gives us a progression, i.e. an ordered sequence
-of chord symbols. Try imagining G before D here. The symbols would
-describe the same three harmonies, but G would now
-lead into D. We'll use their original order when we select notes for
-the keyboard.
+`roots` orders the three one-note bass patterns. `changes` holds the
+progression as a list of chord symbols. Put G before D and you hear a
+different progression with the same three chords. Keep the original
+order for the keyboard voicings.
 
 [Next, choose voicings across the cadence](02-global-voicing.md)

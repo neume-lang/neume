@@ -7,12 +7,10 @@ Ableton Live Set. It can also describe an edit to that exact selection.
 
 ## Purpose
 
-Suppose you want to rename a selected track. You can decode the scope into a
-`SelectedSetScope`, build a `SetPatch`, and preview the result before you edit
-the Set. The example below renames the track in a fixture from this checkout.
-That fixture declares `SdkSupportVerification::UnknownUnverified`. A Live
-adapter needs to establish SDK compatibility and transaction behavior on the
-installed build before it applies the patch to a Set.
+To rename a track, decode the selection as `SelectedSetScope`, then preview
+a `SetPatch` against it. The fixture below records SDK support as
+`SdkSupportVerification::UnknownUnverified`. Before applying a patch in
+Live, test SDK compatibility and transactions on the installed build.
 
 The `midi` clip variant represents ordinary MIDI Notes clips, including ones
 with zero notes. Live 13 beta describes Step Sequencer clips separately and
@@ -117,14 +115,12 @@ cargo fmt --all -- --check
 
 The schema contains no SDK handles, UI formatting, JSON-RPC fields, socket or
 file handoff assumptions, worker lifecycle, or background service state.
-Source identities are opaque bounded strings rather than collection indices
-or process-local object addresses. Audio locators describe referenced Set
+Source identities are opaque strings with a length limit. Audio locators describe referenced Set
 assets and do not select a handoff transport.
 
 Every scope contains exactly one gate for every `SetCapability` in canonical
-order. `BoundaryCapabilityStatus::Represented` means the boundary can encode a
-value. It does not mean an installed SDK can read or write it. SDK evidence is
-tracked separately by `SdkSupportVerification`.
+order. `BoundaryCapabilityStatus::Represented` means the schema can encode a value.
+Read `SdkSupportVerification` for the installed SDK's read and write support.
 
 An unsupported boundary capability must have at least one matching
 `SetRequirement` or `SetLoss`. Patch-specific accounting is separate from

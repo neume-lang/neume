@@ -1,11 +1,8 @@
 # Make the transition together
 
-We asked the upper player to stay at twice the middle player's
-density in the last exercise. Now I want to hear how they get
-there together. I'll start them at the same density and let
-the tempo fall while the upper part fits more notes into each
-bar. A *transition profile* gives the parts a common timing for
-those changes.
+Begin with both parts at the same density. As the tempo falls, let the
+upper part fit more notes into each bar. A *transition profile* sets the
+timing of the changes for all the parts.
 
 ```neume
 {{#include ../../../../examples/book/javanese/lesson-03-transition.neu:boundary}}
@@ -13,10 +10,9 @@ those changes.
 
 The punctuation takes the `:boundary` role, which gives it an
 accent change. The upper line takes `:elaboration`, which
-changes its density. Here I'm letting the profile do the work
-we assigned directly to `laya` before. I give a new part an
-authored phrase across the span and use `:melodic_direction`
-to bring it in at the transition.
+changes its density. The profile now sets the density that `laya` set
+directly before. A new part has a written phrase, and the
+`:melodic_direction` role brings it in during the transition.
 
 ```neume
 {{#include ../../../../examples/book/javanese/lesson-03-transition.neu:elaboration}}
@@ -34,8 +30,7 @@ out the cue under the full texture.
 Now listen around the first cue. You'll hear the answering
 part enter in the fourth bar. The upper line goes through
 ratios of 3/2 and 2/1 as the tempo moves from 92 toward 69
-BPM. We can hear when these changes happen because the
-example puts their timing in one place. Sumarsam describes
+BPM. The same profile coordinates both changes. Sumarsam describes
 how the players bring about changes in *irama* in an ensemble.
 [Sumarsam, *Temporal and Density Flow*](https://sumarsam.faculty.wesleyan.edu/files/2023/01/4_Temporal_and_Density_Flow.pdf)
 

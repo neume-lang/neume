@@ -1,10 +1,9 @@
 # Downstream bridge runners
 
-A successful Neume translation tells you that a bridge could produce target
-source. To check what that source does in an installed tool, run a downstream
-profile. For instance, the Csound profile renders the emitted score and
-checks its WAV. The LilyPond profile checks an engraving. Each profile also
-includes input the downstream tool should reject.
+Run a downstream profile to check the source Neume emits in the target
+tool. Csound renders a WAV for comparison, while LilyPond engraves a
+score. Each profile also checks that the installed tool rejects its
+invalid fixture.
 
 ## Pinned profiles
 
@@ -23,8 +22,8 @@ The LilyPond binary must accept the `\version "2.24.0"` family Neume emits.
 
 ## Run without external tools
 
-From the checkout, validate the profiles and fixtures. Then, if you need to
-record that you haven't run the external tools, write a local not-run report.
+Validate the profiles and fixtures from the checkout. Use the local
+not-run report to record that no external tools ran.
 
 ```console
 python3 bridges/downstream/run.py validate

@@ -1,10 +1,9 @@
 # 4. Voice four chords
 
-Suppose I ask a keyboardist to play D minor seventh. I've specified a
-chord, but the keyboardist still has to decide which D, F, A, and C
-to play and where to put them. A *voicing* is one such choice. We'll
-ask Neume to make that choice so we can change the chord names and
-keep the same approach to register.
+D minor seventh gives the keyboardist D, F, A, and C. A *voicing* places
+the notes in specific octaves. Give Neume the chord symbol and a voicing
+plan, then change the chord symbols to hear the pad follow a
+progression.
 
 ## Add one chord
 
@@ -24,10 +23,9 @@ voice pad on keys = pad_plan
 ```
 
 `d_minor` is the chord value and `pad_plan` is the voicing request.
-I'm using a *drop-2 voicing* here, which lowers the second-highest
-note of a close voicing by an octave. The plan takes a list of
-chords, even when there is only one. Listen to where the pad stops.
-We've given it only the first bar.
+A *drop-2 voicing* lowers the second-highest note of a close voicing by
+an octave. Pass the chords as a list, even for a single chord. The pad
+stops after the first bar.
 
 ```console
 neume play microhouse.neu --output one-chord.wav --seconds 8
@@ -54,11 +52,9 @@ neume play microhouse.neu --output four-chords.wav --seconds 8
 neume inspect source-provenance microhouse.neu --binding pad_plan
 ```
 
-The step from the chord sequence to notes we can play is
-*realization*. The second command lets you see what Neume selected
-for `pad_plan`. Notice which part of the request you would change
-to move the pad higher. The `low` and `high` bounds describe the
-available register. `changes` still gives the four chords.
+Selecting playable notes from a chord sequence is called *realization*.
+The second command shows the notes Neume chose for `pad_plan`. To move
+the pad higher, adjust the `low` and `high` register bounds.
 
 [Harmony checkpoint on GitHub](https://github.com/neume-lang/neume/blob/main/examples/book/foundations/microhouse-04-harmony.neu) ·
 [Next, take the drums out](05-arrangement.md) ·

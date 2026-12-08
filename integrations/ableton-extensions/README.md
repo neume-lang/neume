@@ -1,9 +1,8 @@
 # Ableton Extensions SDK prerequisites
 
-Suppose you want a Neume adapter to make an edit to a Live Set. You can
-first preview the edit in Rust against a fixture, then check whether your
-installed Live build and SDK are ready for an adapter audit. Applying the
-edit requires a verified adapter for that Live build.
+Preview the Live Set edit in Rust against a fixture. Then check whether
+the installed Live build and SDK meet the adapter prerequisites.
+Applying the edit requires a verified adapter for that build.
 [Preview an edit in Rust](../../crates/neume-ableton-set/README.md)
 
 The preflight expects Live Suite 12.4.5 public beta or later, Node 24.16.0

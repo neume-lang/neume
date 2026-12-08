@@ -17,7 +17,7 @@ takes, and optional stems with the same identities and bytes as the original.
 
 - Canonical portable paths and SHA-256 digests for every ordinary file.
 - Bounded streaming pack, inspect, verify, and unpack operations.
-- Exact owner-document preservation without a translated project schema.
+- Byte-for-byte preservation of the specification, lock, and snapshot.
 - Explicit external plugin, device, and native-package requirements.
 - Staged validation followed by one final publication rename.
 
@@ -39,8 +39,8 @@ neume project bundle unpack piece.neume-bundle --destination ./piece-copy
 
 Unpacking checks the original specification, lock, and snapshot under their
 own schemas. The manifest records the paths and SHA-256 digest of each file.
-Unpack into a new destination. It validates the archive before staging the
-files and publishes the completed directory in one rename. Coordinate with
+Unpack into a new destination. The command validates the archive before
+staging files and publishes the directory in one rename. Coordinate with
 other writers when they share its destination parent.
 
 The archive can record requirements for plugins, devices, and native

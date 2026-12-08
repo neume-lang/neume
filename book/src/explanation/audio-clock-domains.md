@@ -1,28 +1,24 @@
 # Audio clock domains
 
-An audio sample rate is both a format and a physical clock. Two interfaces can
-advertise 48,000 frames per second while their oscillators advance at slightly
-different rates. Treating those devices as one clock creates a failure that is
-slow enough to evade a short test and inevitable in a long performance.
+Two interfaces that advertise 48,000 frames per second can still run at
+slightly different rates. Over a long performance that difference can fill
+or empty a capture buffer. The nominal sample rate describes the format,
+while the device oscillator determines the rate at which frames arrive.
 
-## Why output is authoritative
+## The output device drives the transport
 
-Neume's transport advances inside the output callback. The output device asks
-for a concrete number of frames, the transport advances by that number, and
-the scheduler renders the corresponding tick interval. This makes output the
-only useful frame authority for audible musical time.
+Neume advances the transport in the output callback by the number of
+frames the device requests. The scheduler renders the tick interval for
+those frames.
 
-Input has a different job. It reports frames that already arrived from a
-physical source. An input callback cannot make the output device request more
-or fewer frames, and blocking either callback until the other catches up can
-cause an audio dropout. The boundary must therefore be asynchronous.
+The input device reports frames as it captures them. The two callbacks
+exchange data asynchronously so neither waits for the other and risks a
+dropout.
 
 ## Shared clock and shared identity
 
-Neume accepts a shared clock only when input and output use the same exact
-backend-qualified device identity and rate. The rule deliberately does not
-infer synchronization from a display name, a rate, a common vendor, or two
-devices connected to the same computer.
+Neume treats input and output as sharing a clock when their exact
+backend-qualified device identity and rate match.
 
 Some professional interfaces can synchronize through word clock or a digital
 audio link while retaining different host identities. The current profile
@@ -37,12 +33,11 @@ to a fixed ring. It drops a complete newest frame when no complete frame fits,
 so channel phase cannot slip. The output callback observes queue fill and
 changes the interpolation step by a bounded number of parts per million.
 
-At nominal rates `r_in` and `r_out`, the source step begins at
-`r_in / r_out`. A proportional controller adds a small correction based on the
-difference between current and target fill. Positive correction consumes input
-faster; negative correction consumes it more slowly. Clamping that correction
-is important. Without a limit, a wiring or configuration error could become a
-large and musically misleading pitch and duration change.
+The source step starts at `r_in / r_out` for nominal rates `r_in` and
+`r_out`. A proportional controller adjusts the step according to the
+distance from the target fill. Positive correction consumes input faster.
+Clamping the correction limits how far a configuration or routing error
+can shift pitch and duration.
 
 The bridge waits for its target prefill before emitting captured audio. If a
 running source empties, the remaining output block is silent, an underrun is
@@ -57,10 +52,19 @@ input enters the existing recorder ring. Independent-device input enters the
 bridge, is rendered once per output callback, and only then enters the loop
 recorder.
 
-That ordering matters. A four-bar take must contain the number of frames the
-output transport used for four bars, not whatever count a slightly fast input
-oscillator happened to deliver. Mapping before adaptation preserves channel
-meaning; recording after adaptation preserves musical duration.
+A four-bar take contains the number of frames the output transport used
+for four bars. By mapping channels first, Neume carries their intended
+assignment through adaptation.
+
+## Which clock a CV gesture uses
+
+The input callback publishes the latest level from each physical
+channel before the recording channel map. At the downbeat, the output
+callback reads the latest level and applies the score's calibration.
+A knob sent over MIDI can use the same boundary. Using separate input
+and output devices changes the capture path and its latency. The
+session transport determines when the gesture takes effect.
+[Calibrate CV and try the same macro with MIDI](../how-to/route-cv-in.md)
 
 ## Drift and latency answer different questions
 
@@ -78,12 +82,12 @@ Neume keeps these observations separate:
   variation, backend timestamp latency when available, and a conservative
   one-way estimate;
 - `AsyncBridgeSnapshot` reports queue health and active correction;
-- `RoundTripCalibration` reports robust physical loopback trials only after a
+- `RoundTripCalibration` reports physical loopback trials only after a
   probe is detected.
 
-This separation keeps diagnostics honest. A requested 256-frame buffer is an
-intent. A 256-frame callback is an observation. Neither proves that converters,
-driver safety buffers, and physical routing add no further delay.
+The requested buffer size describes configuration. The observed block
+size comes from the callback. Converter, driver, and routing delay need
+backend timing or a physical loopback measurement.
 
 ## Reopen and reload boundaries
 

@@ -7,6 +7,8 @@
 
 #![doc(html_root_url = "https://docs.rs/neume-standard/0.1.0")]
 
+mod midi_provider;
+
 use std::sync::{Arc, OnceLock};
 
 use neume_app::{ApplicationCompositionRoot, BundledPackage};
@@ -138,7 +140,8 @@ pub fn assemble_with_transform_registry(
         ],
         transforms,
     )
-    .map_err(StandardAssemblyError::from)?;
+    .map_err(StandardAssemblyError::from)?
+    .with_runtime_providers(midi_provider::standard_runtime_providers());
     root.packages().review_records()?;
     Ok(root)
 }
@@ -2385,6 +2388,17 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    #[test]
+    fn bundled_foreign_ranges_prepare_both_controller_curves() {
+        let source = include_str!("../../../examples/small/effects/foreign_delay.neu");
+        let score = neume_dsl::parse(source).unwrap();
+        let scheduled = schedule(&score).unwrap();
+        for (name, low, high) in [("feedback_cc", 0, 95), ("mix_cc", 16, 110)] {
+            let expected = std::array::from_fn(|cc| (low + (cc * (high - low) + 63) / 127) as u8);
+            assert_eq!(scheduled.midi_cc_maps[name], expected);
+        }
+    }
 
     fn two_named_plans() -> Program {
         neume_dsl::parse(

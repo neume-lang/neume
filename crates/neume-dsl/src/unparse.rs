@@ -137,6 +137,7 @@ fn binop_prec(op: &str) -> u8 {
 
 fn expr_prec(e: &Expr) -> u8 {
     match e {
+        Expr::WithInstance { .. } => 0,
         Expr::Pipe { .. } => PREC_PIPE,
         Expr::Compose { .. } => PREC_COMPOSE,
         Expr::Stack { .. } => PREC_STACK,
@@ -225,6 +226,56 @@ fn unparse_sieve_core(expression: &Expr) -> Option<String> {
 /// Unparse a single expression.
 pub fn unparse_expr(e: &Expr) -> String {
     match e {
+        Expr::Lambda { params, body, .. } => format!(
+            "fn ({}) => {}",
+            params
+                .iter()
+                .map(|param| param.annotation.as_ref().map_or_else(
+                    || param.name.clone(),
+                    |ty| format!("{}: {}", param.name, unparse_type_expr(ty)),
+                ))
+                .collect::<Vec<_>>()
+                .join(", "),
+            unparse_expr(body)
+        ),
+        Expr::Invoke { callee, args, .. } => {
+            let head = unparse_expr(callee);
+            let args = args.iter().map(unparse_expr).collect::<Vec<_>>().join(", ");
+            if matches!(callee.as_ref(), Expr::Call { .. } | Expr::Invoke { .. }) {
+                format!("{head}({args})")
+            } else {
+                format!("({head})({args})")
+            }
+        }
+        Expr::Variant { label, payload, .. } => payload.as_ref().map_or_else(
+            || format!("variant :{label}"),
+            |value| format!("variant :{label}({})", unparse_expr(value)),
+        ),
+        Expr::Destructure {
+            pat, value, body, ..
+        } => format!(
+            "let {} = {} in {}",
+            unparse_match_pattern(pat),
+            unparse_expr(value),
+            unparse_expr(body)
+        ),
+        Expr::WithInstance {
+            name,
+            interface,
+            body,
+            ..
+        } => {
+            format!(
+                "with instance {name} : {interface} in {}",
+                unparse_expr(body)
+            )
+        }
+        Expr::Hole {
+            name, annotation, ..
+        } => annotation.as_ref().map_or_else(
+            || format!("?{name}"),
+            |ty| format!("(?{name}: {})", unparse_type_expr(ty)),
+        ),
         Expr::PitchAtom { midi, original } => {
             if original.is_empty() {
                 midi_to_pitch(*midi)
@@ -558,8 +609,11 @@ pub fn unparse_expr(e: &Expr) -> String {
             let case_lines: Vec<String> = cases
                 .iter()
                 .map(|c| {
+                    let guard = c.guard.as_ref().map_or_else(String::new, |condition| {
+                        format!(" if {}", unparse_expr(condition))
+                    });
                     format!(
-                        "{} -> {}",
+                        "{}{guard} -> {}",
                         unparse_match_pattern(&c.pat),
                         unparse_expr(&c.body)
                     )
@@ -621,10 +675,15 @@ pub fn unparse_expr(e: &Expr) -> String {
                 .iter()
                 .map(|kw| format!("{}={}", kw.key, unparse_expr(&kw.value)))
                 .collect();
-            if parts.is_empty() {
-                format!("{} {{}}", name.join("."))
+            let record = if parts.is_empty() {
+                "{}".to_owned()
             } else {
-                format!("{} {{ {} }}", name.join("."), parts.join(", "))
+                format!("{{ {} }}", parts.join(", "))
+            };
+            if name.is_empty() {
+                record
+            } else {
+                format!("{} {record}", name.join("."))
             }
         }
     }
@@ -698,8 +757,26 @@ fn unparse_markov_decl(name: &str, value: &Expr) -> Option<String> {
     }
 }
 
-fn unparse_match_pattern(p: &MatchPattern) -> String {
+pub(crate) fn unparse_match_pattern(p: &MatchPattern) -> String {
     match p {
+        MatchPattern::Record { fields } => format!("{{{}}}", fields.iter().map(|field| {
+            if matches!(&field.pat, MatchPattern::Identifier { name } if *name == field.name) {
+                field.name.clone()
+            } else {
+                format!("{} = {}", field.name, unparse_match_pattern(&field.pat))
+            }
+        }).collect::<Vec<_>>().join(", ")),
+        MatchPattern::Tuple { items } => format!(
+            "({})",
+            items
+                .iter()
+                .map(unparse_match_pattern)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        MatchPattern::Variant { label, payload } => {
+            format!(":{label}({})", unparse_match_pattern(payload))
+        }
         MatchPattern::Identifier { name } => name.clone(),
         MatchPattern::Symbol { name } => format!(":{name}"),
         MatchPattern::Integer { value } => value.to_string(),
@@ -929,8 +1006,32 @@ fn unparse_tempo_event(at_bar: f64, kind: &TempoKind) -> String {
 /// Canonically render a generic source type.
 #[must_use]
 pub fn unparse_type_expr(annotation: &crate::ast::TypeExpr) -> String {
+    if let Some(row) = annotation.row.as_ref().or(annotation.variant.as_deref()) {
+        let is_variant = annotation.variant.is_some();
+        let (open, close) = if is_variant { ('<', '>') } else { ('{', '}') };
+        let fields = row
+            .fields
+            .iter()
+            .map(|member| {
+                if is_variant
+                    && member.annotation.path == ["Unit"]
+                    && member.annotation.arguments.is_empty()
+                {
+                    member.name.clone()
+                } else {
+                    format!("{}: {}", member.name, unparse_type_expr(&member.annotation))
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        return match &row.tail {
+            Some(tail) if fields.is_empty() => format!("{open}| {tail}{close}"),
+            Some(tail) => format!("{open}{fields} | {tail}{close}"),
+            None => format!("{open}{fields}{close}"),
+        };
+    }
     let head = annotation.path.join(".");
-    if annotation.arguments.is_empty() {
+    let mut out = if annotation.arguments.is_empty() {
         head
     } else {
         format!(
@@ -942,7 +1043,59 @@ pub fn unparse_type_expr(annotation: &crate::ast::TypeExpr) -> String {
                 .collect::<Vec<_>>()
                 .join(", ")
         )
+    };
+    if let Some(row) = &annotation.effects {
+        out.push(' ');
+        out.push_str(&unparse_effect_row(&row.instances, row.tail.as_ref()));
     }
+    out
+}
+
+pub(crate) fn unparse_effect_row(
+    instances: &[String],
+    tail: Option<&crate::ast::EffectTailAnnotation>,
+) -> String {
+    let mut row = instances.join(", ");
+    if let Some(tail) = tail {
+        if !row.is_empty() {
+            row.push(' ');
+        }
+        row.push_str(&format!("| {}", tail.name));
+        if !tail.lacks.is_empty() {
+            row.push_str(&format!(" lacks {}", tail.lacks.join(", ")));
+        }
+    }
+    format!("!{{{row}}}")
+}
+
+fn unparse_definition_body(value: &Expr) -> String {
+    if let Expr::WithInstance {
+        name,
+        interface,
+        body,
+        ..
+    } = value
+    {
+        let mut body = body.as_ref();
+        let mut lines = Vec::new();
+        while let Expr::Let {
+            name,
+            value,
+            body: next,
+        } = body
+        {
+            lines.push(format!("let {name} = {}", unparse_expr(value)));
+            body = next;
+        }
+        if !lines.is_empty() {
+            lines.push(unparse_expr(body));
+            return format!(
+                "with instance {name} : {interface} in{}",
+                indent_block(lines)
+            );
+        }
+    }
+    unparse_expr(value)
 }
 
 /// Unparse a single statement.
@@ -1161,8 +1314,69 @@ pub fn unparse_stmt(s: &Stmt) -> String {
             format!("use {}{alias}{exposing}", package_use.package.join("."))
         }
         Stmt::TypeSignatureDecl {
-            name, annotation, ..
-        } => format!("{name} : {}", unparse_type_expr(annotation)),
+            name,
+            annotation,
+            effects,
+            effect_tail,
+            ..
+        } => {
+            let mut out = format!("{name} : {}", unparse_type_expr(annotation));
+            if let Some(row) = effects {
+                out.push(' ');
+                out.push_str(&unparse_effect_row(row, effect_tail.as_ref()));
+            }
+            out
+        }
+        Stmt::EffectDecl {
+            instance,
+            operation,
+            parameters,
+            result,
+            elaborator,
+            ..
+        } => format!(
+            "effect {instance}.{operation}({}): {}{}",
+            parameters
+                .iter()
+                .map(unparse_type_expr)
+                .collect::<Vec<_>>()
+                .join(", "),
+            unparse_type_expr(result),
+            elaborator
+                .as_ref()
+                .map_or_else(String::new, |name| format!(" using {name}")),
+        ),
+        Stmt::EffectLawDecl {
+            instance,
+            name,
+            left,
+            right,
+            ..
+        } => format!("effect law {instance}.{name} = {left} == {right}"),
+        Stmt::LensLawCheck {
+            name,
+            wholes,
+            parts,
+            ..
+        } => format!(
+            "check lens {name} over [{}, {}]",
+            unparse_expr(wholes),
+            unparse_expr(parts),
+        ),
+        Stmt::HandlerLawCheck {
+            instance,
+            name,
+            handler,
+            domains,
+            ..
+        } => format!(
+            "check law {instance}.{name} using {handler} over [{}]",
+            domains
+                .iter()
+                .map(unparse_expr)
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
         Stmt::ValueDecl {
             name,
             params,
@@ -1186,7 +1400,7 @@ pub fn unparse_stmt(s: &Stmt) -> String {
                         .join(", ")
                 )
             };
-            format!("{name}{params} = {}", unparse_expr(value))
+            format!("{name}{params} = {}", unparse_definition_body(value))
         }
         Stmt::ImportDecl { source, alias, .. } => {
             if alias.is_empty() {
@@ -1196,9 +1410,25 @@ pub fn unparse_stmt(s: &Stmt) -> String {
             }
         }
         Stmt::ExportDecl { names, .. } => format!("export {}", names.join(", ")),
+        Stmt::ModuleSignatureDecl { name, members, .. } => {
+            let lines: Vec<String> = members
+                .iter()
+                .map(|item| format!("{} : {}", item.name, unparse_type_expr(&item.annotation)))
+                .collect();
+            format!("signature {name} where{}", indent_block(lines))
+        }
+        Stmt::ModuleApplyDecl {
+            name,
+            functor,
+            arguments,
+            ..
+        } => {
+            format!("module {name} = {functor}({})", arguments.join(", "))
+        }
         Stmt::ModuleDecl {
             name,
             params,
+            signature,
             extends,
             exports,
             body,
@@ -1220,6 +1450,9 @@ pub fn unparse_stmt(s: &Stmt) -> String {
                     })
                     .collect();
                 head.push_str(&format!("({})", parts.join(", ")));
+            }
+            if let Some(signature) = signature {
+                head.push_str(&format!(" : {signature}"));
             }
             if !extends.is_empty() {
                 head.push_str(&format!(" extends {}", extends.join(", ")));
@@ -1437,46 +1670,51 @@ pub fn unparse_stmt(s: &Stmt) -> String {
             }
             out
         }
+        Stmt::PerformanceMacroDecl {
+            name, step, states, ..
+        } => {
+            let mut out = format!("macro {name} using {step}");
+            if let Some(states) = states {
+                out.push_str(&format!(" over {}", unparse_expr(states)));
+            }
+            out
+        }
+        Stmt::PerformanceRouteDecl {
+            source,
+            name,
+            controls,
+            outputs,
+            ..
+        } => {
+            let lines = controls
+                .iter()
+                .map(unparse_performance_control)
+                .chain(outputs.iter().map(|output| {
+                    format!(
+                        "{} -> {}",
+                        output.lane,
+                        unparse_route_target(&output.target)
+                    )
+                }))
+                .collect::<Vec<_>>();
+            format!(
+                "route {source} -> macro {name} where{}",
+                indent_block(lines)
+            )
+        }
         Stmt::RouteDecl {
             source,
             filter,
             target,
+            mapping,
             ..
         } => {
             let mut out = format!("route {source}");
-            match filter {
-                RouteFilter::Any => {}
-                RouteFilter::Note { range, channel } => {
-                    out.push_str(" note");
-                    if let Some((lo, hi)) = range {
-                        if lo == hi {
-                            out.push_str(&format!(" {lo}"));
-                        } else {
-                            out.push_str(&format!(" {lo}..{hi}"));
-                        }
-                    }
-                    if let Some(ch) = channel {
-                        out.push_str(&format!(" channel {ch}"));
-                    }
-                }
-                RouteFilter::Cc { number, channel } => {
-                    out.push_str(&format!(" cc {number}"));
-                    if let Some(ch) = channel {
-                        out.push_str(&format!(" channel {ch}"));
-                    }
-                }
-            }
+            out.push_str(&unparse_route_filter(filter));
             out.push_str(" -> ");
-            match target {
-                RouteTarget::Bus { name } => out.push_str(name),
-                RouteTarget::Param { host, name } => {
-                    out.push_str(&format!("{host}.{}", render_param_name(name)));
-                }
-                RouteTarget::Command { name } => out.push_str(&format!("command '{name}'")),
-                RouteTarget::Scene { index } => out.push_str(&format!("scene {index}")),
-                RouteTarget::LaunchClip { track, scene } => {
-                    out.push_str(&format!("launch track '{track}' scene {scene}"));
-                }
+            out.push_str(&unparse_route_target(target));
+            if let Some(mapping) = mapping {
+                out.push_str(&format!(" using {mapping}"));
             }
             out
         }
@@ -1491,6 +1729,74 @@ pub fn unparse_stmt(s: &Stmt) -> String {
         }
         Stmt::MidiClockDecl { body, .. } => unparse_midi_clock(body),
     }
+}
+
+/// Display a performance binding in its source form.
+#[must_use]
+pub fn unparse_performance_control(control: &crate::ast::PerformanceControl) -> String {
+    let input = if let Some(cv) = control.cv {
+        format!("cv {} from {} to {}", cv.channel, cv.low, cv.high)
+    } else {
+        unparse_route_filter(&control.filter)
+            .trim_start()
+            .to_owned()
+    };
+    let timing = if control.downbeat == Some(true) {
+        " on downbeat"
+    } else {
+        ""
+    };
+    format!("{input} -> :{}{timing}", control.gesture)
+}
+
+pub(crate) fn unparse_route_filter(filter: &RouteFilter) -> String {
+    let mut out = String::new();
+    match filter {
+        RouteFilter::Any => {}
+        RouteFilter::Note { range, channel } => {
+            out.push_str(" note");
+            if let Some((lo, hi)) = range {
+                if lo == hi {
+                    out.push_str(&format!(" {lo}"));
+                } else {
+                    out.push_str(&format!(" {lo}..{hi}"));
+                }
+            }
+            if let Some(ch) = channel {
+                out.push_str(&format!(" channel {ch}"));
+            }
+        }
+        RouteFilter::Cc { number, channel } => {
+            out.push_str(&format!(" cc {number}"));
+            if let Some(ch) = channel {
+                out.push_str(&format!(" channel {ch}"));
+            }
+        }
+    }
+    out
+}
+
+pub(crate) fn unparse_route_target(target: &RouteTarget) -> String {
+    let mut out = String::new();
+    match target {
+        RouteTarget::Bus { name } => out.push_str(name),
+        RouteTarget::Param { host, name } => {
+            out.push_str(&format!("{host}.{}", render_param_name(name)));
+        }
+        RouteTarget::Command { name } => out.push_str(&format!("command '{name}'")),
+        RouteTarget::Scene { index } => out.push_str(&format!("scene {index}")),
+        RouteTarget::SceneBank { scenes } => {
+            let names = scenes
+                .iter()
+                .map(|name| format!("'{name}'"))
+                .collect::<Vec<_>>();
+            out.push_str(&format!("scene [{}]", names.join(", ")));
+        }
+        RouteTarget::LaunchClip { track, scene } => {
+            out.push_str(&format!("launch track '{track}' scene {scene}"));
+        }
+    }
+    out
 }
 
 fn unparse_midi_clock(body: &MidiClockBody) -> String {
@@ -2269,6 +2575,7 @@ macro brightness 0..1 controls
     fn route_decl_unparses_all_target_shapes() {
         use crate::ast::{RouteFilter, RouteTarget};
         let bus = Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "keys".into(),
             filter: RouteFilter::Any,
@@ -2278,6 +2585,7 @@ macro brightness 0..1 controls
         };
         assert_eq!(unparse_stmt(&bus), "route keys -> lead");
         let cc = Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "keys".into(),
             filter: RouteFilter::Cc {
@@ -2294,6 +2602,7 @@ macro brightness 0..1 controls
             "route keys cc 1 -> lead.'Filter Frequency'"
         );
         let cmd = Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "pads".into(),
             filter: RouteFilter::Cc {
@@ -2306,6 +2615,7 @@ macro brightness 0..1 controls
         };
         assert_eq!(unparse_stmt(&cmd), "route pads cc 113 -> command 'play'");
         let scene = Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "pads".into(),
             filter: RouteFilter::Note {
@@ -2319,6 +2629,7 @@ macro brightness 0..1 controls
             "route pads note 36 channel 16 -> scene 0"
         );
         let launch = Stmt::RouteDecl {
+            mapping: None,
             span: Span::default(),
             source: "pads".into(),
             filter: RouteFilter::Note {

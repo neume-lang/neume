@@ -1,0 +1,50 @@
+@bpm 108
+@root 'D4'
+@scale :rast
+@tuning :maqam_24edo
+
+bus plain_keys : synth 'epiano'
+bus lifted_keys : synth 'epiano'
+send echoes : delay time=0.375 feedback=0.24 mix=0.32
+send plain_keys -> echoes amount=-11
+send lifted_keys -> echoes amount=-11
+
+Pulse = axis(:down, :e, :and, :a, :back, :uh, :up, :tail)
+Landmark = axis(:turn, :crest, :landing, :gap)
+contour = family(Landmark, 4, 3, 1, 0)
+raised = tabulate(Landmark, fn (point: Index[Landmark]) => let degree = contour[point] in if degree == 0 then 0 else degree + 2)
+placement = index_map(Pulse, Landmark, :gap, :turn, :gap, :crest, :gap, :landing, :gap, :gap)
+delayed = index_map(Pulse, Landmark, :gap, :turn, :gap, :crest, :gap, :gap, :gap, :landing)
+
+phrase = {reply={contour=contour, placement=placement}}
+reply = field_lens(phrase, :reply)
+intervals = compose_lenses(reply, field_lens(phrase.reply, :contour))
+timing = compose_lenses(reply, field_lens(phrase.reply, :placement))
+lifted_phrase = set(intervals, phrase, raised)
+tucked = set(timing, lifted_phrase, delayed)
+check lens intervals over [[phrase, tucked], [contour, raised]]
+check lens timing over [[phrase, tucked], [placement, delayed]]
+
+voice plain on plain_keys = degree_grid(reindex(view(intervals, phrase), view(timing, phrase)))
+voice lifted on lifted_keys = degree_grid(reindex(view(intervals, tucked), view(timing, tucked)))
+section 'Plain' bars 0..1 voices [plain]
+section 'Tuck' bars 1..2 voices [lifted]
+
+# The middle range holds the current reply through small changes in voltage.
+choice(raised: Bool, level: Integer) = if level < 48 then false else if level > 79 then true else raised
+output(raised: Bool) = if raised then {phrase=1, wet=84} else {phrase=0, wet=29}
+step(raised: Bool, gesture: <reply>, level: Integer) = let next = choice(raised, level) in (output(next), next)
+macro answer using step over [false, true]
+
+# ES-9 IN 5 with an approximately ±1 V LFO. Measure both ends in :macros.
+route audio -> macro answer where
+    cv 5 from -0.1 to 0.1 -> :reply on downbeat
+    phrase -> scene ['Plain', 'Tuck']
+    wet -> echoes.'mix'
+
+# For MIDI, replace the route above with this patch bay and set your port.
+# input knob : midi 'IAC Driver Bus 1'
+# route knob -> macro answer where
+#     cc 22 -> :reply on downbeat
+#     phrase -> scene ['Plain', 'Tuck']
+#     wet -> echoes.'mix'

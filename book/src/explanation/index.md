@@ -1,10 +1,9 @@
 # Explanation
 
-What happens between a line of source and the note you hear? The
-[architecture](./architecture.md) follows that path. Read the chapters
-below to see how Neume represents structure, decides what to play,
-and records the choice. The formal semantics give the evaluation
-rules when you need their exact meaning.
+Start with the [architecture](./architecture.md) to follow a score from
+source to sound. The chapters below cover the musical structures,
+realization choices, and evidence produced along the way. The semantics
+specify the evaluation rules.
 
 ## Map
 
@@ -13,6 +12,7 @@ rules when you need their exact meaning.
 | [Architecture](./architecture.md) | The path from source through structural compilation and materialization to sound. |
 | [How the book groups concepts](./documentation-graph.md) | How prerequisites and shared workflows determine which concepts belong on one reference page. |
 | [Theory-indexed musical structure](./generalized-musical-structure.md) | Why diagrams, regions, typed transforms, correspondences, and realization form a tradition-neutral kernel with tradition-rich packages. |
+| [Programming with musical structures](./programming-and-composition.md) | How intervals, recurring phrases, focused edits, and performance cues use types, finite axes, and handlers. |
 | [Theory-indexed diagrams and explicit context](./theory-indexed-diagrams.md) | How implemented theory/model/context scope, typed hypergraphs, regions, stable identity, and construction invariants prevent accidental semantic mixing. |
 | [Analysis is not material](./analysis-and-material.md) | Why zero or more provenance-bearing interpretations can coexist without owning or mutating their subject. |
 | [Transform classes and free typed terms](./typed-transform-terms.md) | How qualified sorts, conservative evaluation profiles, generic term syntax, focus laws, and traces describe transformations before evaluation. |

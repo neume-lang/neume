@@ -1,8 +1,8 @@
 # Verify the book's executable examples
 
-If you change a score in the book, run it the way a reader would. I'll
-use `examples/book/foundations/01-first-sound.neu`. Substitute the score
-you edited, then try the same command the page asks the reader to run.
+After editing an example, run the command printed in its lesson. The
+commands here use `examples/book/foundations/01-first-sound.neu`.
+Substitute the path to the example you edited.
 
 ## Check one file through the CLI
 
@@ -27,9 +27,8 @@ cargo test --locked -p neume-book-tests
 The first suite checks that the tutorials point to the canonical
 programs, that the programs parse and survive a source round trip,
 and that the CLI can schedule them. The second suite runs the included
-Rust snippets and checks properties of the tutorial scores. For
-instance, the serial study compares the authored row with its MIDI
-output. A failure in that comparison is different from a syntax error.
+Rust snippets and checks properties of the tutorial scores. The serial study,
+for example, checks the authored row against the MIDI output.
 
 ## Add a canonical example
 

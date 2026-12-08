@@ -1,9 +1,8 @@
 # Compose inside the lower jins
 
-Let's stay inside the lower jins for the first phrase. I'll
-start on the tonic, go as high as the fourth degree, and end
-back on the tonic. This gives us a two-bar phrase we can
-later change to move into the upper region.
+Begin on the tonic, rise to the fourth degree, and come back to the
+tonic. Keep both bars in the lower jins so that reaching the upper
+region in a later version is easy to hear.
 
 ```neume
 {{#include ../../../../examples/book/maqam-rast/lesson-01-lower-phrase.neu:frame}}

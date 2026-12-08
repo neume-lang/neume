@@ -28,4 +28,31 @@ fn main() {
         .flag_if_supported("-Wno-unused-but-set-variable")
         .flag_if_supported("-Wno-trigraphs");
     build.compile("tree-sitter-neume");
+
+    if std::env::var_os("CARGO_FEATURE_MIGRATION").is_some() && !wasm {
+        let snapshot = std::path::Path::new("revisions/v0.1.0");
+        let parser = snapshot.join("parser.c");
+        let scanner = snapshot.join("scanner.c");
+        println!("cargo:rerun-if-changed={}", snapshot.display());
+        let mut legacy = cc::Build::new();
+        legacy
+            .include(snapshot)
+            .file(parser)
+            .file(scanner)
+            .std("c11");
+        for suffix in [
+            "",
+            "_external_scanner_create",
+            "_external_scanner_destroy",
+            "_external_scanner_serialize",
+            "_external_scanner_deserialize",
+            "_external_scanner_scan",
+        ] {
+            legacy.define(
+                &format!("tree_sitter_neume{suffix}"),
+                Some(format!("tree_sitter_neume_v0_1_0{suffix}").as_str()),
+            );
+        }
+        legacy.compile("tree-sitter-neume-v0-1-0");
+    }
 }

@@ -1,0 +1,516 @@
+==================
+Named effect operation, closed row, handler and MIDI route
+==================
+
+effect pedal.read(): Integer
+effect echo.limit(Integer, Integer): Integer
+amount : Function[Integer, Integer] !{echo, pedal}
+amount(limit) = perform echo.limit(perform pedal.read(), limit)
+mapped : Function[Integer, Integer] !{}
+mapped(cc) = handle(pedal, 0, read=fn() => cc)
+route knobs cc 74 -> repeats.'feedback' using mapped
+
+---
+
+(source_file
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier))
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier))
+  (type_signature_decl
+    (identifier)
+    (type_application
+      (identifier)
+      (identifier)
+      (identifier))
+    (effect_row
+      (identifier)
+      (identifier)))
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier))
+    (perform_expr
+      (qualified_ident
+        (identifier)
+        (identifier))
+      (perform_expr
+        (qualified_ident
+          (identifier)
+          (identifier)))
+      (identifier)))
+  (type_signature_decl
+    (identifier)
+    (type_application
+      (identifier)
+      (identifier)
+      (identifier))
+    (effect_row))
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier))
+    (call_expr
+      (identifier)
+      (identifier)
+      (number_atom
+        (integer))
+      (kwarg
+        (identifier)
+        (lambda_expr
+          (identifier)))))
+  (route_decl
+    (identifier)
+    (route_filter_cc
+      (integer))
+    (route_target_param
+      (identifier)
+      (string))
+    (identifier)))
+
+==================
+Open rows and reusable resumptions
+==================
+
+with_knob : Function[Integer, Function[Integer, Integer] !{pedal | rest}, Integer] !{| rest lacks pedal}
+knob_at(value: Integer) = handler(pedal, read=fn() => resume(value))
+with_knob(value, action) = handle(knob_at(value), action(0))
+
+---
+
+(source_file
+  (type_signature_decl
+    (identifier)
+    (type_application
+      (identifier)
+      (identifier)
+      (effectful_type
+        (type_application
+          (identifier)
+          (identifier)
+          (identifier))
+        (effect_row
+          (identifier)
+          (identifier)))
+      (identifier))
+    (effect_row
+      (identifier)
+      (identifier)))
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier)
+      (identifier))
+    (call_expr
+      (identifier)
+      (identifier)
+      (kwarg
+        (identifier)
+        (lambda_expr
+          (call_expr
+            (identifier)
+            (identifier))))))
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier))
+    (value_param
+      (identifier))
+    (call_expr
+      (identifier)
+      (call_expr
+        (identifier)
+        (identifier))
+      (call_expr
+        (identifier)
+        (number_atom
+          (integer))))))
+
+==================
+Branch-local state with two resumptions
+==================
+
+effect variation.pick(): Integer
+duet = handler(variation, Pattern, {state=0, resumes=2}, pick=fn(base) => resume(0, base + 2) || resume(7, base - 2))
+route knobs cc 74 -> repeats.'feedback' using slew_cc
+
+---
+
+(source_file
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier))
+  (value_decl
+    (identifier)
+    (call_expr
+      (identifier)
+      (identifier)
+      (identifier)
+      (record_expr
+        (kwarg
+          (identifier)
+          (number_atom
+            (integer)))
+        (kwarg
+          (identifier)
+          (number_atom
+            (integer))))
+      (kwarg
+        (identifier)
+        (lambda_expr
+          (value_param
+            (identifier))
+          (stack_expr
+            (call_expr
+              (identifier)
+              (number_atom
+                (integer))
+              (binop_expr
+                (identifier)
+                (number_atom
+                  (integer))))
+            (call_expr
+              (identifier)
+              (number_atom
+                (integer))
+              (binop_expr
+                (identifier)
+                (number_atom
+                  (integer)))))))))
+  (route_decl
+    (identifier)
+    (route_filter_cc
+      (integer))
+    (route_target_param
+      (identifier)
+      (string))
+    (identifier)))
+
+==================
+Scoped instance with a forwarding layer
+==================
+
+effect panel.read(): Integer
+effect panel.shape(Integer): Integer
+amount(raw: Integer) = with instance dial : panel in
+    let source = handler(dial, read=fn() => resume(raw), shape=fn(n) => resume(n))
+    let limiter = handler(dial, {forward=[:read]}, shape=fn(n) => resume(n))
+    handle(source, handle(limiter, perform dial.shape(perform dial.read())))
+
+---
+
+(source_file
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier))
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier))
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier)
+      (identifier))
+    (instance_expr
+      (identifier)
+      (identifier)
+      (let_decl
+        (identifier)
+        (call_expr
+          (identifier)
+          (identifier)
+          (kwarg
+            (identifier)
+            (lambda_expr
+              (call_expr
+                (identifier)
+                (identifier))))
+          (kwarg
+            (identifier)
+            (lambda_expr
+              (value_param
+                (identifier))
+              (call_expr
+                (identifier)
+                (identifier))))))
+      (let_decl
+        (identifier)
+        (call_expr
+          (identifier)
+          (identifier)
+          (record_expr
+            (kwarg
+              (identifier)
+              (list_expr
+                (symbol))))
+          (kwarg
+            (identifier)
+            (lambda_expr
+              (value_param
+                (identifier))
+              (call_expr
+                (identifier)
+                (identifier))))))
+      (call_expr
+        (identifier)
+        (identifier)
+        (call_expr
+          (identifier)
+          (identifier)
+          (perform_expr
+            (qualified_ident
+              (identifier)
+              (identifier))
+            (perform_expr
+              (qualified_ident
+                (identifier)
+                (identifier)))))))))
+
+==================
+Computation argument with a request-site elaborator
+==================
+
+effect preview.local(Integer, Function[Integer] !{dial}): Integer using shifted
+effect dial.read(): Integer
+answer = perform preview.local(8, fn() => perform dial.read())
+
+---
+
+(source_file
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier)
+    (effectful_type
+      (type_application
+        (identifier)
+        (identifier))
+      (effect_row
+        (identifier)))
+    (identifier)
+    (identifier))
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier))
+  (value_decl
+    (identifier)
+    (perform_expr
+      (qualified_ident
+        (identifier)
+        (identifier))
+      (number_atom
+        (integer))
+      (lambda_expr
+        (perform_expr
+          (qualified_ident
+            (identifier)
+            (identifier)))))))
+
+================================================================================
+Finite effect law and a handler check
+================================================================================
+
+effect law dial.monotone = adjacent == agrees
+check law dial.monotone using control over [range(0, 126)]
+check = 4
+effect law.read(): Integer
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (effect_law_decl
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier))
+  (handler_law_check
+    (identifier)
+    (identifier)
+    (identifier)
+    (list_expr
+      (call_expr
+        (identifier)
+        (number_atom
+          (integer))
+        (number_atom
+          (integer)))))
+  (value_decl
+    (identifier)
+    (number_atom
+      (integer)))
+  (effect_decl
+    (identifier)
+    (identifier)
+    (identifier)))
+
+================================================================================
+MIDI scene bank with named slots
+================================================================================
+
+route macros cc 21 -> scene ['Pulse', 'Interlock'] using density
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (route_decl
+    (identifier)
+    (route_filter_cc
+      (integer))
+    (route_target_scene_bank
+      (string)
+      (string))
+    (identifier)))
+
+================================================================================
+Typed performance macro and its patch
+================================================================================
+
+macro weave using Model.step over [{dense=false}, {dense=true}]
+route knobs -> macro weave where
+    cc 21 -> :density
+    cc 22 channel 2 -> :reply
+    feedback -> echoes.'feedback'
+    response -> scene ['Call', 'Answer']
+route knobs -> macro
+route knobs -> macro.'gain'
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (performance_macro
+    (identifier)
+    (qualified_ident
+      (identifier)
+      (identifier))
+    (list_expr
+      (record_expr
+        (kwarg
+          (identifier)
+          (identifier)))
+      (record_expr
+        (kwarg
+          (identifier)
+          (identifier)))))
+  (performance_route
+    (identifier)
+    (identifier)
+    (performance_control
+      (route_filter_cc
+        (integer))
+      (symbol))
+    (performance_control
+      (route_filter_cc
+        (integer)
+        (integer))
+      (symbol))
+    (performance_output
+      (identifier)
+      (route_target_param
+        (identifier)
+        (string)))
+    (performance_output
+      (identifier)
+      (route_target_scene_bank
+        (string)
+        (string))))
+  (route_decl
+    (identifier)
+    (route_target_bus
+      (identifier)))
+  (route_decl
+    (identifier)
+    (route_target_param
+      (identifier)
+      (string))))
+
+================================================================================
+Compositional lens law
+================================================================================
+
+field : Lens[{steps: Integer}, Integer]
+field = field_lens(:steps)
+check lens field over [[{steps=2}], [2, 3]]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (type_signature_decl
+    (identifier)
+    (type_application
+      (identifier)
+      (row_type
+        (row_field
+          (identifier)
+          (identifier)))
+      (identifier)))
+  (value_decl
+    (identifier)
+    (call_expr
+      (identifier)
+      (symbol)))
+  (lens_law_check
+    (identifier)
+    (list_expr
+      (record_expr
+        (kwarg
+          (identifier)
+          (number_atom
+            (integer)))))
+    (list_expr
+      (number_atom
+        (integer))
+      (number_atom
+        (integer)))))
+
+========================================
+Calibrated CV and downbeat MIDI bindings
+========================================
+
+input knob : midi 'Port'
+route audio -> macro answer where
+    cv 5 from -0.1 to 0.1 -> :reply on downbeat
+    wet -> echoes.'mix'
+route knob -> macro answer where
+    cc 22 -> :reply on downbeat
+    wet -> echoes.'mix'
+
+---
+
+(source_file
+  (input_decl
+    (identifier)
+    (string))
+  (performance_route
+    (identifier)
+    (identifier)
+    (performance_control
+      (performance_cv
+        (integer)
+        (signed_number (float))
+        (signed_number (float)))
+      (symbol)
+      (performance_downbeat))
+    (performance_output
+      (identifier)
+      (route_target_param (identifier) (string))))
+  (performance_route
+    (identifier)
+    (identifier)
+    (performance_control
+      (route_filter_cc (integer))
+      (symbol)
+      (performance_downbeat))
+    (performance_output
+      (identifier)
+      (route_target_param (identifier) (string)))))

@@ -8,9 +8,9 @@ The manifest names the transforms and generator the component can export.
 
 ## Purpose
 
-To list a locked project's extensions before opening it, parse each
-component's manifest and inspect its capabilities. The builder and the host both use the same manifest types
-and the same `neume:ext/transform@1.0.0` ABI identity.
+Read each manifest to inspect its declared capabilities before opening
+a locked project. The builder and host share the manifest types and the
+`neume:ext/transform@1.0.0` ABI identity.
 
 ## Highlights
 

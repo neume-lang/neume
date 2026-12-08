@@ -1,10 +1,8 @@
 # neume-steer
 
-Suppose you want to try several values for a transform argument
-in one voice and keep the one that gives the closest contour.
-A `Genome` identifies the expression paths and the values you
-want to vary. Give it to `try_steer_genome` with a search
-strategy and an objective. Candidates run through the usual
+To search for a target contour, put the transform argument's expression
+path and candidate values in a `Genome`. Pass it to `try_steer_genome`
+with a search strategy and a contour objective. Candidates run through the usual
 scheduler and the objective uses the registered analyzers.
 
 The chosen candidate is still an ordinary `neume_dsl::Expr`.

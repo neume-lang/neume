@@ -1,12 +1,10 @@
 # Hear both orientations
 
-We call the arrangement of the two sides its *orientation*. In
-3-2 we hear the three strokes first. I'm going to write that
-version and leave everything else out for now. The code lays out
-all sixteen pulses in one 4/4 bar, with the second half starting
-on the third beat.
-[Berklee PULSE](https://pulse.berklee.edu/?id=4&lesson=14) ·
-[Vurkaç 2012](https://journals.library.columbia.edu/index.php/currentmusicology/article/view/5234)
+The order of the two sides is called *orientation*. In 3-2, the three
+strokes come first. Hear them on their own in a sixteen-pulse cycle
+written as one 4/4 bar. The second half starts on beat 3. [Berklee
+PULSE](https://pulse.berklee.edu/?id=4&lesson=14) · [Vurkaç
+2012](https://journals.library.columbia.edu/index.php/currentmusicology/article/view/5234)
 
 ```neume
 {{#include ../../../../examples/book/son-clave/lesson-01-clave.neu:clave}}
@@ -26,11 +24,5 @@ neume play examples/book/son-clave/lesson-01-clave.neu --output /tmp/lesson-01-c
 
 - [Four-bar 3-2 ensemble](https://github.com/neume-lang/neume/blob/main/examples/book/son-clave/01-son-clave-3-2.neu)
 - [Four-bar 2-3 ensemble](https://github.com/neume-lang/neume/blob/main/examples/book/son-clave/02-son-clave-2-3.neu)
-
-[Put a bass pickup against the strokes](02-use-the-registry.md).
-
-[Put a bass pickup against the strokes](02-use-the-registry.md).
-
-[Put a bass pickup against the strokes](02-use-the-registry.md).
 
 [Put a bass pickup against the strokes](02-use-the-registry.md).

@@ -1,19 +1,17 @@
 # Change a series one position at a time
 
-Recall that the second class in our series is `1`. In an *inversion*, we
-change the class by subtracting it from a constant `a` and reduce the
-result modulo twelve. I'm going to use `a = 3`, since the first two
-calculations stay positive (`3 - 0 = 3` and `3 - 1 = 2`). Add
-`series_invert` to the `exposing` list and write the new binding.
+To invert a pitch class, subtract it from a constant and reduce the
+result modulo twelve. Use `a = 3` here. The first two classes become `3
+- 0 = 3` and `3 - 1 = 2`. Add `series_invert` to the `exposing` list and
+write the new binding.
 
 ```neume
 inverted = source |> series_invert(parameter=3)
 ```
 
 We get `[3, 2, 11, 9]`. You can check the third class by adding twelve to
-`3 - 4`. That `11` is still in the third position. If what you wanted was
-to move the `6` from the end of the original series to the beginning,
-you'd use a *retrograde*, which reverses the positions.
+`3 - 4`. The `11` stays in the third position. A *retrograde* reverses the
+positions, bringing the original final `6` to the beginning.
 
 Add `series_retrograde` and `series_multiply` to the import.
 

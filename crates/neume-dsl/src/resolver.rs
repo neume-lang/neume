@@ -430,7 +430,10 @@ fn stmt_is_exported(stmt: &Stmt, exports: &std::collections::BTreeSet<String>) -
         | Stmt::TransformDecl { name, .. }
         | Stmt::ConstraintDecl { name, .. }
         | Stmt::MacroDecl { name, .. }
+        | Stmt::PerformanceMacroDecl { name, .. }
         | Stmt::ModuleDecl { name, .. }
+        | Stmt::ModuleSignatureDecl { name, .. }
+        | Stmt::ModuleApplyDecl { name, .. }
         | Stmt::VoiceDecl { name, .. }
         | Stmt::BusDecl { name, .. }
         | Stmt::CueDecl { name, .. }

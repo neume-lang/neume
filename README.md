@@ -20,12 +20,12 @@
 
 </div>
 
-Neume is a language for composing and performing music. Write the
-notes of a piece in a `.neu` file, or describe the relationships
-you want a part to satisfy and let a package choose the notes.
-For instance, you can write out the notes of a chord or specify its
-root, voicing, and instrument register. From the same source you can
-render audio, export MIDI, or launch clips in the terminal. [Musical structure](book/src/reference/structural-system.md)
+Neume is a language for composing and performing music. Write notes in a
+`.neu` file, or give a package the relationships to realize. For example,
+a chord can specify its notes or ask for a voicing on a root in an
+instrument's register. Render audio, export MIDI, or launch clips in the
+terminal from the same score.
+[Musical structure](book/src/reference/structural-system.md)
 
 ## Installation
 
@@ -65,10 +65,9 @@ voice kick on drums = "bd ~ bd ~"
 neume play hello.neu --output hello.wav --seconds 2
 ```
 
-Open `hello.wav` and listen for the kicks at zero and one second.
-This command renders to a file without opening an audio device.
-If you built from the checkout, use `target/release/neume` in place of
-`neume` (or the corresponding `.exe` on Windows).
+Open `hello.wav` and listen for the kicks at zero and one second. The
+command uses an offline renderer. For a checkout build, run
+`target/release/neume` or `target/release/neume.exe` on Windows.
 [Add a bass part](book/src/tutorials/02-first-track.md)
 
 ## Documentation
@@ -83,8 +82,9 @@ If you built from the checkout, use `target/release/neume` in place of
 | Use Neume in code | [Python API](book/src/reference/python.md), [Rust crate map](book/src/reference/crate-map.md), and [application control](book/src/reference/application-control.md) |
 | Work without a mouse, the TUI, or audio | [Nonvisual workflows](book/src/how-to/use-neume-nonvisually.md) and [accessibility](book/src/reference/accessibility.md) |
 
-To see complete pieces and host fixtures, start in [examples](examples/README.md).
-For the system behind the language, see [architecture](book/src/explanation/architecture.md).
+Browse the examples for complete pieces and host fixtures. The
+architecture page follows a score from source to sound.
+[Examples](examples/README.md) · [Architecture](book/src/explanation/architecture.md)
 
 ## Rust packages
 

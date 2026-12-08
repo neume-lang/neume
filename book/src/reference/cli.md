@@ -1,9 +1,7 @@
 # CLI
 
-Use the `neume` command to check source, inspect a composition, or send
-it to a playback or export target. Subcommands accept `--help` for their
-arguments. For instance, `neume play --help` shows the audio profile and
-offline render options.
+Use `neume` to check, inspect, play, or export a score. Run a subcommand
+with `--help` to see its options and examples.
 
 In a checkout, use `cargo run --release --locked -p neume-cli --` followed
 by the same subcommand and arguments.
@@ -15,6 +13,7 @@ by the same subcommand and arguments.
 | `check` | Schedule a `.neu` file and check its voices against a named multi-voice rule set. |
 | `parse` | Parse and schedule a `.neu` file. Use `--json` to print the parsed syntax tree. |
 | `unparse` | Parse a `.neu` file and emit canonical source (round-trip test). |
+| `migrate` | Check or update `.neu` files and fenced score examples between grammar revisions. |
 | `fmt` | Emit canonical ergonomic source; `--write` updates the file in place. |
 | `lint` | Report redundant or needlessly low-level source forms; `--fix` rewrites safe cases. |
 | `expand` | Print the explicit core declarations produced by ergonomic sugar. |
@@ -57,18 +56,25 @@ diagnostics, and final command errors. Help and version output remain ordinary
 text. Use JSON when an assistive tool, editor adapter, or automation needs
 fields instead of terminal layout.
 
-Long-running `play` and `gui` commands also project typed facts from the live
-runtime and native window manager. These are projections, not CLI-owned health
-state. `runtime_endpoint_degraded`, `runtime_plugin_callback`, and
+Long-running `play` and `gui` commands report typed events from the live
+runtime and native window manager. `runtime_endpoint_degraded`, `runtime_plugin_callback`, and
 `runtime_gui_control` retain exact endpoint, track, plugin generation,
 parameter, and window identities. `window_manager_outcome` separately reports
 actual native request completion. `runtime_diagnostic_overflow`,
 `runtime_diagnostic_coalesced`, and `window_manager_overflow` expose bounded
-loss with exact counts. Runtime sequence values are correlation identities,
-not sorting or deduplication keys. Process every returned JSON Line even when a
-lower sequence arrives after a higher one.
+loss with exact counts. Use runtime sequence values to correlate events. Process every JSON line
+in delivery order, including when a lower sequence follows a higher one.
 
 ## Common subcommand surfaces
+
+### `neume migrate`
+
+Run `neume migrate --check` to see the installed grammar chain and check that
+removals have converters. To migrate files, pass `--from REV` and one or more
+files or directories. `--to REV` defaults to the installed grammar. Use
+`--dry-run` to preview or `--output DIRECTORY` to write copies. See
+[Migrate score source](../how-to/migrate-source.md) for examples and diagnostic
+handling.
 
 ### `neume parse FILE`
 
@@ -91,9 +97,22 @@ neume check chorale.neu --rules chorale_voice_leading
 neume check chorale.neu --rules chorale_voice_leading --json
 ```
 
+### `neume check FILE --types [--json]`
+
+Check definitions, record types, and module interfaces before score
+preparation. A draft with typed holes reports their goals and exits zero.
+Type errors exit 8. `--json` writes a versioned document with the `clean`
+or `draft` status and the list of hole goals. A successful handler law
+check adds a report in `law_checks` with its case count and domain identity.
+A passing lens check reports its whole and replacement counts and domain
+identity in `lens_checks`. [Compositional lenses](compositional-lenses.md#check-the-lens-laws)
+Failed checks give the first counterexample and use the elaboration error
+status.
+[Typed holes](typed-definitions.md#typed-holes) · [Effect laws](checked-effects.md#effect-laws)
+
 ### `neume fmt FILE [--write]`
 
-Parses and emits the canonical surface syntax. Without `--write`, formatted
+Parses the score and prints the canonical source. Without `--write`, formatted
 source goes to stdout so it can be reviewed or diffed. With `--write`, the
 file is replaced only after parsing succeeds.
 
@@ -131,7 +150,7 @@ to diagnose a scheduler issue:
 neume expand examples/book/balinese/01-polos-sangsih.neu
 ```
 
-`expand` is an inspection tool, not the preferred authoring surface.
+Edit the original score after inspecting the expansion.
 
 ### `neume packages`
 
@@ -153,8 +172,8 @@ neume packages --source song.neu list
 neume packages --source song.neu components --kind typed-transform
 ```
 
-The command reads `PackageContract` and `RegistrySnapshot`; it does not
-maintain a second CLI-only inventory.
+The command reads the same `PackageContract` and `RegistrySnapshot` used
+by the runtime.
 
 ### `neume inspect [--detail concise|expanded] VIEW FILE`
 
@@ -192,15 +211,13 @@ fail explicitly. Expanded mode shows complete payloads, relations,
 requirements, exact diagnostics, and evidence fields; concise mode keeps stable
 identities and principal decisions.
 
-`audition` is the uniform realization view for tonal, SATB, serial, spectral,
-modal, cyclic, and external packages. It reads the same tradition-neutral
-carrier in every case. Concise output includes deterministic candidate ranks,
+`audition` reads the common realization format used by tonal, SATB, serial,
+spectral, modal, cyclic, and external packages. Concise output includes deterministic candidate ranks,
 exact local costs, hard rejection rules, the monotone frozen prefix, manual
 anchors, selected package provenance, and immutable materialization plan
-identities. Expanded output adds named cost and evidence payloads. A selected
-rank is finalized through the retained request and search evidence before its
-registered package materializer receives it, so audition does not bypass
-structural validation.
+identities. Expanded output adds named cost and evidence payloads.
+The command checks the selected rank against the saved request and search
+evidence before handing it to the package materializer.
 
 ### `neume play FILE [OPTIONS]`
 
@@ -240,8 +257,8 @@ and `--midi-route EXPRESSION` to add a route, omitting the leading
 The application polls the runtime's audio-fault coordinator while playing. A
 fault stops transport, silences retained notes, and produces textual status.
 Automatic recovery waits for the same persistent device identity and exact
-configuration. It never chooses a fallback. A changed configuration remains
-stopped until an explicit workflow approves it. A successful recovery record
+configuration. A changed configuration keeps playback stopped until an operator
+approves it. A successful recovery record
 includes the silent gap, configuration decision, transport and session
 revision continuity, and stale command and input counts observed before report
 publication. In JSON diagnostic mode, a probe record contains the serialized
@@ -383,7 +400,7 @@ Revisions are 64-character hex object ids.
 
 ### `neume olog <SUBACTION>`
 
-Per-instance olog of the workspace registry (not the history):
+Queries an olog of the current workspace registry.
 
 | Sub-action | What it does |
 | --- | --- |
@@ -480,16 +497,14 @@ semantics.
 
 Loads a strict-versioned `.neume-perf` log, replays its timestamped commands
 against the original `.neu` source, writes the deterministic MIDI result, and
-prints the applied-command transcript. Missing or incompatible performance
-data fails explicitly; replay does not guess at an older log shape.
+prints the applied-command transcript. The command rejects missing or incompatible performance data.
 
 The same performance word can contain live source revisions. Replay preserves
 their stable identities, sparse or full-reload classification, bounded queue
 decisions, actual runtime commit order, prepared sparse cut and crossfade
 steps, full-reload state-transfer reports, and adapter lifecycle. Rejected,
 coalesced, and dropped revisions remain visible but never replace the last
-known good sounding state. A truncated command or evidence lane is an error,
-not a partial replay.
+known good sounding state. The command rejects truncated commands or evidence.
 
 ```text
 neume replay set.neume-perf --source song.neu -o replay.mid
@@ -515,9 +530,8 @@ under a `man1` directory.
 
 ## Machine-readable output
 
-The following `--json` shapes are available for automation. Neume is
-prerelease: these are current reference shapes, not backward-compatibility
-promises, and clean architectural changes may replace them.
+These are the current `--json` output formats. They may change between
+prereleases.
 
 `--diagnostic-format json` emits JSON Lines on standard error. A source error
 first emits a `diagnostic` record with `code`, `severity`, `path`, byte, row,
@@ -576,8 +590,8 @@ shape is:
 }
 ```
 
-The complete diagnostic array reflects the selected target. The example shows
-one entry only to illustrate the stable shape.
+The diagnostic array lists target-specific results. The example shows one
+Lilypond diagnostic.
 
 `neume genres list --json`, `neume recipes -a AXIS list --json`, and
 `neume transforms list --json` emit sorted arrays of strings:

@@ -1,10 +1,9 @@
 # Fill in the inner voices
 
-Suppose we find two ways to put notes between the bass and soprano
-in the first chord. Which one should we use? A line that fits this
-chord has to get to the next one as well. The search compares paths
-through the positions, charging for pitch movement when the rules
-allow a transition.
+Choose inner voices that fit the current chord and lead into the next.
+The search compares paths through the chords, discards transitions that
+break the rules, and charges for pitch movement on the remaining
+transitions.
 
 Add `satb_plan` and `satb` to the import. Use our `frames`, `domains`,
 and `authorship` bindings as before and replace the two literal
@@ -30,11 +29,9 @@ alto and in the tenor at different octaves (`67` and `55`). Try
 following the upper G through the change to the second chord. You
 can inspect position zero to see what was there in the first chord.
 
-To see what happens when two requirements conflict, change the
-soprano anchor at position 1 to `73` in a copy and run the inspection
-again. C sharp has pitch class `1`, which is absent from that frame.
-The error names the voice, pitch, and position so you know which
-anchor or frame to reconsider.
+In a copy, set the soprano anchor at position 1 to `73` and run the
+inspection again. C sharp has pitch class `1`, which the frame omits.
+The error identifies the voice, pitch, and position of the conflict.
 
 [Previous, hold on to the outer voices](02-anchors-and-rules.md) ·
 [Next, shape the longer study for listening](04-render-and-listen.md)

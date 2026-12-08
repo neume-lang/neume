@@ -84,6 +84,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -108,6 +112,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -120,7 +128,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -245,6 +265,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -330,6 +354,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -354,6 +382,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -366,7 +398,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -491,6 +535,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -929,6 +977,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -953,6 +1005,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -965,7 +1021,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -1090,6 +1158,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -1248,6 +1320,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -1272,6 +1348,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -1284,7 +1364,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -1409,6 +1501,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -1468,6 +1564,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -1492,6 +1592,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -1504,7 +1608,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -1629,6 +1745,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -1732,6 +1852,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -1756,6 +1880,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -1768,7 +1896,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -1893,6 +2033,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -1952,6 +2096,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -1976,6 +2124,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -1988,7 +2140,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -2113,6 +2277,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -2202,6 +2370,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -2226,6 +2398,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -2238,7 +2414,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -2363,6 +2551,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -2464,6 +2656,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -2488,6 +2684,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -2500,11 +2700,23 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "kwarg",
             "named": true
           },
           {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -2629,6 +2841,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -2800,6 +3016,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -2824,6 +3044,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -2836,7 +3060,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -2961,6 +3197,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -3014,6 +3254,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -3038,6 +3282,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -3050,7 +3298,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -3175,6 +3435,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -3288,6 +3552,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -3312,6 +3580,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -3324,7 +3596,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -3449,6 +3733,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -3558,6 +3846,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -3582,6 +3874,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -3594,7 +3890,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -3719,6 +4027,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -3794,6 +4106,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -3818,6 +4134,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -3830,7 +4150,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -3955,6 +4287,506 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "destructure_expr",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      },
+      "pat": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "record_pattern",
+            "named": true
+          },
+          {
+            "type": "tuple_pattern",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -4076,6 +4908,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -4100,6 +4936,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -4112,7 +4952,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -4237,6 +5089,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -4367,6 +5223,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -4391,6 +5251,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -4403,7 +5267,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -4531,6 +5407,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -4582,6 +5462,10 @@
           "named": true
         },
         {
+          "type": "destructure_expr",
+          "named": true
+        },
+        {
           "type": "dist_expr",
           "named": true
         },
@@ -4606,6 +5490,10 @@
           "named": true
         },
         {
+          "type": "hole_expr",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -4618,7 +5506,19 @@
           "named": true
         },
         {
+          "type": "instance_expr",
+          "named": true
+        },
+        {
+          "type": "invoke_expr",
+          "named": true
+        },
+        {
           "type": "labeled_stochastic_call_expr",
+          "named": true
+        },
+        {
+          "type": "lambda_expr",
           "named": true
         },
         {
@@ -4746,6 +5646,10 @@
           "named": true
         },
         {
+          "type": "variant_expr",
+          "named": true
+        },
+        {
           "type": "weighted_choice_expr",
           "named": true
         }
@@ -4782,6 +5686,222 @@
           },
           {
             "type": "temper_expr",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "effect_decl",
+    "named": true,
+    "fields": {
+      "elaborator": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "instance": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "operation": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "parameters": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "effectful_type",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "row_type",
+            "named": true
+          },
+          {
+            "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      },
+      "result": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "effectful_type",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "row_type",
+            "named": true
+          },
+          {
+            "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "effect_law_decl",
+    "named": true,
+    "fields": {
+      "instance": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "left": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "right": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "effect_row",
+    "named": true,
+    "fields": {
+      "instances": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "lacks": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "tail": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "effectful_type",
+    "named": true,
+    "fields": {
+      "effects": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "effect_row",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type_application",
             "named": true
           }
         ]
@@ -4837,6 +5957,10 @@
           "named": true
         },
         {
+          "type": "destructure_expr",
+          "named": true
+        },
+        {
           "type": "dist_expr",
           "named": true
         },
@@ -4861,6 +5985,10 @@
           "named": true
         },
         {
+          "type": "hole_expr",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -4873,11 +6001,23 @@
           "named": true
         },
         {
+          "type": "instance_expr",
+          "named": true
+        },
+        {
+          "type": "invoke_expr",
+          "named": true
+        },
+        {
           "type": "kwarg",
           "named": true
         },
         {
           "type": "labeled_stochastic_call_expr",
+          "named": true
+        },
+        {
+          "type": "lambda_expr",
           "named": true
         },
         {
@@ -5002,6 +6142,10 @@
         },
         {
           "type": "unfold_markov_expr",
+          "named": true
+        },
+        {
+          "type": "variant_expr",
           "named": true
         },
         {
@@ -5060,6 +6204,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -5084,6 +6232,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -5096,7 +6248,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -5221,6 +6385,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -5274,6 +6442,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -5298,6 +6470,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -5310,7 +6486,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -5435,6 +6623,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -5616,6 +6808,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -5640,6 +6836,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -5652,7 +6852,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -5777,6 +6989,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -5836,6 +7052,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -5860,6 +7080,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -5872,7 +7096,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -5997,6 +7233,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -6372,6 +7612,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -6396,6 +7640,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -6408,7 +7656,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -6536,6 +7796,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -6559,6 +7823,94 @@
             "type": ",",
             "named": false
           },
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "handler_law_check",
+    "named": true,
+    "fields": {
+      "domains": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "list_expr",
+            "named": true
+          }
+        ]
+      },
+      "handler": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "instance": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "hole_expr",
+    "named": true,
+    "fields": {
+      "annotation": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "row_type",
+            "named": true
+          },
+          {
+            "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
           {
             "type": "identifier",
             "named": true
@@ -6608,6 +7960,14 @@
             "named": true
           },
           {
+            "type": "effect_decl",
+            "named": true
+          },
+          {
+            "type": "effect_law_decl",
+            "named": true
+          },
+          {
             "type": "export_decl",
             "named": true
           },
@@ -6617,6 +7977,10 @@
           },
           {
             "type": "group_decl",
+            "named": true
+          },
+          {
+            "type": "handler_law_check",
             "named": true
           },
           {
@@ -6637,6 +8001,10 @@
           },
           {
             "type": "instrument_decl",
+            "named": true
+          },
+          {
+            "type": "lens_law_check",
             "named": true
           },
           {
@@ -6672,7 +8040,15 @@
             "named": true
           },
           {
+            "type": "module_application",
+            "named": true
+          },
+          {
             "type": "module_decl",
+            "named": true
+          },
+          {
+            "type": "module_signature",
             "named": true
           },
           {
@@ -6681,6 +8057,14 @@
           },
           {
             "type": "param_mapping_decl",
+            "named": true
+          },
+          {
+            "type": "performance_macro",
+            "named": true
+          },
+          {
+            "type": "performance_route",
             "named": true
           },
           {
@@ -6841,6 +8225,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -6865,6 +8253,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -6877,7 +8269,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -7002,6 +8406,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -7055,6 +8463,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -7079,6 +8491,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -7091,7 +8507,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -7216,6 +8644,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -7269,6 +8701,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -7293,6 +8729,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -7305,7 +8745,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -7430,6 +8882,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -7549,6 +9005,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -7573,6 +9033,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -7585,7 +9049,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -7710,6 +9186,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -7803,6 +9283,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -7827,6 +9311,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -7839,7 +9327,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -7964,6 +9464,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -8023,6 +9527,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -8047,6 +9555,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -8059,7 +9571,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -8184,6 +9708,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -8237,6 +9765,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -8261,6 +9793,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -8273,7 +9809,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -8401,6 +9949,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -8438,6 +9990,280 @@
         "types": [
           {
             "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "instance_expr",
+    "named": true,
+    "fields": {
+      "bindings": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "let_decl",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      },
+      "interface": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -8501,6 +10327,272 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "invoke_expr",
+    "named": true,
+    "fields": {
+      "args": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      },
+      "callee": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -8578,6 +10670,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -8602,6 +10698,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -8614,7 +10714,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -8739,6 +10851,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -8802,6 +10918,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -8826,6 +10946,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -8838,11 +10962,23 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "kwarg",
             "named": true
           },
           {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -8970,6 +11106,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -8995,6 +11135,760 @@
         "types": [
           {
             "type": "symbol",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "lambda_expr",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      },
+      "params": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "value_param",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "lens_law_check",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          }
+        ]
+      },
+      "parts": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      },
+      "wholes": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
             "named": true
           }
         ]
@@ -9060,6 +11954,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -9084,6 +11982,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -9096,7 +11998,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -9221,6 +12135,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -9280,6 +12198,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -9304,6 +12226,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -9316,7 +12242,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -9441,6 +12379,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -9504,6 +12446,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -9528,6 +12474,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -9540,7 +12490,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -9665,6 +12627,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -9739,6 +12705,10 @@
           "named": true
         },
         {
+          "type": "destructure_expr",
+          "named": true
+        },
+        {
           "type": "dist_expr",
           "named": true
         },
@@ -9763,6 +12733,10 @@
           "named": true
         },
         {
+          "type": "hole_expr",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -9775,7 +12749,19 @@
           "named": true
         },
         {
+          "type": "instance_expr",
+          "named": true
+        },
+        {
+          "type": "invoke_expr",
+          "named": true
+        },
+        {
           "type": "labeled_stochastic_call_expr",
+          "named": true
+        },
+        {
+          "type": "lambda_expr",
           "named": true
         },
         {
@@ -9903,6 +12889,10 @@
           "named": true
         },
         {
+          "type": "variant_expr",
+          "named": true
+        },
+        {
           "type": "weighted_choice_expr",
           "named": true
         }
@@ -9994,6 +12984,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -10018,6 +13012,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -10030,7 +13028,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -10155,6 +13165,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -10214,6 +13228,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -10238,6 +13256,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -10250,7 +13272,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -10375,6 +13409,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -10428,6 +13466,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -10452,6 +13494,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -10464,7 +13510,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -10589,6 +13647,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -10668,6 +13730,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -10692,6 +13758,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -10704,7 +13774,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -10829,6 +13911,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -10932,6 +14018,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -10956,6 +14046,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -10968,7 +14062,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -11093,6 +14199,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -11381,6 +14491,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -11405,6 +14519,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -11417,7 +14535,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -11545,7 +14675,21 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      },
+      "guard": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "match_guard",
             "named": true
           }
         ]
@@ -11567,11 +14711,23 @@
             "named": true
           },
           {
+            "type": "record_pattern",
+            "named": true
+          },
+          {
             "type": "string",
             "named": true
           },
           {
             "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "tuple_pattern",
+            "named": true
+          },
+          {
+            "type": "variant_pattern",
             "named": true
           }
         ]
@@ -11627,6 +14783,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -11651,6 +14811,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -11663,7 +14827,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -11791,6 +14967,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -11806,6 +14986,250 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "match_guard",
+    "named": true,
+    "fields": {
+      "condition": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -11871,6 +15295,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -11895,6 +15323,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -11907,7 +15339,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -12032,6 +15476,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -12238,6 +15686,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -12270,6 +15722,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -12282,7 +15738,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -12414,7 +15882,51 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "module_application",
+    "named": true,
+    "fields": {
+      "arguments": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "functor": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -12462,6 +15974,14 @@
             "named": true
           },
           {
+            "type": "effect_decl",
+            "named": true
+          },
+          {
+            "type": "effect_law_decl",
+            "named": true
+          },
+          {
             "type": "export_decl",
             "named": true
           },
@@ -12471,6 +15991,10 @@
           },
           {
             "type": "group_decl",
+            "named": true
+          },
+          {
+            "type": "handler_law_check",
             "named": true
           },
           {
@@ -12491,6 +16015,10 @@
           },
           {
             "type": "instrument_decl",
+            "named": true
+          },
+          {
+            "type": "lens_law_check",
             "named": true
           },
           {
@@ -12526,7 +16054,15 @@
             "named": true
           },
           {
+            "type": "module_application",
+            "named": true
+          },
+          {
             "type": "module_decl",
+            "named": true
+          },
+          {
+            "type": "module_signature",
             "named": true
           },
           {
@@ -12535,6 +16071,14 @@
           },
           {
             "type": "param_mapping_decl",
+            "named": true
+          },
+          {
+            "type": "performance_macro",
+            "named": true
+          },
+          {
+            "type": "performance_route",
             "named": true
           },
           {
@@ -12658,6 +16202,16 @@
             "named": true
           }
         ]
+      },
+      "signature": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
       }
     }
   },
@@ -12710,6 +16264,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -12734,6 +16292,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -12746,7 +16308,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -12874,6 +16448,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -12892,6 +16470,32 @@
       "sort": {
         "multiple": false,
         "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "module_signature",
+    "named": true,
+    "fields": {
+      "members": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "type_signature_decl",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
         "types": [
           {
             "type": "identifier",
@@ -12980,6 +16584,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -13004,6 +16612,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -13016,7 +16628,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -13141,6 +16765,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -13241,6 +16869,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -13265,6 +16897,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -13277,7 +16913,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -13405,6 +17053,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -13471,6 +17123,10 @@
           "named": true
         },
         {
+          "type": "destructure_expr",
+          "named": true
+        },
+        {
           "type": "dist_expr",
           "named": true
         },
@@ -13495,6 +17151,10 @@
           "named": true
         },
         {
+          "type": "hole_expr",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -13507,7 +17167,19 @@
           "named": true
         },
         {
+          "type": "instance_expr",
+          "named": true
+        },
+        {
+          "type": "invoke_expr",
+          "named": true
+        },
+        {
           "type": "labeled_stochastic_call_expr",
+          "named": true
+        },
+        {
+          "type": "lambda_expr",
           "named": true
         },
         {
@@ -13635,6 +17307,10 @@
           "named": true
         },
         {
+          "type": "variant_expr",
+          "named": true
+        },
+        {
           "type": "weighted_choice_expr",
           "named": true
         }
@@ -13694,6 +17370,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -13718,6 +17398,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -13730,11 +17414,23 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "kwarg",
             "named": true
           },
           {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -13859,6 +17555,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -13948,6 +17648,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -13972,6 +17676,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -13984,7 +17692,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -14112,12 +17832,223 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
         ]
       },
       "op": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "performance_control",
+    "named": true,
+    "fields": {
+      "cv": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "performance_cv",
+            "named": true
+          }
+        ]
+      },
+      "filter": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "route_filter_cc",
+            "named": true
+          }
+        ]
+      },
+      "gesture": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "symbol",
+            "named": true
+          }
+        ]
+      },
+      "timing": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "performance_downbeat",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "performance_cv",
+    "named": true,
+    "fields": {
+      "channel": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "integer",
+            "named": true
+          }
+        ]
+      },
+      "high": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "signed_number",
+            "named": true
+          }
+        ]
+      },
+      "low": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "signed_number",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "performance_downbeat",
+    "named": true,
+    "fields": {}
+  },
+  {
+    "type": "performance_macro",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "states": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "list_expr",
+            "named": true
+          }
+        ]
+      },
+      "step": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "performance_output",
+    "named": true,
+    "fields": {
+      "lane": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "target": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "route_target_param",
+            "named": true
+          },
+          {
+            "type": "route_target_scene_bank",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "performance_route",
+    "named": true,
+    "fields": {
+      "controls": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "performance_control",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "outputs": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "performance_output",
+            "named": true
+          }
+        ]
+      },
+      "source": {
         "multiple": false,
         "required": true,
         "types": [
@@ -14178,6 +18109,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -14202,6 +18137,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -14214,7 +18153,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -14339,6 +18290,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -14392,6 +18347,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -14416,6 +18375,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -14428,7 +18391,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -14553,6 +18528,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -14686,6 +18665,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -14710,6 +18693,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -14722,7 +18709,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -14850,6 +18849,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -14903,7 +18906,7 @@
       },
       "name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "identifier",
@@ -14945,6 +18948,80 @@
           },
           {
             "type": "sort_index",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "record_pattern",
+    "named": true,
+    "fields": {
+      "fields": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "record_pattern_field",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "record_pattern_field",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "pat": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "_",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "integer",
+            "named": true
+          },
+          {
+            "type": "record_pattern",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "tuple_pattern",
+            "named": true
+          },
+          {
+            "type": "variant_pattern",
             "named": true
           }
         ]
@@ -15075,6 +19152,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -15099,6 +19180,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -15111,7 +19196,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -15239,6 +19336,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -15260,6 +19361,16 @@
           },
           {
             "type": "route_filter_note",
+            "named": true
+          }
+        ]
+      },
+      "mapping": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -15296,6 +19407,10 @@
           },
           {
             "type": "route_target_scene",
+            "named": true
+          },
+          {
+            "type": "route_target_scene_bank",
             "named": true
           }
         ]
@@ -15463,6 +19578,98 @@
     }
   },
   {
+    "type": "route_target_scene_bank",
+    "named": true,
+    "fields": {
+      "scenes": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "string",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "row_field",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "row_type",
+            "named": true
+          },
+          {
+            "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "row_type",
+    "named": true,
+    "fields": {
+      "fields": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "row_field",
+            "named": true
+          }
+        ]
+      },
+      "tail": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "scene_decl",
     "named": true,
     "fields": {
@@ -15575,6 +19782,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -15599,6 +19810,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -15611,7 +19826,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -15736,6 +19963,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -15825,6 +20056,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -15849,6 +20084,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -15861,7 +20100,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -15986,6 +20237,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -16089,6 +20344,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -16113,6 +20372,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -16125,7 +20388,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -16250,6 +20525,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -17397,6 +21676,14 @@
           "named": true
         },
         {
+          "type": "effect_decl",
+          "named": true
+        },
+        {
+          "type": "effect_law_decl",
+          "named": true
+        },
+        {
           "type": "export_decl",
           "named": true
         },
@@ -17406,6 +21693,10 @@
         },
         {
           "type": "group_decl",
+          "named": true
+        },
+        {
+          "type": "handler_law_check",
           "named": true
         },
         {
@@ -17426,6 +21717,10 @@
         },
         {
           "type": "instrument_decl",
+          "named": true
+        },
+        {
+          "type": "lens_law_check",
           "named": true
         },
         {
@@ -17461,7 +21756,15 @@
           "named": true
         },
         {
+          "type": "module_application",
+          "named": true
+        },
+        {
           "type": "module_decl",
+          "named": true
+        },
+        {
+          "type": "module_signature",
           "named": true
         },
         {
@@ -17470,6 +21773,14 @@
         },
         {
           "type": "param_mapping_decl",
+          "named": true
+        },
+        {
+          "type": "performance_macro",
+          "named": true
+        },
+        {
+          "type": "performance_route",
           "named": true
         },
         {
@@ -17592,6 +21903,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -17616,6 +21931,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -17628,7 +21947,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -17753,6 +22084,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -17806,6 +22141,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -17830,6 +22169,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -17842,7 +22185,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -17967,6 +22322,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -18107,6 +22466,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -18131,6 +22494,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -18143,7 +22510,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -18275,6 +22654,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -18325,6 +22708,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -18349,6 +22736,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -18361,7 +22752,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -18486,6 +22889,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -18539,6 +22946,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -18563,6 +22974,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -18575,7 +22990,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -18700,6 +23127,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -18937,6 +23368,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -18961,6 +23396,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -18973,7 +23412,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -19098,6 +23549,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -19157,6 +23612,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -19181,6 +23640,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -19193,7 +23656,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -19318,6 +23793,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -19445,6 +23924,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -19469,6 +23952,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -19481,7 +23968,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -19606,6 +24105,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -19659,6 +24162,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -19683,6 +24190,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -19695,7 +24206,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -19820,6 +24343,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -19879,6 +24406,10 @@
           "named": true
         },
         {
+          "type": "destructure_expr",
+          "named": true
+        },
+        {
           "type": "dist_expr",
           "named": true
         },
@@ -19903,6 +24434,10 @@
           "named": true
         },
         {
+          "type": "hole_expr",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -19915,7 +24450,19 @@
           "named": true
         },
         {
+          "type": "instance_expr",
+          "named": true
+        },
+        {
+          "type": "invoke_expr",
+          "named": true
+        },
+        {
           "type": "labeled_stochastic_call_expr",
+          "named": true
+        },
+        {
+          "type": "lambda_expr",
           "named": true
         },
         {
@@ -20043,10 +24590,62 @@
           "named": true
         },
         {
+          "type": "variant_expr",
+          "named": true
+        },
+        {
           "type": "weighted_choice_expr",
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "tuple_pattern",
+    "named": true,
+    "fields": {
+      "items": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "_",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "integer",
+            "named": true
+          },
+          {
+            "type": "record_pattern",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "tuple_pattern",
+            "named": true
+          },
+          {
+            "type": "variant_pattern",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -20062,6 +24661,10 @@
             "named": false
           },
           {
+            "type": "effectful_type",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -20070,7 +24673,15 @@
             "named": true
           },
           {
+            "type": "row_type",
+            "named": true
+          },
+          {
             "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
             "named": true
           }
         ]
@@ -20108,7 +24719,25 @@
             "named": true
           },
           {
+            "type": "row_type",
+            "named": true
+          },
+          {
             "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      },
+      "effects": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "effect_row",
             "named": true
           }
         ]
@@ -20188,6 +24817,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -20212,6 +24845,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -20224,7 +24861,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -20349,6 +24998,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -20508,6 +25161,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -20532,6 +25189,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -20544,7 +25205,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -20672,6 +25345,10 @@
             "named": true
           },
           {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
             "type": "weighted_choice_expr",
             "named": true
           }
@@ -20688,6 +25365,10 @@
         "required": false,
         "types": [
           {
+            "type": "effectful_type",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -20696,7 +25377,15 @@
             "named": true
           },
           {
+            "type": "row_type",
+            "named": true
+          },
+          {
             "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
             "named": true
           }
         ]
@@ -20704,6 +25393,386 @@
       "name": {
         "multiple": false,
         "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "variant_expr",
+    "named": true,
+    "fields": {
+      "label": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "symbol",
+            "named": true
+          }
+        ]
+      },
+      "payload": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "arc_expr",
+            "named": true
+          },
+          {
+            "type": "at_expr",
+            "named": true
+          },
+          {
+            "type": "automate_expr",
+            "named": true
+          },
+          {
+            "type": "binop_expr",
+            "named": true
+          },
+          {
+            "type": "branch_expr",
+            "named": true
+          },
+          {
+            "type": "call_expr",
+            "named": true
+          },
+          {
+            "type": "commit_expr",
+            "named": true
+          },
+          {
+            "type": "compose_expr",
+            "named": true
+          },
+          {
+            "type": "condition_expr",
+            "named": true
+          },
+          {
+            "type": "cycle_expr",
+            "named": true
+          },
+          {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
+            "type": "dist_expr",
+            "named": true
+          },
+          {
+            "type": "do_expr",
+            "named": true
+          },
+          {
+            "type": "draw_expr",
+            "named": true
+          },
+          {
+            "type": "field_expr",
+            "named": true
+          },
+          {
+            "type": "fraction",
+            "named": true
+          },
+          {
+            "type": "gis_walk_expr",
+            "named": true
+          },
+          {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "if_expr",
+            "named": true
+          },
+          {
+            "type": "index_expr",
+            "named": true
+          },
+          {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
+            "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
+            "named": true
+          },
+          {
+            "type": "let_expr",
+            "named": true
+          },
+          {
+            "type": "list_expr",
+            "named": true
+          },
+          {
+            "type": "loop_expr",
+            "named": true
+          },
+          {
+            "type": "match_expr",
+            "named": true
+          },
+          {
+            "type": "mini_string",
+            "named": true
+          },
+          {
+            "type": "mix_expr",
+            "named": true
+          },
+          {
+            "type": "number_atom",
+            "named": true
+          },
+          {
+            "type": "paren_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_call_expr",
+            "named": true
+          },
+          {
+            "type": "pattern_expr",
+            "named": true
+          },
+          {
+            "type": "perform_expr",
+            "named": true
+          },
+          {
+            "type": "pipe_expr",
+            "named": true
+          },
+          {
+            "type": "pitch_atom",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "quote_expr",
+            "named": true
+          },
+          {
+            "type": "record_expr",
+            "named": true
+          },
+          {
+            "type": "seed_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_field_expr",
+            "named": true
+          },
+          {
+            "type": "sieve_rhythm_expr",
+            "named": true
+          },
+          {
+            "type": "solve_chain_expr",
+            "named": true
+          },
+          {
+            "type": "solve_expr",
+            "named": true
+          },
+          {
+            "type": "stack_expr",
+            "named": true
+          },
+          {
+            "type": "steer_expr",
+            "named": true
+          },
+          {
+            "type": "stream_markov_expr",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "temper_expr",
+            "named": true
+          },
+          {
+            "type": "tuple_expr",
+            "named": true
+          },
+          {
+            "type": "unary_expr",
+            "named": true
+          },
+          {
+            "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
+            "named": true
+          },
+          {
+            "type": "weighted_choice_expr",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "variant_field",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "qualified_ident",
+            "named": true
+          },
+          {
+            "type": "row_type",
+            "named": true
+          },
+          {
+            "type": "type_application",
+            "named": true
+          },
+          {
+            "type": "variant_type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "variant_pattern",
+    "named": true,
+    "fields": {
+      "label": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "symbol",
+            "named": true
+          }
+        ]
+      },
+      "payload": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_",
+            "named": false
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "integer",
+            "named": true
+          },
+          {
+            "type": "record_pattern",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "symbol",
+            "named": true
+          },
+          {
+            "type": "tuple_pattern",
+            "named": true
+          },
+          {
+            "type": "variant_pattern",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "variant_type",
+    "named": true,
+    "fields": {
+      "fields": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": ",",
+            "named": false
+          },
+          {
+            "type": "variant_field",
+            "named": true
+          }
+        ]
+      },
+      "tail": {
+        "multiple": false,
+        "required": false,
         "types": [
           {
             "type": "identifier",
@@ -20762,6 +25831,10 @@
             "named": true
           },
           {
+            "type": "destructure_expr",
+            "named": true
+          },
+          {
             "type": "dist_expr",
             "named": true
           },
@@ -20786,6 +25859,10 @@
             "named": true
           },
           {
+            "type": "hole_expr",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -20798,7 +25875,19 @@
             "named": true
           },
           {
+            "type": "instance_expr",
+            "named": true
+          },
+          {
+            "type": "invoke_expr",
+            "named": true
+          },
+          {
             "type": "labeled_stochastic_call_expr",
+            "named": true
+          },
+          {
+            "type": "lambda_expr",
             "named": true
           },
           {
@@ -20923,6 +26012,10 @@
           },
           {
             "type": "unfold_markov_expr",
+            "named": true
+          },
+          {
+            "type": "variant_expr",
             "named": true
           },
           {
@@ -21070,6 +26163,14 @@
             "named": true
           },
           {
+            "type": "effect_decl",
+            "named": true
+          },
+          {
+            "type": "effect_law_decl",
+            "named": true
+          },
+          {
             "type": "export_decl",
             "named": true
           },
@@ -21079,6 +26180,10 @@
           },
           {
             "type": "group_decl",
+            "named": true
+          },
+          {
+            "type": "handler_law_check",
             "named": true
           },
           {
@@ -21099,6 +26204,10 @@
           },
           {
             "type": "instrument_decl",
+            "named": true
+          },
+          {
+            "type": "lens_law_check",
             "named": true
           },
           {
@@ -21134,7 +26243,15 @@
             "named": true
           },
           {
+            "type": "module_application",
+            "named": true
+          },
+          {
             "type": "module_decl",
+            "named": true
+          },
+          {
+            "type": "module_signature",
             "named": true
           },
           {
@@ -21143,6 +26260,14 @@
           },
           {
             "type": "param_mapping_decl",
+            "named": true
+          },
+          {
+            "type": "performance_macro",
+            "named": true
+          },
+          {
+            "type": "performance_route",
             "named": true
           },
           {
@@ -21418,6 +26543,10 @@
     "named": false
   },
   {
+    "type": "=>",
+    "named": false
+  },
+  {
     "type": ">",
     "named": false
   },
@@ -21427,6 +26556,10 @@
   },
   {
     "type": ">>",
+    "named": false
+  },
+  {
+    "type": "?",
     "named": false
   },
   {
@@ -21607,6 +26740,10 @@
     "named": false
   },
   {
+    "type": "check",
+    "named": false
+  },
+  {
     "type": "clamp",
     "named": false
   },
@@ -21683,11 +26820,19 @@
     "named": false
   },
   {
+    "type": "downbeat",
+    "named": false
+  },
+  {
     "type": "draw",
     "named": false
   },
   {
     "type": "each",
+    "named": false
+  },
+  {
+    "type": "effect",
     "named": false
   },
   {
@@ -21737,6 +26882,10 @@
   {
     "type": "float",
     "named": true
+  },
+  {
+    "type": "fn",
+    "named": false
   },
   {
     "type": "follow",
@@ -21807,6 +26956,10 @@
     "named": false
   },
   {
+    "type": "instance",
+    "named": false
+  },
+  {
     "type": "instrument",
     "named": false
   },
@@ -21835,11 +26988,23 @@
     "named": false
   },
   {
+    "type": "lacks",
+    "named": false
+  },
+  {
     "type": "launch",
     "named": false
   },
   {
+    "type": "law",
+    "named": false
+  },
+  {
     "type": "layout",
+    "named": false
+  },
+  {
+    "type": "lens",
     "named": false
   },
   {
@@ -22092,6 +27257,10 @@
     "named": true
   },
   {
+    "type": "signature",
+    "named": false
+  },
+  {
     "type": "slave",
     "named": false
   },
@@ -22221,6 +27390,10 @@
   },
   {
     "type": "var",
+    "named": false
+  },
+  {
+    "type": "variant",
     "named": false
   },
   {

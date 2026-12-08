@@ -8,10 +8,9 @@ scheduled voices.
 
 ## Purpose
 
-A parsed program tells you what the file says. To hear the piece, the
-scheduler also resolves names, expands patterns, and realizes structural
-values through the packages selected by the application. You can inspect
-these stages separately when a score's output differs from what you expect.
+The parser reads the declarations. The scheduler resolves names, expands
+patterns, and uses the application's packages to realize structural values.
+Inspect those stages separately to trace a scheduling error.
 
 ## Highlights
 

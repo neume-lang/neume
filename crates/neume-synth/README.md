@@ -1,11 +1,8 @@
 # neume-synth
 
-The built-in synth lets you hear a score without loading a plugin
-or setting up a MIDI instrument. It reads events and channel settings.
-`DefaultSynth` renders with preallocated voices, including subtractive,
-six-operator FM, wavetable, sample-playback, and drum voices. Use
-`names` and `lookup` to browse patches, or see the preset reference
-for the names a Neume score can request.
+`DefaultSynth` plays scheduled events using a patch per channel. It
+preallocates subtractive, six-operator FM, wavetable, sample-playback,
+and drum voices. Use `names` and `lookup` to browse the built-in patches.
 
 From the repository root, render the fugue to a WAV and listen for
 the different instruments as the voices come in.

@@ -412,6 +412,20 @@ fn at_path_mut<'a>(expression: &'a mut Expr, path: &[usize]) -> Option<&'a mut E
 
 fn child(expression: &Expr, index: usize) -> Option<&Expr> {
     match expression {
+        Expr::Invoke { callee, args, .. } => {
+            if index == 0 {
+                Some(callee)
+            } else {
+                args.get(index - 1)
+            }
+        }
+        Expr::Variant { payload, .. } => {
+            if index == 0 {
+                payload.as_deref()
+            } else {
+                None
+            }
+        }
         Expr::Pipe { left, right, .. }
         | Expr::Compose { left, right }
         | Expr::Stack { left, right }
@@ -436,18 +450,26 @@ fn child(expression: &Expr, index: usize) -> Option<&Expr> {
         } => [cond.as_ref(), then.as_ref(), otherwise.as_ref()]
             .get(index)
             .copied(),
-        Expr::Let { value, body, .. } => [value.as_ref(), body.as_ref()].get(index).copied(),
+        Expr::Let { value, body, .. } | Expr::Destructure { value, body, .. } => {
+            [value.as_ref(), body.as_ref()].get(index).copied()
+        }
         Expr::Match { scrutinee, cases } => {
             if index == 0 {
                 Some(scrutinee)
             } else {
-                cases.get(index - 1).map(|case| &case.body)
+                cases
+                    .iter()
+                    .map(|case| &case.body)
+                    .chain(cases.iter().filter_map(|case| case.guard.as_ref()))
+                    .nth(index - 1)
             }
         }
         Expr::Do { body } => body.get(index).map(do_value),
         Expr::Quote { transform, .. } => (index == 0).then_some(transform),
         Expr::At { inner, .. } => (index == 0).then_some(inner),
-        Expr::Branch { body, .. }
+        Expr::WithInstance { body, .. }
+        | Expr::Lambda { body, .. }
+        | Expr::Branch { body, .. }
         | Expr::LoopForever { body }
         | Expr::Cycle { body }
         | Expr::Seed { body, .. } => (index == 0).then_some(body),
@@ -455,7 +477,8 @@ fn child(expression: &Expr, index: usize) -> Option<&Expr> {
             .get(index)
             .copied(),
         Expr::RecordExpr { fields, .. } => fields.get(index).map(|field| &field.value),
-        Expr::PitchAtom { .. }
+        Expr::Hole { .. }
+        | Expr::PitchAtom { .. }
         | Expr::Number { .. }
         | Expr::Fraction { .. }
         | Expr::Symbol { .. }
@@ -472,6 +495,20 @@ fn child(expression: &Expr, index: usize) -> Option<&Expr> {
 
 fn child_mut(expression: &mut Expr, index: usize) -> Option<&mut Expr> {
     match expression {
+        Expr::Invoke { callee, args, .. } => {
+            if index == 0 {
+                Some(callee)
+            } else {
+                args.get_mut(index - 1)
+            }
+        }
+        Expr::Variant { payload, .. } => {
+            if index == 0 {
+                payload.as_deref_mut()
+            } else {
+                None
+            }
+        }
         Expr::Pipe { left, right, .. }
         | Expr::Compose { left, right }
         | Expr::Stack { left, right }
@@ -509,7 +546,7 @@ fn child_mut(expression: &mut Expr, index: usize) -> Option<&mut Expr> {
             2 => Some(otherwise),
             _ => None,
         },
-        Expr::Let { value, body, .. } => match index {
+        Expr::Let { value, body, .. } | Expr::Destructure { value, body, .. } => match index {
             0 => Some(value),
             1 => Some(body),
             _ => None,
@@ -518,13 +555,23 @@ fn child_mut(expression: &mut Expr, index: usize) -> Option<&mut Expr> {
             if index == 0 {
                 Some(scrutinee)
             } else {
-                cases.get_mut(index - 1).map(|case| &mut case.body)
+                let count = cases.len();
+                if index <= count {
+                    cases.get_mut(index - 1).map(|case| &mut case.body)
+                } else {
+                    cases
+                        .iter_mut()
+                        .filter_map(|case| case.guard.as_mut())
+                        .nth(index - count - 1)
+                }
             }
         }
         Expr::Do { body } => body.get_mut(index).map(do_value_mut),
         Expr::Quote { transform, .. } => (index == 0).then_some(transform),
         Expr::At { inner, .. } => (index == 0).then_some(inner),
-        Expr::Branch { body, .. }
+        Expr::WithInstance { body, .. }
+        | Expr::Lambda { body, .. }
+        | Expr::Branch { body, .. }
         | Expr::LoopForever { body }
         | Expr::Cycle { body }
         | Expr::Seed { body, .. } => (index == 0).then_some(body),
@@ -535,7 +582,8 @@ fn child_mut(expression: &mut Expr, index: usize) -> Option<&mut Expr> {
             _ => None,
         },
         Expr::RecordExpr { fields, .. } => fields.get_mut(index).map(|field| &mut field.value),
-        Expr::PitchAtom { .. }
+        Expr::Hole { .. }
+        | Expr::PitchAtom { .. }
         | Expr::Number { .. }
         | Expr::Fraction { .. }
         | Expr::Symbol { .. }
@@ -582,6 +630,11 @@ const fn knob_value_form(value: &KnobValue) -> &'static str {
 
 const fn form_name(expression: &Expr) -> &'static str {
     match expression {
+        Expr::Lambda { .. } => "function value",
+        Expr::Invoke { .. } => "function application",
+        Expr::Variant { .. } => "variant",
+        Expr::Destructure { .. } => "destructuring",
+        Expr::WithInstance { .. } => "scoped effect instance",
         Expr::PitchAtom { .. } => "pitch",
         Expr::Number { .. } => "number",
         Expr::Fraction { .. } => "fraction",
@@ -603,6 +656,7 @@ const fn form_name(expression: &Expr) -> &'static str {
         Expr::If { .. } => "if",
         Expr::Let { .. } => "let",
         Expr::Match { .. } => "match",
+        Expr::Hole { .. } => "hole",
         Expr::Do { .. } => "do",
         Expr::Quote { .. } => "quote",
         Expr::At { .. } => "at",

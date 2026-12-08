@@ -1,0 +1,90 @@
+@bpm 108
+@root 'D4'
+@scale :rast
+@tuning :maqam_24edo
+
+bus pulse_bus : synth 'epiano'
+bus interlock_bus : synth 'epiano'
+bus call_bus : synth 'epiano'
+bus lifted_answer_bus : synth 'epiano'
+bus tucked_answer_bus : synth 'epiano'
+send echoes : delay time=0.375 feedback=0.24 mix=0.32
+send pulse_bus -> echoes amount=-11
+send interlock_bus -> echoes amount=-11
+send call_bus -> echoes amount=-11
+send lifted_answer_bus -> echoes amount=-11
+send tucked_answer_bus -> echoes amount=-11
+
+# Rhythm chooses when a contour landmark sounds.
+Pulse = axis(:down, :e, :and, :a, :back, :uh, :up, :tail)
+Landmark = axis(:home, :turn, :crest, :gap)
+anchor = 1
+interval_contour(start: Integer, first: Integer, second: Integer) = family(Landmark, start, start + first, start + first + second, 0)
+call_contour = interval_contour(anchor, 1, 2)
+answer_contour = interval_contour(anchor + 2, -1, -1)
+pulse_map = index_map(Pulse, Landmark, :home, :gap, :gap, :gap, :crest, :gap, :gap, :gap)
+interlock_map = index_map(Pulse, Landmark, :home, :gap, :turn, :gap, :crest, :gap, :turn, :gap)
+reply_map = index_map(Pulse, Landmark, :gap, :home, :gap, :turn, :gap, :crest, :gap, :gap)
+tuck_map = index_map(Pulse, Landmark, :gap, :home, :gap, :turn, :gap, :gap, :gap, :crest)
+
+# The two lenses focus different parts of the same answer.
+phrase = {call=call_contour, reply={contour=answer_contour, placement=reply_map}}
+reply = field_lens(phrase, :reply)
+intervals = compose_lenses(reply, field_lens(phrase.reply, :contour))
+placement = compose_lenses(reply, field_lens(phrase.reply, :placement))
+
+lift_degrees(contour: Family[Landmark, Integer], steps: Integer) = tabulate(Landmark, fn (point: Index[Landmark]) => let degree = contour[point] in if degree == 0 then 0 else degree + steps)
+raised = over(intervals, phrase, fn(contour) => lift_degrees(contour, 2))
+tucked = set(placement, raised, tuck_map)
+check lens intervals over [[phrase, tucked], [answer_contour, view(intervals, raised)]]
+check lens placement over [[phrase, tucked], [reply_map, tuck_map]]
+
+pulse = reindex(phrase.call, pulse_map)
+interlock = reindex(phrase.call, interlock_map)
+call = reindex(view(intervals, phrase), view(placement, phrase))
+lifted_answer = reindex(view(intervals, raised), view(placement, raised))
+tucked_answer = reindex(view(intervals, tucked), view(placement, tucked))
+
+voice pulse on pulse_bus = degree_grid(pulse)
+voice interlock on interlock_bus = degree_grid(interlock)
+voice call on call_bus = degree_grid(call)
+voice lifted_answer on lifted_answer_bus = degree_grid(lifted_answer)
+voice tucked_answer on tucked_answer_bus = degree_grid(tucked_answer)
+
+section 'Pulse' bars 0..1 voices [pulse]
+section 'Interlock' bars 1..2 voices [interlock]
+section 'Call' bars 2..3 voices [call]
+section 'Lift' bars 3..4 voices [lifted_answer]
+section 'Tuck' bars 4..5 voices [tucked_answer]
+
+# The macro keeps portable choices for the prepared intervals and timing.
+open = {reply={degree_lift=0}, rhythm={dense=false}}
+register = compose_lenses(field_lens(open, :reply), field_lens(open.reply, :degree_lift))
+density = compose_lenses(field_lens(open, :rhythm), field_lens(open.rhythm, :dense))
+dense = set(density, open, true)
+high = set(register, open, 2)
+both = set(density, high, true)
+states = [open, dense, high, both]
+check lens register over [states, [0, 2]]
+check lens density over [states, [false, true]]
+
+read_density(state: {reply: {degree_lift: Integer}, rhythm: {dense: Bool}}, cc: Integer) = if cc < 52 then set(density, state, false) else if cc > 75 then set(density, state, true) else state
+
+move(state: {reply: {degree_lift: Integer}, rhythm: {dense: Bool}}, gesture: <density, reply>, cc: Integer) = match gesture with
+    :density -> read_density(state, cc)
+    :reply -> set(register, state, if cc >= 64 then 2 else 0)
+
+outputs(dense: Bool, lifted: Bool) = {texture=if dense then 1 else 0, response=if lifted then if dense then 2 else 1 else 0, feedback=if dense then if lifted then 28 else 44 else if lifted then 67 else 53, wet=if lifted then if dense then 66 else 96 else 32}
+step(state: {reply: {degree_lift: Integer}, rhythm: {dense: Bool}}, gesture: <density, reply>, cc: Integer) = let next = move(state, gesture, cc) in (outputs(view(density, next), view(register, next) > 0), next)
+
+macro weave using step over [open, dense, high, both]
+
+# Patch bay. Change the hardware and destinations here.
+input knobs : midi 'IAC Driver Bus 1'
+route knobs -> macro weave where
+    cc 21 -> :density
+    cc 22 -> :reply
+    texture -> scene ['Pulse', 'Interlock']
+    response -> scene ['Call', 'Lift', 'Tuck']
+    feedback -> echoes.'feedback'
+    wet -> echoes.'mix'

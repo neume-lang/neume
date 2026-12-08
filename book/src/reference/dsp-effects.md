@@ -57,6 +57,10 @@ send slap : delay time_l_s=0.369 time_r_s=0.46 feedback=0.40 cross_feed=0.30 lp_
 | `hp_hz` | 10..5000 | High-pass cutoff in the feedback loop. |
 | `mix` | 0.0..1.0 | Dry / wet ratio. |
 
+A MIDI controller can drive `feedback` on a delay return. Use a checked
+mapping to cap the upper end of the knob's travel.
+[MIDI controls for sound effects](checked-effects.md#midi-controls-for-sound-effects)
+
 ### Compressor
 
 ```neume
@@ -79,7 +83,7 @@ send bus_comp : compressor threshold_db=-14 ratio=2.0 knee_db=10 attack_ms=20 re
 send eq_return : eq band1_freq_hz=60 band1_q=0.7 band1_gain_db=2.5 output_gain_db=-3
 ```
 
-For each band `N` from 1 through 8, the numeric surface accepts
+For each band `N` from 1 through 8, the DSL accepts
 `bandN_freq_hz` (10..20000 Hz), `bandN_q` (0.05..18), and
 `bandN_gain_db` (-24..24 dB). `output_gain_db` also accepts
 -24..24 dB. Use the typed Rust `BandParams` to select mode and enable
@@ -152,9 +156,8 @@ fx drums : saturator drive_db=6
 fx drums : limiter ceiling_db=-1
 ```
 
-The order in source is the order in which the inserts process audio.
-Use a send when several tracks should share an effect. The runtime
-owns the insert chain and its order.
+The runtime processes inserts in source order. Use a send to share an
+effect across tracks.
 [`EffectChain`](https://github.com/neume-lang/neume/blob/main/crates/neume-engine/src/effect.rs)
 
 ## See also

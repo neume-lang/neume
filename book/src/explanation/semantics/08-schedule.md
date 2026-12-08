@@ -2,7 +2,7 @@
 
 ## Surface
 
-The schedule combinators on patterns:
+The schedule combines patterns with the following forms.
 
 ```text
 PATTERN >> PATTERN                  -- sequential
@@ -48,7 +48,7 @@ $$
 \mathsf{TempoMap} = \mathsf{Tick} \rightharpoonup \mathsf{Bpm}.
 $$
 
-The implementation: tempo points are explicit; tempo *between* points is interpolated linearly (or via a named `Ease` curve).
+The tempo map stores explicit points and interpolates between them linearly or with a named `Ease` curve.
 
 ## Interpretation: the combinators
 
@@ -141,6 +141,33 @@ $$
 $$
 
 The drain is performed per voice, so the order is "left-to-right" within a voice and "left-to-right by voice index" across voices. The audio thread receives the drain results as a flat event list ordered by start tick.
+
+## Sampling a gesture at the bar start
+
+For a session bar of length $B$ ticks, a downbeat is a multiple of $B$.
+The output callback deals with downbeats in its half-open window
+$[t_0,t_1)$. A boundary at $t_1$ belongs to the next window. The callback
+uses the same tick-to-frame interpolation for a macro's parameter
+event as for a scheduled event.
+
+A MIDI binding takes the most recent CC value. A CV binding reads a new
+measurement $x$ published by the capture callback. Given calibration
+endpoints $a$ and $b$, it uses
+
+$$
+mathrm{round}left(127 cdot mathrm{clamp}_{[0,1]}
+  left(rac{x-a}{b-a}
+ight)
+ight).
+$$
+
+The table step consumes that integer and the current state. A scene
+output queues a launch at the selected downbeat. The built-in send
+effect renders up to the parameter event before applying its value.
+The physical capture and transport have their own callback timing. CV
+sampling uses the latest available measurement at the scheduling boundary.
+[CV calibration](../../how-to/route-cv-in.md) ·
+[Audio clocks](../audio-clock-domains.md#which-clock-a-cv-gesture-uses)
 
 ## Soundness
 

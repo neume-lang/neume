@@ -1,10 +1,8 @@
 # File formats
 
-Choose the format by what you want to do with the piece. Use a MIDI
-file for notes in another sequencer, MusicXML or Lilypond for notation,
-or Reaper RPP for a project. The export command reads the source
-and selects the writer you name with `-f FORMAT`. Use `neume play`
-with an output path when you want rendered audio.
+Export MIDI for a sequencer, MusicXML or Lilypond for notation, or RPP
+for a Reaper project. Pass the format to `neume export -f FORMAT`.
+Use `neume play --output PATH` to render audio.
 
 On success, the command also prints one compact JSON export report to stdout.
 Its common envelope records the selected target, support status, requested and
@@ -15,12 +13,9 @@ The multi-voice CLI Lilypond limitation is reported as unsupported with no
 exported voices before the command exits, so it never describes a partial file
 as a success.
 
-These score-writer diagnostics do not duplicate the foreign-bridge loss
-vocabularies. `StructuralLossEvidence` and the typed `MusicXmlRoundTripAudit`
-remain authoritative for parse and emit operations through structural foreign
-language lenses. The export report describes one CLI writer invocation.
-Additional adapters can reference target-owned evidence through the same
-descriptor boundary when those operations are integrated.
+The export report describes one CLI writer invocation. For parse and emit
+operations through structural foreign-language lenses, use
+`StructuralLossEvidence` and `MusicXmlRoundTripAudit`.
 
 ## Standard MIDI File
 
@@ -113,15 +108,11 @@ tempo, metadata, bus label, or multiple voice blocks. A multi-voice source
 without `--track-name` is rejected as ambiguous.
 
 The rejection report carries a `maximum_voices` value of 1 and the stable
-diagnostic code `lilypond.cli.single_voice_limit`. This limit belongs to the
-CLI pattern adapter described here. It is not a claim that the separate
-program-level Lilypond language view can represent only one voice.
-
-This is narrower than the program-level Lilypond language view used by
-`neume convert` and TUI language switching. That separate view emits a
-`\version "2.24.0"` preamble, optional tempo, and one encoded `\new Voice`
-block per translatable voice. It is a semantic language projection, not the
-score-export command.
+diagnostic code `lilypond.cli.single_voice_limit`. The limit applies to
+the CLI pattern writer. The semantic score route
+used by `neume convert` and the TUI emits a `\version "2.24.0"`
+preamble, optional tempo, and one encoded `\new Voice` block per
+translatable voice.
 
 ## Reaper RPP
 
@@ -137,7 +128,7 @@ inside each item. The project header carries one constant tempo and project
 title. Device chains, automation, sends, explicit track routing, and tempo
 automation are not emitted.
 
-Useful for handing the composition to a Reaper-using collaborator for final mix work or to load on a different system for live performance.
+Open the RPP in Reaper to continue editing the arrangement.
 
 ## 16-bit stereo WAV (offline render)
 
@@ -180,8 +171,7 @@ single selected notation block.
 
 ## Capability evidence inventory
 
-This inventory makes the major public claims above traceable to the command,
-public API, or executable test that owns them.
+Each row links a format's behavior to its command, API, or executable test.
 
 | Claim | Command or public API | Executable evidence |
 | --- | --- | --- |

@@ -1,16 +1,13 @@
 # Effect terms and handlers
 
-Neume's handler-based evaluator separates effect syntax from effect interpretation.
-`Term<R>` records a sequential computation, while `Handler` implementations
-interpret individual effects. This keeps scheduling, transforms, bridges,
-schema work, kernels, parameters, and random draws from becoming one monolithic
-match statement.
+`Term<R>` records a sequential computation. A `Handler` interprets each
+effect, such as a schedule request, transform, schema operation, or random
+draw.
 
-The current term is *free-monad-shaped*. The distinction matters: its code has
-the standard recursive `bind`, and bounded property tests establish all three
-monad laws under an explicit deterministic observation. It is not wired to
-`neume_cat::laws::check_monad_model`; that checker uses finite structural
-carriers, whereas `Term` contains function-valued continuations.
+The term is *free-monad-shaped*, with a recursive `bind`. Bounded property
+tests compare deterministic observations for all three monad laws. The
+finite-carrier checker `neume_cat::laws::check_monad_model` requires
+structural equality, which function-valued continuations lack.
 
 ## The nine effect families
 
@@ -97,11 +94,8 @@ effect/response trace and final result, with failure distinct from unhandled.
 It checks left identity, right identity, and associativity with 256 generated
 cases per property.
 
-That is evidence for the tested bounded fragment, not a structural proof for
-arbitrary continuations, result types, external handlers, concurrency, or
-nontermination. `neume-cat`'s finite Kleisli-model checker remains a separate
-evidence mechanism; the documentation does not borrow its `Option` result for
-`Term`.
+The tests cover those bounded observations. Terms with arbitrary host
+functions are outside the tested fragment.
 
 ## Trade-offs
 

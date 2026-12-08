@@ -10,6 +10,10 @@ pages = [
   "reference/declarations.md",
   "reference/mini-notation.md",
   "reference/expressions.md",
+  "reference/typed-definitions.md",
+  "reference/compositional-lenses.md",
+  "reference/finite-axes.md",
+  "reference/checked-effects.md",
   "reference/composition-operators.md",
   "reference/grammar.md",
 ]
@@ -52,6 +56,7 @@ title = "Connect instruments and other applications"
 pages = [
   "how-to/route-midi-out.md",
   "how-to/route-midi-in.md",
+  "how-to/route-cv-in.md",
   "how-to/sync-midi-clock.md",
   "reference/device-profiles.md",
   "reference/osc-control-input.md",
@@ -773,6 +778,258 @@ status = "available"
 needs = ["cli", "constraint-declaration"]
 source = "crates/neume-cli/src/check.rs"
 page = "reference/cli.md::`neume check FILE [--rules NAME] [--json]`"
+
+[concepts."source-migration"]
+title = "Forward migration between source grammar revisions"
+status = "available"
+needs = ["cli", "grammar"]
+source = "crates/neume-dsl/src/migration.rs::pub fn migrate"
+page = "reference/cli.md::`neume migrate`"
+
+[concepts."guarded-match"]
+title = "Guarded score choices"
+status = "available"
+needs = ["grammar"]
+source = "crates/neume-dsl/src/eval.rs::fn select_match"
+page = "reference/expressions.md::Pattern match"
+
+[concepts."pattern-scan"]
+title = "Finite scans over pattern transforms"
+status = "available"
+needs = ["grammar"]
+source = "crates/neume-dsl/src/schedule.rs::fn scan_pattern"
+page = "reference/composition-operators.md::Accumulate a transform with `scan`"
+
+[concepts."typed-holes"]
+title = "Typed holes and draft diagnostics"
+status = "available"
+needs = ["grammar", "structural-types"]
+source = "crates/neume-dsl/src/elaborate.rs::pub struct HoleGoal"
+page = "reference/typed-definitions.md::Typed holes"
+
+[concepts."record-rows"]
+title = "Polymorphic record rows"
+status = "available"
+needs = ["grammar", "structural-types"]
+source = "crates/neume-dsl/src/rows.rs::fn unify_rows"
+page = "reference/typed-definitions.md::Record rows"
+
+[concepts."module-signatures"]
+title = "Typed module signatures"
+status = "available"
+needs = ["modules", "structural-types"]
+source = "crates/neume-dsl/src/typed_modules.rs::fn match_signature"
+page = "reference/typed-definitions.md::Module signatures"
+
+[concepts."function-values"]
+title = "First-class functions and lexical captures"
+status = "available"
+needs = ["grammar", "structural-types"]
+source = "crates/neume-dsl/src/elaborate.rs::fn compile_function"
+page = "reference/typed-definitions.md::First-class functions"
+
+[concepts."destructuring"]
+title = "Destructure records and tuples"
+status = "available"
+needs = ["record-rows"]
+source = "crates/neume-dsl/src/value_forms.rs::fn checked_pattern"
+page = "reference/typed-definitions.md::Destructuring"
+
+[concepts."extensible-variants"]
+title = "Extensible variant rows and exhaustive cases"
+status = "available"
+needs = ["grammar", "structural-types"]
+source = "crates/neume-dsl/src/value_forms.rs::fn check_coverage"
+page = "reference/typed-definitions.md::Extensible variants"
+
+[concepts."module-functors"]
+title = "Static module functors"
+status = "available"
+needs = ["module-signatures"]
+source = "crates/neume-dsl/src/typed_modules.rs::fn apply_module"
+page = "reference/typed-definitions.md::Functors"
+
+[concepts."finite-axes"]
+title = "Named finite axes and nominal indices"
+status = "available"
+needs = ["structural-types"]
+source = "crates/neume-structure/src/finite.rs::pub struct FiniteAxis"
+page = "reference/finite-axes.md::Axes and indices"
+
+[concepts."index-maps"]
+title = "Total maps between musical axes"
+status = "available"
+needs = ["finite-axes"]
+source = "crates/neume-structure/src/finite.rs::pub struct IndexMap"
+page = "reference/finite-axes.md::Index maps"
+
+[concepts."indexed-families"]
+title = "Uniform and index-dependent families"
+status = "available"
+needs = ["index-maps", "function-values"]
+source = "crates/neume-dsl/src/axes.rs::fn compile_family"
+page = "reference/finite-axes.md::Indexed families"
+
+[concepts."checked-effect-rows"]
+title = "Named operations and checked effect rows"
+status = "available"
+needs = ["structural-types"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_request"
+page = "reference/checked-effects.md::Operations and effect rows"
+
+[concepts."typed-effect-handlers"]
+title = "Typed handlers for named effect instances"
+status = "available"
+needs = ["checked-effect-rows", "function-values"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_handler"
+page = "reference/checked-effects.md::Typed handlers"
+
+[concepts."open-effect-rows"]
+title = "Open effect rows and excluded instances"
+status = "available"
+needs = ["checked-effect-rows", "function-values"]
+source = "crates/neume-dsl/src/effect_rows.rs::fn unify"
+page = "reference/checked-effects.md::Open effect rows"
+
+[concepts."effect-resumptions"]
+title = "Reusable handlers and explicit resumptions"
+status = "available"
+needs = ["open-effect-rows", "typed-effect-handlers"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_resume"
+page = "reference/checked-effects.md::Reusable handlers and resumptions"
+
+[concepts."scoped-effect-instances"]
+title = "Fresh scoped effect instances"
+status = "available"
+needs = ["checked-effect-rows", "typed-effect-handlers"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_scoped_instance"
+page = "reference/checked-effects.md::Scoped effect instances"
+
+[concepts."partial-effect-handlers"]
+title = "Partial handlers with explicit forwarding"
+status = "available"
+needs = ["typed-effect-handlers", "scoped-effect-instances"]
+source = "crates/neume-dsl/src/reduce.rs::fn handle"
+page = "reference/checked-effects.md::Partial handlers and forwarding"
+
+[concepts."effect-instance-parameters"]
+title = "Effect instance parameters"
+status = "available"
+needs = ["scoped-effect-instances", "function-values"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn instance_parameters"
+page = "reference/checked-effects.md::Instance parameters"
+
+[concepts."handler-composition"]
+title = "Ordered handler composition"
+status = "available"
+needs = ["partial-effect-handlers", "effect-instance-parameters"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_handler_stack"
+page = "reference/checked-effects.md::Composing handlers"
+
+[concepts."effect-tunneling"]
+title = "Tunneling through local handlers"
+status = "available"
+needs = ["open-effect-rows", "handler-composition"]
+source = "crates/neume-dsl/src/elaborate.rs::fn call_visibility"
+page = "reference/checked-effects.md::Tunneling through handlers"
+
+[concepts."handler-masking"]
+title = "Explicit handler masks"
+status = "available"
+needs = ["handler-composition", "effect-tunneling"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_mask"
+page = "reference/checked-effects.md::Masking a layer"
+
+[concepts."higher-order-effects"]
+title = "Computation arguments to effects"
+status = "available"
+needs = ["typed-effect-handlers", "function-values"]
+source = "crates/neume-grammar/grammar.js::effect_decl"
+page = "reference/checked-effects.md::Computation arguments"
+
+[concepts."effect-elaborators"]
+title = "Request-site effect elaborators"
+status = "available"
+needs = ["higher-order-effects", "checked-effect-rows"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn elaborator_row"
+page = "reference/checked-effects.md::Elaborators"
+
+[concepts."foreign-effect-handlers"]
+title = "Foreign effect handlers"
+status = "available"
+needs = ["typed-effect-handlers", "effect-resumptions"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_foreign_handler"
+page = "reference/checked-effects.md::Foreign handlers"
+
+[concepts."runtime-providers"]
+title = "Runtime provider attachments"
+status = "available"
+needs = ["foreign-effect-handlers"]
+source = "crates/neume-dsl/src/runtime_providers.rs::struct RuntimeProviders"
+page = "reference/integration-contracts.md::Runtime providers"
+
+[concepts."compositional-lenses"]
+title = "First-class compositional lenses and finite law checks"
+status = "available"
+needs = ["record-rows", "function-values", "indexed-families"]
+source = "crates/neume-dsl/src/lenses.rs::fn compile_lens_call"
+page = "reference/compositional-lenses.md::Compose lenses"
+
+[concepts."effect-laws"]
+title = "Effect laws and finite handler checks"
+status = "available"
+needs = ["typed-effect-handlers"]
+source = "crates/neume-dsl/src/effect_laws.rs::fn check_effect_laws"
+page = "reference/checked-effects.md::Effect laws"
+
+[concepts."performance-macros"]
+title = "Typed performance macros with shared gesture state"
+status = "available"
+needs = ["function-values", "extensible-variants", "midi-scene-banks"]
+source = "crates/neume-dsl/src/performance.rs::struct PerformanceMacroTable"
+page = "reference/declarations.md::Typed performance macros"
+
+[concepts."downbeat-cv"]
+title = "Calibrated CV and downbeat gestures"
+status = "available"
+needs = ["performance-macros", "audio-profile"]
+source = "crates/neume-live/src/runtime.rs::fn dispatch_downbeat_macros"
+page = "how-to/route-cv-in.md::Calibrate the range"
+
+[concepts."midi-scene-banks"]
+title = "MIDI scene banks and performance patches"
+status = "available"
+needs = ["stateful-midi-cc", "live-session", "midi-input"]
+source = "crates/neume-live/src/runtime.rs::fn dispatch_scene_bank"
+page = "how-to/route-midi-in.md::Map two knobs to phrases and effects"
+
+[concepts."stateful-effect-handlers"]
+title = "Typed handler state"
+status = "available"
+needs = ["effect-resumptions"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_handler_settings"
+page = "reference/checked-effects.md::Handler state"
+
+[concepts."multi-shot-resumptions"]
+title = "Bounded multi-shot resumptions and branch state"
+status = "available"
+needs = ["stateful-effect-handlers", "effect-resumptions"]
+source = "crates/neume-dsl/src/reduce.rs::fn resume"
+page = "reference/checked-effects.md::Multi-shot resumptions"
+
+[concepts."stateful-midi-cc"]
+title = "Stateful MIDI controller mappings"
+status = "available"
+needs = ["checked-midi-cc", "stateful-effect-handlers"]
+source = "crates/neume-dsl/src/reduce.rs::fn midi_cc_transitions"
+page = "reference/checked-effects.md::Remember state between controller messages"
+
+[concepts."checked-midi-cc"]
+title = "Checked MIDI controller mappings"
+status = "available"
+needs = ["midi-input", "typed-effect-handlers"]
+source = "crates/neume-dsl/src/checked_effects.rs::fn compile_midi_routes"
+page = "reference/checked-effects.md::MIDI controls for sound effects"
 
 [concepts."cli-monitoring"]
 title = "Command-line metering and analysis"
@@ -1816,12 +2073,12 @@ members = ["metadata", "timing-grid", "click-count-in", "midi-clock-directives",
 [contexts."declared-structure"]
 reason = "The AST's top-level statement constructors give one vocabulary for assembling a composition."
 source = "crates/neume-dsl/src/ast.rs"
-members = ["theory-declaration", "instrument-declaration", "bus-declaration", "voice-declaration", "roles", "section-declaration", "loop-declaration", "bindings", "transform-declaration", "modules", "records", "modulation", "send-declaration", "insert-declaration", "group-declaration", "param-declaration", "scene-declaration", "device-declaration", "controller-surface", "cue-declaration", "constraint-declaration", "album-declaration", "improv-kernel", "input-declaration", "zoom-declaration", "macro-declaration"]
+members = ["theory-declaration", "instrument-declaration", "bus-declaration", "voice-declaration", "roles", "section-declaration", "loop-declaration", "bindings", "transform-declaration", "modules", "records", "modulation", "send-declaration", "insert-declaration", "group-declaration", "param-declaration", "scene-declaration", "device-declaration", "controller-surface", "cue-declaration", "constraint-declaration", "album-declaration", "improv-kernel", "input-declaration", "zoom-declaration", "macro-declaration", "performance-macros", "downbeat-cv"]
 
 [contexts."expressions"]
 reason = "The grammar's expression layer combines literals, binding forms, and qualified sorts inside a declared value."
 source = "crates/neume-dsl/src/to_panproto.rs"
-members = ["precedence", "atoms", "compound-expressions", "pattern-streams", "weighted-choice", "sort-expressions"]
+members = ["precedence", "atoms", "compound-expressions", "guarded-match", "pattern-streams", "weighted-choice", "sort-expressions"]
 
 [contexts."literal-patterns"]
 reason = "The mini-notation parser reads event tokens and timing instructions inside the same string."
@@ -1831,12 +2088,12 @@ members = ["mini", "drum-aliases", "active-degrees", "note-literals", "mini-grou
 [contexts."pattern-operators"]
 reason = "Pipeline, concatenation, and stacking can be read off a single ordered voice expression."
 source = "crates/neume-grammar/grammar.js::const PREC"
-members = ["pipe", "sequential", "parallel"]
+members = ["pipe", "sequential", "parallel", "pattern-scan"]
 
 [contexts."typed-structure"]
 reason = "The structural system's shared types explain how a diagram becomes a scheduled event with inspectable evidence."
 source = "crates/neume-realize/src/lib.rs"
-members = ["phase-map", "schedule", "identity", "context", "diagram", "analysis", "contracts", "typed-transforms", "realization-policy", "search", "panproto-codecs", "structural-types", "structural-diagnostics", "projections"]
+members = ["phase-map", "schedule", "identity", "context", "diagram", "analysis", "contracts", "typed-transforms", "realization-policy", "search", "panproto-codecs", "structural-types", "structural-diagnostics", "projections", "typed-holes", "record-rows", "compositional-lenses", "module-signatures", "module-functors", "function-values", "destructuring", "extensible-variants", "finite-axes", "index-maps", "indexed-families", "checked-effect-rows", "typed-effect-handlers", "open-effect-rows", "effect-resumptions", "scoped-effect-instances", "partial-effect-handlers", "effect-instance-parameters", "handler-composition", "effect-tunneling", "handler-masking", "higher-order-effects", "effect-elaborators", "foreign-effect-handlers", "runtime-providers", "effect-laws", "stateful-effect-handlers", "multi-shot-resumptions", "checked-midi-cc", "stateful-midi-cc"]
 
 [contexts."generators"]
 reason = "One package-aware schedule can combine cyclic, modal, stochastic, and constraint-based material inside a voice or ensemble."
@@ -1876,7 +2133,7 @@ members = ["genres", "genre-merge", "genre-policies"]
 [contexts."application-cli"]
 reason = "The CLI command tree exposes authoring, inspection, output, and environment operations as one shell interface."
 source = "crates/neume-cli/src/lib.rs::pub enum Command"
-members = ["cli", "source-tools", "voice-check", "cli-monitoring", "tunings", "history", "olog", "project-tools", "cli-extensions", "cli-genres", "performance-replay", "plugins", "shell-completions", "manpages", "cli-json", "exit-codes"]
+members = ["cli", "source-tools", "source-migration", "voice-check", "cli-monitoring", "tunings", "history", "olog", "project-tools", "cli-extensions", "cli-genres", "performance-replay", "plugins", "shell-completions", "manpages", "cli-json", "exit-codes"]
 
 [contexts."application-tui"]
 reason = "The terminal application's two modes operate on one edited source and bound runtime."
@@ -1911,7 +2168,7 @@ members = ["foreign-documents", "foreign-score", "foreign-pattern", "foreign-tra
 [contexts."routing-graph"]
 reason = "Bus targets, groups, and parameter projections inhabit the same runtime routing graph."
 source = "crates/neume-live/src/routing.rs"
-members = ["bus-targets", "bus-projection", "computed-projections", "sends", "groups", "parameter-routing"]
+members = ["bus-targets", "bus-projection", "computed-projections", "sends", "groups", "parameter-routing", "midi-scene-banks"]
 
 [contexts."audio-profile"]
 reason = "One audio profile determines concrete stream selection, maps, clock policy, and recovery."
@@ -2056,7 +2313,7 @@ page = "reference/integration-contracts.md::DAW handoffs"
 [contexts."host-integration"]
 reason = "The adapters project the same selected Neume owner state into their target carriers."
 source = "examples/integrations/shared/README.md"
-members = ["native-prepared-sdk", "max-msp-integration", "rack-integration", "juce-integration", "daw-handoff"]
+members = ["native-prepared-sdk", "max-msp-integration", "rack-integration", "juce-integration", "daw-handoff", "runtime-providers"]
 
 [concepts."atproto-score-revisions"]
 title = "AT Protocol score revision previews and local PDS"
@@ -2175,6 +2432,7 @@ commands = [
     "check",
     "parse",
     "unparse",
+    "migrate",
     "fmt",
     "expand",
     "lint",

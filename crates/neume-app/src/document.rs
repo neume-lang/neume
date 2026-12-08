@@ -518,6 +518,46 @@ mod tests {
     }
 
     #[test]
+    fn rejected_typed_edit_keeps_the_sounding_revision() {
+        let guarded = include_str!("../../../examples/small/voices/guarded_scan.neu");
+        let typed = include_str!("../../../examples/small/structure/typed_variations.neu");
+        let choices = include_str!("../../../examples/small/structure/phrase_choices.neu");
+        let axes = include_str!("../../../examples/small/structure/indexed_tuning.neu");
+        let ready = |session: &DocumentSession| {
+            neume_dsl::parse(session.source())
+                .is_ok_and(|program| neume_dsl::schedule(&program).is_ok())
+        };
+        for (source, rejected) in [
+            (guarded, guarded.replace("level >= 3", "level")),
+            (
+                typed,
+                typed.replace("short_set = 2", "short_set = (?count: Integer)"),
+            ),
+            (
+                choices,
+                choices.replace("variant :lift(5)", "variant :lift('fifth')"),
+            ),
+            (
+                axes,
+                axes.replacen("Choice.home, :gap", "Choice.home, :ghost", 1),
+            ),
+        ] {
+            assert_ne!(source, rejected, "the fixture edit must change the source");
+            let mut session = DocumentSession::default();
+            let good = session.load(source, None).unwrap();
+            assert_eq!(session.request_compile(), good);
+            let compiled = session.finish_compile(good, ready(&session)).unwrap();
+            assert!(session.mark_sounding(compiled));
+
+            let bad = session.replace(good, rejected).unwrap();
+            assert_eq!(session.request_compile(), bad);
+            assert!(!ready(&session));
+            assert!(session.finish_compile(bad, false).is_none());
+            assert_eq!(session.sounding_revision(), Some(good));
+        }
+    }
+
+    #[test]
     fn disk_conflict_and_save_keep_the_editor_revision_coherent() {
         let mut session = DocumentSession::default();
         let base = session.load("loaded", Some("loaded")).unwrap();

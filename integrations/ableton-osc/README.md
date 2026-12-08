@@ -1,10 +1,10 @@
 # Ableton Live transport and OSC
 
-Pressing Play in a Live Set can start a Neume score. In this example,
-`neume-transport.maxpat` watches `Song.is_playing` and sends the corresponding
-`/transport/play` or `/transport/stop` trigger. The Neume example listens on
-`127.0.0.1:9002`. Follow the book to install the patch and try it in a blank
-Set. [Book walkthrough][book] · [Neume host example][example]
+Start Neume playback from a Live Set with `neume-transport.maxpat`.
+The patch watches `Song.is_playing` and sends `/transport/play` or
+`/transport/stop` to the Neume example on `127.0.0.1:9002`.
+Install the patch and try it in a blank Set.
+[Book walkthrough][book] · [Neume host example][example]
 
 You can also select a clip and ask the patch to print the object's `getinfo`
 response in the Max Console. Compare a MIDI Notes clip with a Step Sequencer

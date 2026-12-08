@@ -1,14 +1,12 @@
 # Parse and evaluate a `.neu` file
 
-Say you've added a transform and the piece has stopped playing. There are
-two things to check. The *parser* reads the declarations in the file.
-The *scheduler* works out which events those declarations produce.
-`neume parse` runs both unless you ask for JSON.
+Run `neume parse` to check a score's syntax and the schedule it produces.
+Add `--json` to inspect only the syntax tree.
 
 ## Check the source and schedule
 
-Start with the file you're editing. I'll use `hello.neu` from the first
-tutorial so we know what a successful run looks like.
+Substitute the score you're editing for `hello.neu`, or use the file from
+the first tutorial to try a successful parse.
 [Your first sound](../tutorials/01-first-sound.md)
 
 ```console
@@ -19,6 +17,22 @@ Look for the kick voice in the summary. On failure, read the first
 diagnostic and its source span. For instance, a misspelled transform
 can make a valid syntax tree, then fail when the scheduler looks up the
 name. To see the tree on its own, run `neume parse hello.neu --json`.
+
+## Check a draft and its laws
+
+```console
+neume check examples/drafts/typed-holes.neu --types
+neume check examples/small/effects/law_checked_delay.neu --types --json
+neume check examples/small/performance/downbeat_reply.neu --types --json
+```
+
+The draft lists each goal and the matching names in scope. The delay
+score reports its effect laws in `law_checks`. Downbeat Reply reports
+its lens comparisons in `lens_checks`. Both running scores can be checked
+before opening an audio or MIDI device. When a check fails, use its
+counterexample to find the input that produced the difference.
+[Typed holes](../reference/typed-definitions.md#typed-holes) ·
+[Worked language examples](worked-language-examples.md)
 
 ## Inspect the schedule
 
@@ -44,9 +58,8 @@ structural view. [Architecture](../explanation/architecture.md)
 neume unparse hello.neu
 ```
 
-This prints the canonical spelling of the parsed declarations to standard
-output. If you want to format the file you're editing, use
-`neume fmt hello.neu --write`.
+The command prints the canonical source to standard output. Run
+`neume fmt hello.neu --write` to format the file in place.
 
 ## Programmatic API
 

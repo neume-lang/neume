@@ -1,16 +1,12 @@
 # Compose with ordered pitch classes
 
-Suppose we've written the notes C, C sharp, E, and F sharp. If I ask
-which note comes second, you need their order. If I ask whether there's a
-pair a tritone apart, it helps to set the order aside. An *ordered series*
-and a *pitch-class set* preserve those two kinds of information,
-respectively. We'll write both and see what each lets us compute.
+Take C, C sharp, E, and F sharp. To ask which note comes second, use an
+*ordered series*. To count pairs a tritone apart regardless of where the
+notes occur, use a *pitch-class set*.
 
-In the fugue, we could listen to the transposed subject as soon as we
-wrote it because we had already given it a register and a rhythm. Here
-we'll supply those once we've decided how the series should go. I'm
-starting with four classes so we can follow the arithmetic and then hear
-what we've done in a phrase short enough to remember.
+In the fugue, the transposed subject already had its own register and
+rhythm. Work through the arithmetic with four pitch classes here, then
+give them a register and rhythm to hear the result.
 [The fugue's subject and answer](../12-fugue-midi-effects/01-subject-and-answer.md)
 
 1. [Distinguish order from membership](01-order-and-set.md)

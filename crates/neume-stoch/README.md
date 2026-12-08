@@ -1,11 +1,10 @@
 # neume-stoch
 
 If two voices draw from a single random stream, adding a draw
-to one voice can shift the results in the other. Use `SeedPath`
-to give each part a derived stream. Start with a root seed and
-derive a `child` using a `SeedLabel` for the part or operation
-you want to repeat. Draw from that path or pass its RNG to a
-stochastic operation.
+to one voice can shift the results in the other. Use `SeedPath` to derive
+a separate stream for each part. Derive a `child` from the root seed using
+the part or operation's `SeedLabel`.
+Draw from that path or pass its RNG to the operation.
 
 `Mass` checks exact probability mass. The crate also contains
 weighted transitions, stochastic kernels, walks, and modular

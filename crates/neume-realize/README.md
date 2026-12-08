@@ -16,11 +16,10 @@ follow a realized output back to its source, including cases where
 one source leads to several outputs or several sources share one
 output.
 
-In the engine examples you can see the same request go through
-candidate generation and global selection, and check why a candidate
-was ruled out. Event-bearing results also have a checked persistence
-format. Neume uses the decoded plan to keep playback, rendering, export,
-highlighting, and history on the same choices.
+The engine tests exercise candidate generation and global selection, including
+the reasons candidates are rejected. Neume can save and validate an
+event-bearing plan, then reuse the chosen events for playback, rendering,
+export, highlighting, and history.
 [Engine examples](tests/engine.rs) ·
 [The realization boundary](../../book/src/explanation/realization-boundary.md) ·
 [Structural system](../../book/src/reference/structural-system.md)

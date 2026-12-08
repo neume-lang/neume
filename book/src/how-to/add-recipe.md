@@ -1,10 +1,9 @@
 # Add a recipe to the registry
 
-A *recipe* gives a name to a record of the features we want to
-select on one musical axis. For instance, if your score should use
-`theory pitch : my_pitch_model`, put that name in the compiled pitch
-registry. I'll start from the existing twelve-tone recipe because
-its twelve classes make the effect of the modulus easy to see.
+A *recipe* names a set of features on one musical axis. To use
+`theory pitch : my_pitch_model` in a score, add `my_pitch_model` to the
+compiled pitch registry. This example copies a twelve-tone recipe so you
+can verify the modulus by comparing pitches an octave apart.
 
 ## Compiled-in recipe
 
@@ -39,16 +38,14 @@ cargo run --release --locked -p neume-cli -- recipes --axis pitch list
 cargo run --release --locked -p neume-cli -- recipes --axis pitch show my_pitch_model
 ```
 
-Now put `theory pitch : my_pitch_model` in a score and parse it with
-the CLI you just built. Test a distinction made by the recipe, e.g.
-that two pitches an octave apart have the same class. If you keep
-the entry, update the registry's inventory test to include it.
+Add `theory pitch : my_pitch_model` to a score and parse it with the CLI
+from the edited checkout. Check that two pitches an octave apart have the
+same class. Include the new entry in the registry's inventory test.
 
 ## Share material in a project
 
-For reusable patterns and declarations within one project, put them in
-a source module and import that file. For new typed vocabulary or an
-implementation with its own package boundary, start with the
+Put reusable patterns and declarations in a source module and import it.
+To publish typed vocabulary or an independent implementation, follow the
 external-package guide. [Source modules](https://github.com/neume-lang/neume/tree/main/examples/modules) ·
 [Author an external musical package](author-external-package.md)
 
@@ -66,10 +63,10 @@ Pass the finite domains and maps to `RecipeBridge::from_translations`.
 Construction groups the source values that share a target and checks
 GetPut, PutGet, and PutPut over those carriers.
 
-For an edit, call `capture` on a source value, `get` its view, then `put` a new
-view into the captured state. `put` preserves the complement branch. If a
-target fiber cannot represent that branch, it returns an error rather than
-guessing. Use `evidence()` to inspect checked case counts and whether the put
+For an edit, call `capture` on a source value, `get` its view, then `put` a
+new view into the captured state. `put` preserves the complement branch.
+If the new target value has no source value on that branch, `put` returns
+an error. Use `evidence()` to inspect checked case counts and whether the put
 domain is total. `identity` and `compose` construct checked bridges with the
 same laws.
 

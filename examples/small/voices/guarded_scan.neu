@@ -1,0 +1,8 @@
+@bpm 118
+let variation = 3
+let phrases = 4
+
+voice lead on default = match variation with
+    level if level >= 3 -> "60 62" |> scan(phrases, transpose(2))
+    level if level >= 1 -> "60 62"
+    _ -> "~"

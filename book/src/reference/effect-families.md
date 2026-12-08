@@ -1,14 +1,13 @@
 # Effect families
 
-The handler-based evaluator uses a nine-family effect signature and a
-free-monad-shaped term. The `Effect` theory and `Term` live in
-[`crates/neume-effect/`](https://github.com/neume-lang/neume/tree/main/crates/neume-effect);
-each family is interpreted by one or more `Handler` implementations, and
-handlers compose by fall-through.
+For operations and handlers written directly in a score, see
+[checked effect rows and handlers](checked-effects.md).
 
-The evidence boundary is in [Effect terms and handlers](../explanation/semantics/07-effects.md).
-This page enumerates the nine families, the term type, the handler trait, and
-the production handlers that dispatch effects.
+The evaluator represents effects in nine families. A computation is a
+`Term` in the form of a free monad. One or more `Handler` implementations
+interpret each family, and an unhandled effect passes to the next handler.
+[Effect crate](https://github.com/neume-lang/neume/tree/main/crates/neume-effect) ·
+[Effect terms and handler verification](../explanation/semantics/07-effects.md)
 
 ## The nine families
 
@@ -45,11 +44,9 @@ sort Param   op perform_param  : Param  -> Result
 sort Rand    op perform_rand   : Rand   -> Result
 ```
 
-The theory carries no axioms: the effect signature is a pure data declaration.
-`neume_cat::theories::monad` provides a separate generic bounded Kleisli
-checker, but `Term` is not currently registered with it. The concrete term
-therefore has partial unit tests rather than a workspace certificate for all
-three monad laws.
+The effect signature declares data and has no axioms. Unit tests cover
+some laws for `Term`. The generic bounded Kleisli checker in
+`neume_cat::theories::monad` currently runs without a `Term` registration.
 
 ## The `Effect` value
 
@@ -63,7 +60,9 @@ pub struct Effect {
 }
 ```
 
-`EffectKind` is a type alias for `String`: the operation name inside a family is a free-form string, not a fixed enum. `neume-effect` does not know every kind a family supports; each handler recognises the kinds it implements and rejects the rest. `args` is an opaque `ModelValue` payload that the handler downcasts to its expected shape.
+`EffectKind` is a type alias for `String`. Each handler recognises the
+operation names it implements and downcasts the opaque `ModelValue`
+payload in `args` to the expected type.
 
 ## The term encoding
 

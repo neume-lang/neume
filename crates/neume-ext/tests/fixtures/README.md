@@ -29,8 +29,8 @@ wasm-tools parse \
   -o generator.wasm
 ```
 
-Put the built component and its manifest in a schema version 2 project,
-then generate its lock and pass both owner documents to
+Put the built component and its manifest in a version 2 project
+specification. Generate the lock and pass both files to
 `ExtensionHost::activate_locked_project`. The host bounds resource use and
 validates returned events. The guest works from its inputs and state,
 with an empty host import set. [Project activation](../../README.md)

@@ -1,0 +1,86 @@
+==================
+Signature, functor, and application
+==================
+
+signature Length where
+    copies : Integer
+module Extend(Source : Length) : Length where
+    copies = Source.copies + 1
+module Tonight = Extend(Warmup)
+
+---
+
+(source_file
+  (module_signature
+    (identifier)
+    (type_signature_decl
+      (identifier)
+      (identifier)))
+  (module_decl
+    (identifier)
+    (module_param
+      (identifier)
+      (identifier))
+    (identifier)
+    (value_decl
+      (identifier)
+      (binop_expr
+        (qualified_ident
+          (identifier)
+          (identifier))
+        (number_atom
+          (integer)))))
+  (module_application
+    (identifier)
+    (identifier)
+    (identifier)))
+
+==================
+Record rows, updates, and typed holes
+==================
+
+one_more(settings: {copies: Integer | rest}) = update(settings, copies=settings.copies + 1)
+opening = one_more({copies=(?count: Integer), label='entrance'})
+voice lead on default = ?motif
+
+---
+
+(source_file
+  (value_decl
+    (identifier)
+    (value_param
+      (identifier)
+      (row_type
+        (row_field
+          (identifier)
+          (identifier))
+        (identifier)))
+    (call_expr
+      (identifier)
+      (identifier)
+      (kwarg
+        (identifier)
+        (binop_expr
+          (qualified_ident
+            (identifier)
+            (identifier))
+          (number_atom
+            (integer))))))
+  (value_decl
+    (identifier)
+    (call_expr
+      (identifier)
+      (record_expr
+        (kwarg
+          (identifier)
+          (hole_expr
+            (identifier)
+            (identifier)))
+        (kwarg
+          (identifier)
+          (string)))))
+  (voice_decl
+    (identifier)
+    (identifier)
+    (hole_expr
+      (identifier))))

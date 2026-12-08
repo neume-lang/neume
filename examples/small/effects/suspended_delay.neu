@@ -1,0 +1,30 @@
+@bpm 108
+@root 'D4'
+@scale :rast
+@tuning :maqam_24edo
+
+bus pluck : synth 'epiano'
+Pulse = axis(:down, :e, :and, :a, :back, :uh, :up, :tail)
+voice pulses on pluck = degree_grid(family(Pulse, 1, 0, 3, 0, 4, 0, 2, 0))
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect dial.read(): Integer
+effect preview.local(Integer, Function[Integer] !{dial}): Integer
+
+reading(value: Integer) = handler(dial, read=fn() => resume(value))
+read_dial = fn() => perform dial.read()
+preview_at_console = handler(preview, local=fn(trim, work) => let console = perform dial.read() in resume(handle(reading(console + trim), work())))
+
+# The clause reads the console. On return, the monitor reads 24 again.
+measure(trim: Integer) = let previewed = perform preview.local(trim, read_dial) in (previewed, perform dial.read())
+listen(cc: Integer) = handle(reading(cc), handle(preview_at_console, handle(reading(24), measure(8))))
+
+cap_at(value: Integer, ceiling: Integer) = if value > ceiling then ceiling else value
+feedback_cc(cc: Integer) = let (temporary, monitor) = listen(cc) in cap_at(temporary, 95)
+mix_cc(cc: Integer) = let (temporary, monitor) = listen(cc) in cap_at(temporary, monitor + 32)
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using feedback_cc
+route knobs cc 74 -> repeats.'mix' using mix_cc

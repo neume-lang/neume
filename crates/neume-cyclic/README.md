@@ -8,10 +8,9 @@ marked strokes, and parts that play complementary roles.
 
 ## Purpose
 
-Imagine three lines over the same cycle. One marks the boundary, and two
-fill alternating positions. Give the cycle its punctuation first, then use the
-role scheme and a density plan to distribute events without changing where
-the cycle turns over. *Cycle Flower* is a worked example.
+In *Cycle Flower*, one part marks the cycle and two parts alternate.
+Set the cycle's punctuation, then distribute events with a role scheme and
+density plan. The cycle retains its anchor as density changes.
 
 ## Highlights
 

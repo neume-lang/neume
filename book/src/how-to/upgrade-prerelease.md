@@ -1,9 +1,9 @@
 # Upgrade a prerelease installation
 
-Neume's language, APIs, and project formats can change between prereleases.
-Keep a way back to the version you use now, then move your CLI, TUI, Python
-package and editor extension to the version you want. I'll use `0.1.0` for
-the target in the examples. Substitute your release's tag and filenames.
+Neume's language, APIs, and project formats can change between
+prereleases. Record your installed versions and save your work before
+replacing the CLI, TUI, Python package, or editor extension. Substitute
+your target tag and filenames for the `0.1.0` examples.
 [GitHub Releases](https://github.com/neume-lang/neume/releases)
 
 ## Before upgrading
@@ -111,10 +111,12 @@ score. [Public Rust crates](../reference/release-artifacts.md#public-rust-crates
 
 ## Validate owned sources
 
+If the new release uses a different grammar, preview your source migration
+before rendering. [Migrate score source](migrate-source.md)
+
 Start with a score you know well. Parse it, then render it or play it and
-check the relevant parts of its structure. A parser success establishes
-that the file can be read. The render checks whether its packages and
-realization targets still give you the notes and timing you intend.
+check the relevant parts of its structure. Compare the rendered notes and timing with the previous version,
+especially where the score uses package realizers.
 
 ```console
 neume parse piece.neu

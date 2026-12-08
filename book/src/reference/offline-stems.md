@@ -1,9 +1,8 @@
 # Offline stem rendering
 
-Neume can capture aligned stereo stems while it renders the ordinary offline
-master. Stem capture observes buffers that the existing mixer has already
-computed. It does not launch a second scheduler, advance a second transport,
-or render the session once per stem.
+Neume captures aligned stereo stems from the mixer's buffers during a
+single offline master render. All stems share the render's schedule and
+transport.
 
 ## Render canonical master contributions from the CLI
 
@@ -125,10 +124,9 @@ The canonical contribution set can reconstruct `MasterPreEffects` by adding
 samples in the recorded order. The manifest also records a floating point
 absolute tolerance for verification.
 
-Do not add post-master stems and expect the normal master. Master effects and
-the master limiter can be nonlinear. They must each run once after the
-contributions are summed. Applying either processor independently to each
-stem and then adding the results is not generally equivalent. The final
+Sum the contributions, then run the master effects and limiter once.
+Those processors can be nonlinear, so processing the stems individually
+can yield a different mix. The final
 output can also contain a click overlay that is not present at the master
 input boundary.
 
@@ -143,9 +141,8 @@ input boundary.
 - Each stem's diagnostic or contribution role.
 - The additive target, tolerance, and nonlinear processing limits.
 
-Stem manifests describe captured audio and routing only. They do not absorb
-project snapshots, plugin state serialization, or export loss reports. Those
-remain separate concerns with separate ownership.
+Keep the stem manifest with the WAV files. For session and plugin settings,
+save a [project snapshot](project-format.md).
 
 ## Single traversal guarantee
 

@@ -1,19 +1,10 @@
 # Theory-indexed musical structure
 
-Neume's generalized architecture is intended to describe musical structure without deciding
-that every piece is made from twelve-tone chords, fixed voices, or a sequence
-of simultaneous note stacks. Those are useful models, but they are models, not
-the definition of music.
-
-This chapter explains the implemented prerelease architecture that replaced
-the chord-centred path. It is an explanation of the design and its boundaries,
-not a catalogue of source-language syntax; the language and package reference
-define the current spelling.
-
-The structural, typed-transform, package, realization, correspondence,
-materialization, schema, and inspection layers described here are connected
-end to end. The detailed chapters identify what each registered package
-supports and what remains outside its model.
+A voice answers to the theory chosen for the score. One package can
+interpret spelling-aware tonal sonorities, another can work with frequency
+ratios, and a third can model rhythmic roles in a cycle. Each package uses
+the same structural representation and supplies its own musical sorts
+and operations.
 
 ## In plain terms
 
@@ -21,8 +12,8 @@ The central value is a **musical diagram**: a finite collection of typed
 entities and typed relationships interpreted under an explicit theory, model,
 and context.
 
-That description is deliberately broad. In different packages, an entity
-might be:
+Each package chooses the entities it needs. Examples include the
+following.
 
 - a pitch with an enharmonic spelling;
 - a pitch class in an arbitrary equal division;
@@ -31,11 +22,9 @@ might be:
 - a phrase pole or directional gesture;
 - an instrumental role with no pitch at all.
 
-The universal diagram does not pretend those meanings are interchangeable.
-Its theory and model say which entity and relation sorts exist, while its
-context supplies the tuning, temporal frame, ensemble capabilities, analysis
-frame, package selection, and deterministic seed that the model actually
-requires.
+The theory and model specify which entity and relation sorts exist. The
+context supplies the tuning, temporal frame, ensemble capabilities,
+analysis frame, package selection, and seed required by that model.
 
 Transforming a diagram and making it sound are separate operations:
 
@@ -46,9 +35,9 @@ Transforming a diagram and making it sound are separate operations:
 4. a **materializer** is the sole boundary that emits scheduled backend
    events.
 
-The separation lets a composer ask for a high-level result, such as a smooth
-keyboard voicing, a serial inversion, a ratio realization, or complementary
-interlocking parts, without teaching the scheduler any of those traditions.
+A smooth keyboard voicing, a serial inversion, a ratio realization, and
+an ensemble interlock reach the scheduler through the same materialization
+interface.
 
 ## The semantic pipeline
 
@@ -70,20 +59,15 @@ flowchart LR
     X -.-> H
 ```
 
-Source conveniences are allowed to be rich and tradition-specific. Their
-expansion is not. Elaboration resolves convenient names to qualified package,
-theory, model, and operation identities. The result retains enough structure
-to explain what happened and enough provenance to find every concrete event's
-abstract source.
+Elaboration resolves names to their package, theory, model, and operation
+identities. Prepared events retain the provenance needed to trace them
+back to their abstract source.
 
-This is also why packages are ordinary registrations rather than new grammar
-keywords. A package may contribute notation, constructors, transformations,
-analyses, constraints, policies, realizers, diagnostics, and documentation.
-It does not get a private scheduling path.
+Packages register notation, constructors, transformations, analyses,
+constraints, policies, realizers, diagnostics, and documentation. A
+shared scheduler consumes the material they produce.
 
 ## Deep dives
-
-This overview separates into six focused explanations:
 
 - [Theory-indexed diagrams and explicit context](./theory-indexed-diagrams.md)
   covers implemented scopes, entities, relations, regions, and identity.
@@ -107,16 +91,13 @@ without treating Panproto values as the native semantic carrier.
 
 ## Theory, model, and context
 
-These three terms answer different questions.
-
 ### Theory: what operations and laws exist?
 
 A theory names sorts and operations and states the laws expected of them. A
 theory may describe a category, a group action, a cyclic hierarchy, an
 ensemble operad, or another algebra relevant to a package.
 
-The theory does not contain one composition's notes. It states the vocabulary
-and rules that a model must interpret.
+A model interprets those rules for a particular carrier.
 
 ### Model: what do those operations mean here?
 
@@ -146,7 +127,7 @@ A model validates the context before evaluation. Missing, forbidden, and
 incompatible fields produce typed diagnostics. A non-pitched model can require
 the absence of tuning just as a microtonal model can require a compatible one.
 
-## Stable identity is not collection position
+## Stable entity identity
 
 Every important semantic object has a typed identity: theories, models,
 contexts, diagrams, entities, relations, regions, analyses, transform steps,
@@ -169,7 +150,7 @@ identities from an abstract entity before scheduling. The real-time scheduler
 only copies that fixed-size provenance; it does not hash, build schemas,
 search, or allocate in the preallocated dispatch path.
 
-## Regions instead of simultaneous stacks
+## Regions and their support
 
 A chord symbol commonly denotes simultaneous pitches, but musical structure
 often occupies a richer span:
@@ -225,17 +206,15 @@ P : \mathcal{C}_{\mathrm{concrete}} \longrightarrow
     \mathcal{C}_{\mathrm{abstract}}.
 \]
 
-`P` maps both objects and morphisms. It must preserve source, target,
-identities, and every defined composition. Mapping only concrete objects back
-to abstract objects is not enough: it cannot establish that a concrete change
-actually realizes the intended abstract transformation.
+`P` maps objects and morphisms and preserves source, target, identities,
+and every defined composition. The morphism map checks whether a concrete
+change realizes the intended abstract transformation.
 
-The native `ProjectionFunctor` interface is independent of Panproto. Its
-bounded checker accepts named finite abstract and concrete carriers and
-reports stable law names together with indices on both sides. An empty report
-is a complete result only when the supplied carriers are complete. A sampled
-or deliberately bounded carrier gives evidence within that declared scope,
-not a proof about unexamined values.
+The native `ProjectionFunctor` checker takes named finite abstract and
+concrete carriers and reports stable law names with indices on both
+sides. When those carriers are complete, a passing check covers all their
+values and compositions. With bounded or sampled carriers, it covers the
+reported scope.
 
 Projection and lifting answer different questions:
 
@@ -246,17 +225,15 @@ Projection and lifting answer different questions:
 - a cartesian or cocartesian lift additionally satisfies a universal
   factorization property.
 
-Neume does not call ordinary object construction a cartesian lift. When a
-model claims a fibration-like property, the registration must expose witnesses
-and a finite procedural checker for the exact existence, factorization, and
-uniqueness claims it makes. Selecting the least-cost admissible lift is a
-later optimization step, not part of the categorical definition.
+A registration that claims a fibration-like property must provide
+witnesses and a finite procedural checker for existence, factorization,
+and uniqueness. A later optimization step chooses a least-cost lift among
+those admitted.
 
 ## Preservation is capability-specific
 
-A realizer does not automatically understand every way musical structure can
-compose. It declares each supported capability, and each capability has its
-own preservation equations:
+A realizer declares the compositional operations it supports. Each
+capability has its own preservation equations.
 
 - sequential realization preserves temporal-media composition, declared
   support, and order;
@@ -265,9 +242,8 @@ own preservation equations:
   operad;
 - signal realization preserves zero, one, sum, product, and sampling.
 
-An unsupported capability produces an explicit diagnostic before a renderer is
-called. Neume never interprets an unfamiliar hierarchy or signal as an event
-list merely because events are available downstream.
+An unfamiliar hierarchy or signal produces a diagnostic before any
+renderer runs.
 
 These checks build on a valid projection and chosen-lift foundation, but they
 do not silently strengthen it. Passing binary sequential and parallel
@@ -303,10 +279,10 @@ by array position. Decorations and costs record such facts as retained
 identity, registral displacement, a split policy, or an instrument change.
 Fixed SATB is a constrained use of the same interface, not the universal case.
 
-## Hard feasibility and soft cost are different
+## Constraints and costs
 
-An impossible result is not merely expensive. A hard constraint either admits
-or rejects a candidate. Only admitted candidates receive soft costs.
+A hard constraint admits or rejects a candidate. Only admitted candidates
+receive soft costs.
 
 Neume's weighted-path algebra represents this explicitly:
 
@@ -324,11 +300,11 @@ invariant and the distributive equations pass the declared checker scope.
 Having a semiring of weights does not, by itself, turn arbitrary graph data
 into an enriched category.
 
-This precision matters for composers as much as for mathematicians. It means a
-forbidden range or unavailable bend cannot win because another policy weight
-was low, and it means ties reproduce the same result across runs.
+For example, a candidate with a forbidden range or an unavailable bend
+is rejected before costs are compared. Equal-cost candidates have a
+stable order across runs.
 
-## Panproto is a boundary, not the runtime representation
+## Panproto interchange
 
 Optimized Rust values are the representation used by semantic and runtime
 code. Panproto provides a structural interchange projection for the carrier
@@ -355,9 +331,9 @@ Round-trip tests make the boundary accountable. Unknown extensions are either
 preserved according to the declared protocol or rejected. They are never
 silently dropped.
 
-## Tradition-neutral does not mean tradition-poor
+## Vocabulary supplied by packages
 
-The kernel stays small so packages can be expressive.
+Each package supplies the musical vocabulary for its own theory.
 
 The bundled packages expose contrasting domain vocabularies. The tonal package
 offers spelling-aware sonorities, substitutions, PLR paths, and keyboard
@@ -368,18 +344,14 @@ cadence without lowering a tradition to a scale walk. The cyclic package
 models punctuation roles, density levels, and complementary parts without
 introducing chords.
 
-Those packages share identity, diagrams, regions, typed transforms,
-correspondence, realization, provenance, and inspection. They do not share a
-false universal vocabulary.
-
-This is the ergonomic bargain: a composer working inside a tradition should
-write concise high-level structure, while the expansion remains explicit,
-qualified, inspectable, and law-checked.
+All of these packages use shared interfaces for identity, diagrams,
+regions, typed transforms, correspondence, realization, provenance, and
+inspection.
 
 ## Prerelease consequences
 
-Neume has not been released. The architecture therefore favors one clean
-system over compatibility with repository-owned experiments.
+Neume is prerelease software. Repository examples move with the active
+language and schema.
 
 When a structural replacement lands:
 

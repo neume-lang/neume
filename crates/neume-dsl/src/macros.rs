@@ -21,7 +21,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::ast::{DoStmt, Expr, KwArg, MacroBody, Program, Stmt};
+use crate::ast::{DoStmt, Expr, KwArg, MacroBody, MatchCase, MatchPattern, Program, Stmt};
 use crate::schedule::ScheduleError;
 
 /// Hard cap on recursive macro expansion. Bumps from a self-
@@ -127,6 +127,53 @@ fn expand_expr(
         });
     }
     Ok(match e {
+        Expr::Lambda { span, params, body } => Expr::Lambda {
+            span: *span,
+            params: params.clone(),
+            body: Box::new(expand_expr(body, macros, depth + 1)?),
+        },
+        Expr::Invoke { span, callee, args } => Expr::Invoke {
+            span: *span,
+            callee: Box::new(expand_expr(callee, macros, depth + 1)?),
+            args: args
+                .iter()
+                .map(|arg| expand_expr(arg, macros, depth + 1))
+                .collect::<Result<_, _>>()?,
+        },
+        Expr::Variant {
+            span,
+            label,
+            payload,
+        } => Expr::Variant {
+            span: *span,
+            label: label.clone(),
+            payload: payload
+                .as_ref()
+                .map(|arg| expand_expr(arg, macros, depth + 1).map(Box::new))
+                .transpose()?,
+        },
+        Expr::Destructure {
+            span,
+            pat,
+            value,
+            body,
+        } => Expr::Destructure {
+            span: *span,
+            pat: pat.clone(),
+            value: Box::new(expand_expr(value, macros, depth + 1)?),
+            body: Box::new(expand_expr(body, macros, depth + 1)?),
+        },
+        Expr::WithInstance {
+            span,
+            name,
+            interface,
+            body,
+        } => Expr::WithInstance {
+            span: *span,
+            name: name.clone(),
+            interface: interface.clone(),
+            body: Box::new(expand_expr(body, macros, depth + 1)?),
+        },
         Expr::Call {
             func,
             args,
@@ -234,6 +281,23 @@ fn expand_expr(
             value: Box::new(expand_expr(value, macros, depth + 1)?),
             body: Box::new(expand_expr(body, macros, depth + 1)?),
         },
+        Expr::Match { scrutinee, cases } => Expr::Match {
+            scrutinee: Box::new(expand_expr(scrutinee, macros, depth + 1)?),
+            cases: cases
+                .iter()
+                .map(|case| {
+                    Ok(MatchCase {
+                        pat: case.pat.clone(),
+                        guard: case
+                            .guard
+                            .as_ref()
+                            .map(|guard| expand_expr(guard, macros, depth + 1))
+                            .transpose()?,
+                        body: expand_expr(&case.body, macros, depth + 1)?,
+                    })
+                })
+                .collect::<Result<_, ScheduleError>>()?,
+        },
         Expr::Do { body } => Expr::Do {
             body: body
                 .iter()
@@ -263,6 +327,63 @@ fn expand_expr(
 /// that shadow.
 fn substitute(e: &Expr, bindings: &BTreeMap<String, Expr>) -> Expr {
     match e {
+        Expr::Lambda { span, params, body } => {
+            let mut scope = bindings.clone();
+            for param in params {
+                scope.remove(&param.name);
+            }
+            Expr::Lambda {
+                span: *span,
+                params: params.clone(),
+                body: Box::new(substitute(body, &scope)),
+            }
+        }
+        Expr::Invoke { span, callee, args } => Expr::Invoke {
+            span: *span,
+            callee: Box::new(substitute(callee, bindings)),
+            args: args.iter().map(|arg| substitute(arg, bindings)).collect(),
+        },
+        Expr::Variant {
+            span,
+            label,
+            payload,
+        } => Expr::Variant {
+            span: *span,
+            label: label.clone(),
+            payload: payload
+                .as_ref()
+                .map(|arg| Box::new(substitute(arg, bindings))),
+        },
+        Expr::Destructure {
+            span,
+            pat,
+            value,
+            body,
+        } => {
+            let mut scope = bindings.clone();
+            remove_pattern_bindings(pat, &mut scope);
+            Expr::Destructure {
+                span: *span,
+                pat: pat.clone(),
+                value: Box::new(substitute(value, bindings)),
+                body: Box::new(substitute(body, &scope)),
+            }
+        }
+        Expr::WithInstance {
+            span,
+            name,
+            interface,
+            body,
+        } => {
+            let mut scope = bindings.clone();
+            scope.remove(name);
+            Expr::WithInstance {
+                span: *span,
+                name: name.clone(),
+                interface: interface.clone(),
+                body: Box::new(substitute(body, &scope)),
+            }
+        }
         Expr::Identifier { name, .. } => {
             if let Some(v) = bindings.get(name) {
                 v.clone()
@@ -343,7 +464,42 @@ fn substitute(e: &Expr, bindings: &BTreeMap<String, Expr>) -> Expr {
                 body: Box::new(substitute(body, &inner_bindings)),
             }
         }
+        Expr::Match { scrutinee, cases } => Expr::Match {
+            scrutinee: Box::new(substitute(scrutinee, bindings)),
+            cases: cases
+                .iter()
+                .map(|case| {
+                    let mut scope = bindings.clone();
+                    remove_pattern_bindings(&case.pat, &mut scope);
+                    MatchCase {
+                        pat: case.pat.clone(),
+                        guard: case.guard.as_ref().map(|guard| substitute(guard, &scope)),
+                        body: substitute(&case.body, &scope),
+                    }
+                })
+                .collect(),
+        },
         other => other.clone(),
+    }
+}
+
+fn remove_pattern_bindings(pat: &MatchPattern, scope: &mut BTreeMap<String, Expr>) {
+    match pat {
+        MatchPattern::Identifier { name } => {
+            scope.remove(name);
+        }
+        MatchPattern::Record { fields } => {
+            for field in fields {
+                remove_pattern_bindings(&field.pat, scope);
+            }
+        }
+        MatchPattern::Tuple { items } => {
+            for item in items {
+                remove_pattern_bindings(item, scope);
+            }
+        }
+        MatchPattern::Variant { payload, .. } => remove_pattern_bindings(payload, scope),
+        _ => {}
     }
 }
 

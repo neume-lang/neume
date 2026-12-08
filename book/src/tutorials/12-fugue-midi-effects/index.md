@@ -1,10 +1,9 @@
 # Compose a fugue one entry at a time
 
-A fugue starts with a *subject*, a phrase that the other voices take up.
-Suppose the soprano plays the subject on A and the alto takes it up on E.
-On their own these are just two versions of a melody. What I want to hear
-is the moment when the alto comes in and the soprano has something else to
-sing against it.
+A fugue begins with a *subject*, a phrase the other voices take up. Give
+the subject to the soprano on A and start the alto's answer on E. Let
+the soprano sing a new melody over the answer so you can hear both
+voices at the alto's entrance.
 
 Remember the bass phrase in the microhouse study, where we used `>>` to put
 one pattern after another. We'll use it here to put a bar of music after a

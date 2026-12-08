@@ -1,9 +1,8 @@
 # Generate an olog of a registry
 
-An *olog* gives names to concepts and to the relationships between
-them. For instance, it lets us ask how an album is related to a
-title. We'll start with the registry because we can ask that question
-without opening a score.
+An *olog* names concepts and their relationships. Query the workspace
+registry to see how it links an album to its title, or query a
+realization to trace a note to its source.
 
 ## Workspace olog
 
@@ -24,9 +23,8 @@ neume olog architecture-path realization-to-provenance
 neume olog architecture-path registry-to-package
 ```
 
-These give names and paths in the structural architecture. To ask
-which source entity produced a particular part of a realization,
-supply the result and its entity ID.
+To trace part of a realization to its source, supply the result file and
+the entity ID.
 
 ```console
 neume olog query realizes --result realization.json --source entity1:SOURCE_ID

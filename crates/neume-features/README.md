@@ -8,10 +8,8 @@ other axes in Neume recipes and genre entries.
 
 ## Purpose
 
-A genre can name a particular grouping of pulses along one axis and a
-particular pitch organization along another. A `RhythmFeatures` record can
-express the cycle length, grouping and accents while a `PitchFeatures`
-record carries tuning-related properties separately.
+A genre can group pulses in a `RhythmFeatures` record with a cycle length
+and accents. Its `PitchFeatures` record stores tuning and other pitch choices.
 
 ## Highlights
 

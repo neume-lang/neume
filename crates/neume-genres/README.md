@@ -9,11 +9,9 @@ study.
 
 ## Purpose
 
-You can take the timing of a microhouse groove and choose the bass recipe
-separately. Each belongs to a named lookup. The merge policy
-decides what to do when both inputs specify the same feature. For packages
-such as counterpoint, the registry also names the available structural
-operations and rule families.
+Select a microhouse groove and a bass recipe independently. When two
+inputs set the same feature, the merge policy resolves the conflict.
+The counterpoint registry also names structural operations and rule families.
 
 ## Highlights
 

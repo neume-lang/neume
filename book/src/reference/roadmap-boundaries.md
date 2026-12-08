@@ -1,24 +1,23 @@
 # Feature availability
 
-Start here when a workflow depends on an audio device, a second application,
-or a network service. Match the requirements to the setup you intend to use.
-The feature map points to the syntax, settings, and commands for each topic.
+Check the host, device, or service requirements before connecting a
+Neume score to another system.
 [Feature map](feature-map.md)
 
 ## Installed and external capabilities
 
 The CLI, TUI, Python package, and VS Code extension each have a distribution
 target and version. Live audio and MIDI use the devices selected in your
-profile. A CLAP or VST3 workflow also needs the actual plugin installed on
-the host. To try a score before configuring devices, render it to WAV.
+profile. Install the CLAP or VST3 plugin on the host that will load it.
+To try a score before configuring devices, render it to WAV.
 [Release artifacts](release-artifacts.md) ·
 [Audio profiles](audio-profiles.md) ·
 [Plugin hosting](../how-to/host-plugins.md) ·
 [Your first sound](../tutorials/01-first-sound.md)
 
 The Max for Live example sends Live transport state to Neume over OSC.
-The optional Link provider supports a separate tempo and phase workflow
-and can share audio with a compatible peer. Editing a Live Set through an
+The optional Link provider synchronizes tempo and phase and can share
+audio with a compatible peer. Editing a Live Set through an
 Ableton Extension requires a supported Extension build. Use the transport
 guide to choose the interface for your version of Live.
 [Live transport](../how-to/control-neume-from-ableton-live.md) ·
@@ -26,8 +25,7 @@ guide to choose the interface for your version of Live.
 
 The Pure Data vanilla example takes control messages and returns status.
 SuperCollider can render an exported score or receive a live schedule
-through a running SuperCollider session. Each guide gives the version,
-setup, and observable result for its workflow.
+through a running SuperCollider session. Check each guide for the tested versions and setup.
 [Pure Data](../how-to/use-pure-data.md) ·
 [SuperCollider](../how-to/use-supercollider.md)
 
@@ -45,7 +43,9 @@ adapters prepare cards, recordings, and listen records. Sending those
 records to a live service needs a publishing account and the appropriate
 authorization for that action. [Score sharing](score-sharing.md)
 
-Controller workflows use MIDI or a device profile. The Daisy and
+Controller workflows use MIDI ports and device profiles. The native
+runtime also reads calibrated CV from DC-coupled audio interfaces.
+Both inputs can drive a macro at the start of a bar. The Daisy and
 Arduino examples are source builds under hardware evaluation.
 [MIDI input](../how-to/route-midi-in.md) ·
 [Device profiles](device-profiles.md) ·

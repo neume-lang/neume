@@ -1010,6 +1010,30 @@ mod tests {
     }
 
     #[test]
+    fn editing_only_a_stateful_cc_mapping_uses_a_full_reload() {
+        const SCORE: &str = r#"voice a on default = "60"
+input knobs : midi 'Controller'
+route knobs cc 74 -> default.feedback using curve
+"#;
+        let old = neume_dsl::parse(&format!(
+            "{SCORE}curve(previous: Integer, input: Integer) = (previous, input)\n"
+        ))
+        .unwrap();
+        let new = neume_dsl::parse(&format!(
+            "{SCORE}curve(previous: Integer, input: Integer) = (input, previous)\n"
+        ))
+        .unwrap();
+        let old_schedule = neume_dsl::schedule(&old).unwrap();
+        let new_schedule = neume_dsl::schedule(&new).unwrap();
+        let delta = diff(&old_schedule, &new_schedule);
+        assert!(delta.is_identity());
+        let old_session = crate::from_program(&old, "same").unwrap();
+        let new_session = crate::from_program(&new, "same").unwrap();
+        assert!(!session_matches_delta(&old_session, &new_session, &delta));
+        assert_eq!(new_session.routes[0].cc_state, 0);
+    }
+
+    #[test]
     fn crossfade_steps_ramp_velocities_then_reach_endpoint() {
         let old = schedule(&[("voice", &[60, 61])]);
         let new = schedule(&[("voice", &[62, 63])]);

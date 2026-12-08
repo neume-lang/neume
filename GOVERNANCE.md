@@ -1,9 +1,8 @@
 # Neume Governance
 
-Neume is an unreleased project under active architectural development. This
-governance model favors documented technical decisions and clean prerelease
-changes. It does not create compatibility rights or promise that a proposal
-will be accepted.
+Neume is in prerelease development. This policy sets the process for
+technical decisions, including breaking changes. Anyone can submit a
+proposal for review under that process.
 
 ## Principles
 
@@ -12,7 +11,7 @@ Project decisions should:
 - serve musicians and composers without treating one tradition as universal;
 - preserve coherent abstractions and explicit dependency direction;
 - prefer a clean breaking change over prerelease compatibility scaffolding;
-- wire sound existing abstractions instead of discarding them for convenience;
+- reuse existing abstractions when they satisfy the requirements;
 - include tests, documentation, migration of repository-owned material, and
   deletion of superseded paths;
 - separate evidence from aspiration; and
@@ -72,11 +71,10 @@ Material decisions include language semantics, public APIs, persistence,
 security or conduct policy, crate ownership, release process, maintainer
 appointments, and decisions that substantially constrain future architecture.
 
-The preferred process is reasoned consensus. Consensus does not require every
-participant to prefer the result. It requires that important objections are
-heard and the decision record explains why the selected option best satisfies
-the stated constraints. If consensus is not available, a non-conflicted
-maintainer decides and records both the decision and dissent.
+Seek consensus. The decision record should address material objections
+and explain which option best meets the stated constraints. If consensus
+is unavailable, a non-conflicted maintainer makes the decision and
+records any dissent.
 
 ## Conflicts of interest
 

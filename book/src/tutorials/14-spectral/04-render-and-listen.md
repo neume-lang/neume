@@ -1,8 +1,8 @@
 # Hear the longer process
 
-In *Inharmonic Breath*, there are six partials and four control points.
-I'd listen first for the bass of the opening, since that gives you a
-pitch to hold onto as you try to hear the motion above it.
+*Inharmonic Breath* has six partials and four retuning points. Listen
+for the lowest partial first and use it as a reference for the moving
+pitches above it.
 
 ## Hear the opening
 
@@ -35,10 +35,9 @@ patch of your choice. If you're comparing tuning by ear, play the two
 versions with the same waveforms and amplitudes. Otherwise, some of
 what you'll hear comes from the instrument you choose.
 
-Try moving the first changed point later in the Rust example. The wave
-reaches the same ratio at that point. What you can listen for is whether
-a slower change makes it easier to follow that component through the
-sound.
+Move the first changed point later in the Rust example and render it
+again. Compare how clearly you can follow the partial when it takes
+longer to reach the same ratio.
 
 [Complete Neume source](https://github.com/neume-lang/neume/blob/main/examples/book/spectral/inharmonic-breath.neu) ·
 [Rust renderer](https://github.com/neume-lang/neume/blob/main/crates/neume-book-tests/tests/spectral_tutorial.rs)

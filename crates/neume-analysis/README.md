@@ -8,9 +8,8 @@ counts, onset density, or contour.
 
 ## Purpose
 
-To compare two patterns by pitch-class counts, use the same analyzer and
-context for both. This gives the two vectors
-the same coordinates, so a later distance calculation compares like with like.
+Use the same analyzer and context when comparing pitch-class counts.
+A distance calculation then compares the same pitch classes in both vectors.
 
 ## Highlights
 

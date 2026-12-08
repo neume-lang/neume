@@ -1,9 +1,8 @@
 # Build one continuous glide and realize it three ways
 
-Suppose we hold middle C for two bars. We could stop it and play C
-sharp, or we could bend it the whole way there. I'd like to hear the
-bend against a recording of the unchanged note. Start with the file
-that plays MIDI 60 on its own.
+Hold middle C for two bars, then compare it with a version that bends
+continuously to C sharp. Start with the file that plays MIDI 60 on its
+own.
 
 ```sh
 neume play examples/book/pitch-gesture/01-steady-note.neu \
@@ -12,10 +11,9 @@ neume play examples/book/pitch-gesture/01-steady-note.neu \
 
 ## Add a pitch curve
 
-A *pitch gesture* gives the change in pitch relative to the note the
-voice is already playing. I'll use `:meend` with a depth of one degree.
-The file uses `12tet`, so this moves from C to C sharp. Replace the
-voice declaration with the following. Use the same bus and section.
+A *pitch gesture* moves from the pitch the voice is already playing. A
+`:meend` with a depth of one degree bends C to C sharp in `12tet`.
+Replace the voice declaration and keep its bus and section.
 
 ```neume
 voice continuous_glide on lead = "60" |> ornament(:meend, depth=1)
@@ -45,12 +43,10 @@ neume export -i examples/book/pitch-gesture/continuous-glide.neu \
   -o continuous-glide-mpe.mid -f mpe
 ```
 
-Imagine trying to hold a second note steady while the C bends. In
-ordinary MIDI, every sounding note on the same channel gets the same
-bend. With MPE, the gliding note has a member channel of its own, so
-notes assigned elsewhere can stay put. For an isolated note like this
-one, both can play the glide once the receiving synth is set up for
-the messages it gets.
+Ordinary MIDI bends every sounding note on the channel. MPE can put the
+gliding note on a member channel of its own to keep other notes steady.
+Either export plays this isolated glide when the receiving synth is
+configured for its messages.
 
 To follow what Neume sends in each case, read the focused test. It
 checks the built-in synth, MIDI with an isolated channel, and MPE

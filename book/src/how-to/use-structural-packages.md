@@ -1,10 +1,8 @@
 # Build and realize structure with a package
 
-Suppose you've written a chord progression and want a keyboard part
-that keeps each line within an instrument's register. A *realization*
-chooses concrete events from the possibilities admitted by the
-progression and a policy. I'll use the tonal package because we can
-change just the register and compare the two results.
+A *realization* chooses playable notes from a chord progression under a
+policy. Use the tonal package to constrain a keyboard part to a register,
+then listen to what changes when you lower its upper limit.
 
 ## Import only the vocabulary you intend to use
 
@@ -19,17 +17,15 @@ second = first |> plr(generator=:parallel, spelling=:flats)
 ```
 
 `chord_symbol` gives the plan a sonority. `plr` maps that sonority
-to another one. The `exposing` list lets us call the operations
-without `tonal` in front of them. If two packages expose the same name,
-keep the qualifiers at their call sites.
+to another one. Names in `exposing` can be called unqualified. Add package qualifiers at
+the call sites when two packages expose the same name.
 
 ## Express constraints and preferences at the plan boundary
 
 Find `keyboard_plan` in the example. `low=48` and `high=84` bound
 the register. `voices=4` asks for four notes and `texture=:drop2`
 selects the candidate voicing family. Try changing `high` to `76`.
-The chords you supplied are the same. What changes is the set of
-permitted voicings.
+Lowering the ceiling rules out voicings with notes above MIDI pitch 76.
 
 ## Compile before auditioning
 
@@ -66,10 +62,10 @@ neume inspect provenance result.json --entity entity1:CONCRETE_ID
 
 ## Anchor before re-realizing
 
-If a voicing sounds right in one place and you want to revise the rest,
-give the next realization request a `neume_realize::RealizationAnchor`
-for the entity and voice you want to keep. The solver can then choose
-the other notes around it. [The realization boundary](../explanation/realization-boundary.md)
+To retain a note while revoicing the rest, pass a
+`neume_realize::RealizationAnchor` for its entity and voice to the next
+request. The solver treats that assignment as fixed.
+[The realization boundary](../explanation/realization-boundary.md)
 
 ## Export concrete material
 

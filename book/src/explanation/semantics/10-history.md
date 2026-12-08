@@ -1,9 +1,9 @@
 # History and three-way merge
 
-The composition history is a facade over `panproto-vcs`. Revisions form a
-content-addressed DAG, and branch integration delegates to Panproto's
-three-way schema merge. This workspace does not independently check the
-universal property required to call that merge a categorical pushout.
+`panproto-vcs` stores composition revisions in a content-addressed DAG
+and performs three-way schema merge. The locally checked contract covers
+merge behavior. Verifying a categorical pushout would also require the
+universal property for mediating morphisms.
 
 ## Surface
 
@@ -115,9 +115,8 @@ semantic kind of each node. Conflict reporting therefore names the actual
 structure, policy, transform, or override rather than reducing the conflict to
 an anonymous source line.
 
-When the modifications are compatible, the merge proceeds without manual
-intervention. Conflict-free behavior is useful operational evidence, but it is
-not by itself a proof of a unique universal mediating morphism.
+Compatible changes merge automatically. The tests check this behavior on
+structural fixtures.
 
 ## Blame
 

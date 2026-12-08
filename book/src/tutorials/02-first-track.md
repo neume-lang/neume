@@ -1,15 +1,13 @@
 # Your first track
 
-We left two beats empty in [our first bar](01-first-sound.md). Suppose
-we fill those beats with a snare and play the whole thing four times.
-We already know how to make a second pattern. What's new here is
-that two voices can play patterns at the same time. Make a copy of
-`hello.neu` called `first-track.neu` so you can compare the two.
+Play the kick from [Your first sound](01-first-sound.md) under a snare
+on beats 2 and 4, then repeat the bar four times. Copy `hello.neu` to
+`first-track.neu` before adding the new voice.
 
 ## Repeat a bar
 
-I want to use the same kick bar more than once, so I'll give it a
-name with `let`. Replace the previous voice line with these two lines.
+Give the kick bar a name with `let` and pass it to `repeat`. Replace the
+previous voice declaration with these two lines.
 
 ```neume
 let kick_bar = "bd ~ bd ~"
@@ -35,12 +33,11 @@ the same destination, `drums`.
 voice snare on drums = "~ sd ~ sd" |> repeat(4)
 ```
 
-Now there are two voices to listen for in any given bar. If you move a
-rest in the snare pattern, which kicks change? Try it, then restore the
-alternation.
+Move a rest in the snare pattern and listen again. The snare shifts
+while the kick stays on beats 1 and 3. Restore the snare before adding
+the hats.
 
-Here's another way of getting some regular attacks. Add a voice for
-the closed hi-hat.
+Add a closed hi-hat on every eighth note.
 
 ```neume
 voice hats on drums = "hh*8" |> repeat(4)
@@ -63,10 +60,8 @@ instrument bass_synth = synth :bass
 voice bass on bass_synth = "~ a2 ~ a2 ~ c3 ~ e3" |> repeat(4)
 ```
 
-Note that we now have eight tokens in the bass bar, so its rests and
-notes each take up half a beat. Try counting the same four beats you
-counted in the kick file. Each bass note sounds with a hat that falls
-between two beats.
+The bass bar has eight slots. Count four beats as you did for the kick.
+Each bass note sounds with a hi-hat on the offbeat.
 
 ```console
 neume parse first-track.neu

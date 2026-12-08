@@ -8,10 +8,9 @@ results.
 
 ## Purpose
 
-If a book example needs a change, first find its named region in `snippets.rs`
-or its tutorial test. Edit that source so mdBook and the test both use the
-same example. For instance, `register_device` appears in the how-to guide
-and runs against the public device registry.
+Edit a book example in its named region in `snippets.rs` or in its tutorial
+test. The device guide, for example, includes the `register_device`
+snippet that tests the public device registry.
 [Book test snippets](tests/snippets.rs) ·
 [Register a device](../../book/src/how-to/register-device.md)
 

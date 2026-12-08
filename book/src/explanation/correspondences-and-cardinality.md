@@ -1,15 +1,15 @@
 # Correspondence and changing cardinality
 
-A correspondence records which source entities are represented by which target
-entities. It is a relation, not an array zip and not necessarily a function.
+A correspondence is a relation between identified source and target
+entities. An entity may have zero, one, or several partners.
 
-That distinction lets Neume describe continuity when material splits, merges,
-enters, exits, doubles, or changes instrumentation.
+Use it to follow material as it splits, merges, enters, exits, doubles,
+or changes instrumentation.
 
 ## In plain terms
 
-If four voices become five, there is no correct way to pair them by position.
-The new voice may be:
+When a fifth voice enters, its position in the list gives no account of
+where it came from. It may be one of the following.
 
 - a split from one old voice;
 - an independent entry;
@@ -67,11 +67,11 @@ An isolated member is therefore meaningful. Dropping it from the carrier
 would erase the distinction between “present but unmatched” and “not part of
 this correspondence.”
 
-## Why a map is insufficient
+## Branches with several partners
 
-A map `source -> target` permits at most one target per source. It cannot
-represent split. A reverse map cannot represent merge. A pair of optional maps
-still struggles to preserve several alternatives and their evidence.
+A source can split into several targets, and several sources can merge
+into one target. A relation stores both cases and the evidence for each
+branch.
 
 A relation handles all of them uniformly. Stronger behavior can be recovered
 when it is actually present:
@@ -125,10 +125,10 @@ The bounded category-law checker can then examine:
 
 over a supplied finite object and morphism carrier.
 
-## Correspondence is not transformation
+## Transformation and correspondence
 
-A transformation creates or derives a target. A correspondence says how
-identified source and target entities relate after that target exists.
+A transformation derives a target. Once that target exists, a
+correspondence records how its identities relate to the source.
 
 Neither determines the other:
 
@@ -141,22 +141,21 @@ Neither determines the other:
 `RealizationResult` therefore stores both a concrete diagram and a
 `CorrespondenceRecord`, plus transform traces and derivation nodes.
 
-## Correspondence is not analysis
+## Analysis and correspondence
 
-An analysis asserts something about a region. A correspondence tracks identity
-across structures or stages. A chord label does not explain which concrete
-voice realizes which abstract member; that requires correspondence evidence.
+An analysis can assign a chord label to a region. To find which voice
+realizes an individual member of that chord, read the correspondence.
 
 Likewise, a one-to-many branch does not assert that a split is aesthetically
 appropriate. Hard constraints and policy decide admissibility and preference;
 provenance records the decision.
 
-## Motion analysis follows identity, not event order
+## Voice identity in motion analysis
 
-The old `VoiceLeadingSmoothness` analyzer averaged pitch intervals between
-adjacent entries in one flattened event vector. That was not voice leading:
-adjacent entries can be simultaneous members of a sonority, and the same
-voice can reappear after several unrelated entries.
+The old `VoiceLeadingSmoothness` analyzer compared neighboring pitches in
+a flattened event vector. Neighbors in that vector can belong to a single
+sonority, while successive notes in a voice can lie far apart in the
+vector.
 
 The clean replacement is `CorrespondenceMotion`. A package supplies separate
 source and target coordinates in an explicitly named unit, and the analyzer

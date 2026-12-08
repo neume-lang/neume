@@ -8,10 +8,9 @@ new events. It runs the component with bounded fuel and validates its output.
 
 ## Purpose
 
-To add a transform from a Wasm guest, put the guest and its manifest in the
-project, lock the files, and activate that pair. The example
-below declares one transform and one stateful generator. You can start
-from the WAT fixtures to see both exports exercised by host tests.
+Add a guest and its manifest to the project, generate a lock, then activate
+the locked component. The example declares a transform and a stateful
+generator. Host tests exercise both exports from the WAT fixtures.
 [Component fixtures](tests/fixtures/)
 
 ## Highlights
@@ -84,12 +83,10 @@ checks, ABI checks, resource checks, and duplicate checks.
 An application that uses `neume-app` can consume the activation with
 `ProjectExtensionActivation::into_parts` and pass the returned transform
 registry to `ApplicationCompositionRoot::assemble`. The other returned values
-are the generator registry and activation evidence. That evidence identifies
-kind, locked origin, ABI and manifest versions, license, permissions,
-capabilities, and the successfully applied sandbox trust boundary. It is not
-an executable registry. The generic application root retains only transform
-trait objects. It does not retain the extension host, Wasmtime, project
-metadata, or component paths.
+are the generator registry and activation evidence. The evidence records
+the component kind, locked origin, ABI and manifest versions, license,
+permissions, capabilities, and sandbox status.
+The generic application root retains only the transform trait objects.
 
 Verify the host and locked activation path with:
 

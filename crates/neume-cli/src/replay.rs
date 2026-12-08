@@ -29,7 +29,8 @@ pub fn run(args: &ReplayArgs) -> Result<(), CliError> {
         .map_err(|err| map_perf_log_err(&err))?;
     let source = std::fs::read_to_string(&args.source)?;
     let replay =
-        neume_live::perf_log::replay(&log, &source).map_err(|err| map_perf_log_err(&err))?;
+        neume_live::perf_log::replay_with_scheduler(&log, &source, neume_standard::schedule)
+            .map_err(|err| map_perf_log_err(&err))?;
     replay
         .write_midi(&args.output)
         .map_err(|err| map_perf_log_err(&err))?;

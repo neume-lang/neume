@@ -1,0 +1,25 @@
+@bpm 112
+
+bus pluck : synth 'epiano'
+voice pulse on pluck = "C4 ~ Eb4 ~ G4 ~ Bb4 ~"
+send repeats : delay time=0.375 feedback=0.28 mix=1
+send pluck -> repeats amount=-12
+section 'Pulse' bars 0..8 voices all
+
+effect pedal.read(): Integer
+effect echo.shape(Integer): Integer
+
+pedal_at(cc: Integer) = handler(pedal, read=fn() => resume(cc))
+cap_at(value: Integer, cap: Integer) = if value > cap then cap else value
+cap_feedback(cap: Integer) = handler(echo, Integer, shape=fn(value) => cap_at(resume(value), cap))
+
+with_pedal : Function[Integer, Function[Integer, Integer] !{pedal | rest}, Integer] !{| rest lacks pedal}
+with_pedal(cc, phrase) = handle(pedal_at(cc), phrase(0))
+
+feedback(offset: Integer) = perform echo.shape(perform pedal.read()) + offset
+delay_cc(cc: Integer) = handle(cap_feedback(95), with_pedal(cc, feedback))
+
+soundcheck = handle(cap_feedback(95), with_pedal(72, feedback))
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs cc 74 -> repeats.'feedback' using delay_cc

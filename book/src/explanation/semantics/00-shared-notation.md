@@ -1,6 +1,6 @@
 # Shared notation
 
-Symbols, judgement forms, and categorical conventions used across every chapter of the semantics.
+The tables define the symbols and judgement forms used in the semantics.
 
 ## Syntactic categories
 
@@ -18,9 +18,8 @@ Symbols, judgement forms, and categorical conventions used across every chapter 
 | $\mathsf{Ctx}$ | Typing contexts (name $\to$ Type). |
 | $\mathsf{Theta}$ ($\Theta$) | Theory contexts (axis $\to$ recipe binding). |
 
-We write syntactic categories with `\mathsf`. Bold symbols name semantic
-carriers or mathematical categories; the table states which is which so the
-typography is not mistaken for an implementation claim.
+Use `\mathsf` for syntactic categories. Bold symbols name semantic
+carriers or mathematical categories, as specified in the table.
 
 ## Semantic carriers and categorical notation
 
@@ -31,7 +30,7 @@ typography is not mistaken for an implementation claim.
 | $\mathbf{CwF}$ | The mathematical category-with-families setting used to explain dependent interpretation; Neume does not claim a complete CwF implementation. |
 | $\mathbf{Lens}$ | The mathematical category of lawful asymmetric lenses. A bridge belongs here only within the scope of its registered law evidence. |
 | $\mathsf{Pat}$ | The carrier of finite patterns. Its checked sequential and parallel operations are described below; no pattern category is assumed. |
-| $\mathsf{Genre}$ | The carrier of genre records. Current composition is a policy-indexed merge algebra, not a category of refinement arrows. |
+| $\mathsf{Genre}$ | The carrier of genre records. Composition uses a merge algebra indexed by conflict policy. |
 | $\mathsf{Bundle}$ | The carrier of recipe bundles. The current section/merge algebra does not establish a category or a fibration over genres. |
 | $\mathsf{Tick}$ | The additive monoid of integer tick offsets. |
 

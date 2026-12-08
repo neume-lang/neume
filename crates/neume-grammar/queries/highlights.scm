@@ -18,7 +18,7 @@
   "album" "all" "arc" "as" "at" "automate" "bar" "bars" "branch"
   "bus" "caps" "cc" "channel" "clap" "click" "command" "commit"
   "complement" "constraint" "controls" "control_protocol" "cue"
-  "curve" "cv" "cycle" "cycles" "device" "do" "else" "env" "export"
+  "curve" "cv" "cycle" "cycles" "device" "do" "downbeat" "else" "env" "export"
   "exports" "extends" "follow" "forever" "free" "from" "gongans"
   "group" "handler" "hold" "if" "import" "improv" "in" "input"
   "intensity" "into" "kernel" "launch" "layout" "transform" "let" "lfo"
@@ -29,7 +29,9 @@
   "slave" "solo" "state" "strategy" "submix" "surface" "synth"
   "tempo" "then" "theory" "tick" "to" "track" "trigger" "unmute"
   "voice" "voices" "volume" "weighted_choice" "where" "with"
-  "yield" "zoom" "use" "exposing"
+  "yield" "zoom" "use" "exposing" "signature"
+  "fn" "variant" "effect" "using" "lacks" "instance"
+  "check" "law"
 ] @keyword
 
 ; Directive heads (`@bpm`, `@key`, `@click`, ...).
@@ -42,7 +44,7 @@
 [
   "|>" ">>"
   "+" "-" "*" "/" "==" "!=" "<=" ">=" "<" ">"
-  "="
+  "=" "!"
   ".." "->" ":" "." "," ":="
 ] @operator
 
@@ -69,7 +71,27 @@
 (let_decl     name: (identifier) @function)
 (value_decl   name: (identifier) @function)
 (type_signature_decl name: (identifier) @function)
+(effect_decl instance: (identifier) @type operation: (identifier) @function)
+(effect_decl elaborator: (identifier) @function)
+(effect_law_decl instance: (identifier) @type name: (identifier) @function)
+(effect_law_decl left: (identifier) @function.call right: (identifier) @function.call)
+(handler_law_check instance: (identifier) @type name: (identifier) @function.call)
+(handler_law_check handler: (identifier) @function.call)
+(lens_law_check name: [(identifier) (qualified_ident)] @function.call)
+(lens_law_check "lens" @keyword)
+(instance_expr name: (identifier) @variable interface: (identifier) @type)
+(route_decl mapping: (identifier) @function.call)
+(module_signature name: (identifier) @type)
+(module_application name: (identifier) @type)
+(hole_expr name: (identifier) @variable)
+(lambda_expr (value_param name: (identifier) @variable.parameter))
+(variant_field name: (identifier) @constant)
+(record_pattern_field name: (identifier) @property)
 (macro_decl   name: (identifier) @function)
+(performance_macro name: (identifier) @function)
+(performance_macro step: [(identifier) (qualified_ident)] @function.call)
+(performance_route name: (identifier) @function.call)
+(performance_output lane: (identifier) @property)
 (cue_decl     name: (string)     @function)
 
 ; ---------------------------------------------------------------------------

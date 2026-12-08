@@ -1,9 +1,8 @@
 # 1. Route the kick
 
-We'll eventually have three kinds of drum events. I want the kick
-on a different synth from the hats and snare, and I want to be able
-to hear what that change does without editing any timings. We can
-do this with a *bus*, a named route to a particular destination.
+Give the kick its own synth and keep the hats and snare on the kit. A
+*bus* names the route from a voice to its destination. To hear what the
+destination changes, send the same kick pattern to both.
 
 ## Establish the pulse
 
@@ -34,18 +33,15 @@ bus kick_bus @ ch=11 : synth 'kick909_bus'
 voice kick on kick_bus = kick_bar |> repeat(4)
 ```
 
-The first line gives the route a channel and a synth preset. I've
-picked channel 11 for the kick. The second line sends it the same
-`kick_bar` we used above.
+`kick_bus` uses channel 11 and the `kick909_bus` preset. The voice sends
+it the same `kick_bar` as before.
 
 ```console
 neume play microhouse.neu --output bus-kick.wav --seconds 8
 ```
 
-You should be able to count the same beats over both files. Now
-listen to how long the low part of the sound lasts after each hit.
-Any difference here comes from what receives the events. We'll put
-the kit back in the next section and send it the hats.
+Count four beats over both files and listen for how long the low sound
+lasts after each hit. The rhythm is the same in each render.
 
 [Kick checkpoint on GitHub](https://github.com/neume-lang/neume/blob/main/examples/book/foundations/microhouse-01-kick.neu) ·
 [Next, delay the offbeat hats](02-drums.md) ·

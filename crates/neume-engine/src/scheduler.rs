@@ -396,6 +396,17 @@ pub struct DispatchedEvent {
     pub event: SchedEvent,
 }
 
+/// Locate a tick in the same half-open block used for scheduled events.
+#[must_use]
+pub fn frame_in_block(start: Ticks, end: Ticks, frames: u32, tick: Ticks) -> Option<u32> {
+    if !(start..end).contains(&tick) || frames == 0 {
+        return None;
+    }
+    let span = (end - start) as u64;
+    let offset = (tick - start) as u64;
+    Some(((offset * u64::from(frames)) / span).min(u64::from(frames - 1)) as u32)
+}
+
 /// A dispatched event and the materialization provenance carried by its queue
 /// entry.
 ///
@@ -579,8 +590,6 @@ impl Scheduler {
         if end <= start || block_size == 0 {
             return 0;
         }
-        let span_ticks = (end - start) as u64;
-        let span_frames = u64::from(block_size);
         let first = self.events.partition_point(|entry| entry.tick < start);
         let last = self.events.partition_point(|entry| entry.tick < end);
         let mut dropped = 0_u64;
@@ -593,17 +602,15 @@ impl Scheduler {
             // Linear interpolation; matches the transport's own
             // sample-rate-driven tick advance because both use the
             // current bpm/ppq.
-            let off = (tick - start) as u64;
-            let offset_frames = (off * span_frames)
-                .checked_div(span_ticks)
-                .map_or(0, |n| n.min(u64::from(block_size - 1)));
+            let offset_frames = frame_in_block(start, end, block_size, tick)
+                .expect("the dispatched range is inside the block");
             // Fall back to a transport-aware conversion when span_ticks
             // doesn't divide cleanly; this only matters for fractional
             // tempos and very small blocks.
             let _ = transport;
             out.push(DispatchEntry {
                 dispatch: DispatchedEvent {
-                    frame_offset: offset_frames as u32,
+                    frame_offset: offset_frames,
                     tick,
                     event: entry.entry.event,
                 },

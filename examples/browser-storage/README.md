@@ -1,9 +1,8 @@
 # Check project storage in Chromium
 
-Suppose you save a new revision, but the browser loses the worker
-before it finishes publishing that revision. The project should
-still open at the earlier revision. These fixtures arrange that
-interruption and check what remains readable.
+The fixtures interrupt saves in Chromium and verify that the previous
+revision still opens. They also test fallback when the latest revision
+refers to a missing or damaged asset.
 
 Run the script with Node 22 or later and a Chromium executable. It
 serves the fixture on loopback and starts Chromium with a temporary

@@ -1,29 +1,26 @@
 # Effect terms and handlers
 
-The handler-based evaluator represents sequential effectful programs with a
-free-monad-shaped term type and interprets them through composable handlers.
-The concrete `Term` implementation has bounded observational evidence for all
-three monad laws. It is not registered with the generic finite
-`neume-cat` monad checker because function-valued continuations do not have a
-useful structural equality; the effect tests instead compare complete
-effect/response traces and final results under deterministic handlers.
+The evaluator uses `Term` to represent a pure result or a pending
+request with a continuation. A handler supplies the response before
+evaluation follows the continuation. This is the shape of the free
+monad over sequential effect requests. The tests compare requests,
+responses, and the result under deterministic handlers.
 
 ## Effect signature
 
-`EffectFamily` currently has nine variants:
+`EffectFamily` has nine variants.
 
 ```text
 sched, transform, bridge, schema, kernel, recipe, bus, param, rand
 ```
 
-An effect stores a family, a string operation kind, and a
-`panproto_gat::ModelValue` argument payload. `effect_theory()` exposes one
-generic `perform_*` operation for each family. It does not embed the monad
-equations into that effect-signature theory.
+An `Effect` stores the family, a string operation kind, and a
+`panproto_gat::ModelValue` argument payload. `effect_theory()` exposes
+one generic `perform_*` operation per family. The family tag
+identifies the request. The installed handler interprets the
+operation kind.
 
 ## Term representation
-
-The actual representation is:
 
 ```rust,ignore
 pub enum Term<R> {
@@ -35,7 +32,8 @@ pub enum Term<R> {
 }
 ```
 
-`Term::bind` recursively composes a continuation through the `Impure` case:
+Binding applies the function to a pure result. For a pending request,
+it keeps the head effect and composes the function with the continuation.
 
 ```text
 bind(Pure(x), k) = k(x)
@@ -44,68 +42,68 @@ bind(Impure(e, c), k)
   = Impure(e, value -> bind(c(value), k))
 ```
 
-This is the familiar shape of a sequential free effect syntax. Calling it a
-certified free monad additionally requires an equality or observation
-principle for continuations and checks of all three monad laws for the concrete
-type.
-
 ## Current law evidence
 
-The unit tests in
-[`crates/neume-effect/src/term.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-effect/src/term.rs)
-cover:
+The unit tests in `neume-effect/src/term.rs` exercise left and right
+identity, the head effect through a bind, and reproducible random
+draws. The property tests in
+`neume-effect/tests/observational_laws.rs` generate bounded
+sequential terms and continuations across all nine families. They
+check left identity, right identity, and associativity by comparing
+the ordered effect and response trace and the final result. The
+same suite checks associativity and both identity laws for handler
+chains, including unhandled requests and terminal failures.
 
-- left identity for a pure term;
-- right identity for a pure-only term;
-- preservation of the head effect when binding an impure term; and
-- construction of a reproducible random-draw term.
-
-The property tests in
-[`crates/neume-effect/tests/observational_laws.rs`](https://github.com/neume-lang/neume/blob/main/crates/neume-effect/tests/observational_laws.rs)
-generate bounded sequential programs and continuations spanning all nine
-effect families. They check left identity, right identity, and associativity
-by comparing both the ordered effect/response trace and the final result.
-Separate generated tests check associativity and the two-sided
-`NeverHandler` identity for left-biased handler chains, including unhandled
-effects and terminal failures.
-
-The generic checker in `neume-cat` is still valuable: it checks Kleisli left
-identity, right identity, associativity, and the identity/composition
-definitions on a supplied finite base, wrapped carrier, and closed
-Kleisli-arrow carrier. The bundled `Option` model uses that checker. The
-`Term` evidence uses a different observation method appropriate to
-continuations and therefore does not claim exhaustive checking of every term,
-handler, or result type.
+The test domain is the generated terms and deterministic handlers.
+The observation compares the behavior of the continuation after a
+response. For the bundled `Option` model, the `neume-cat` checker
+checks the Kleisli laws over a supplied finite base, wrapped carrier,
+and closed arrow carrier.
+[Effect term source](https://github.com/neume-lang/neume/blob/main/crates/neume-effect/src/term.rs) ·
+[Observational law tests](https://github.com/neume-lang/neume/blob/main/crates/neume-effect/tests/observational_laws.rs)
 
 ## Handler interpretation
 
-A handler maps an `Effect` to either:
+A handler returns a `ModelValue`, an `Unhandled` result, or a
+`Failed` result. A chain responds to `Unhandled` by trying its next
+handler. It propagates a returned value or a failure. `NeverHandler`
+returns `Unhandled` for every request, making it an identity for
+left-biased fallback composition.
+[Handler composition evidence](https://github.com/neume-lang/neume/blob/main/docs/architecture/categorical-claims-audit.md)
 
-- a `ModelValue`;
-- an explicit “unhandled” result, so the next handler can try; or
-- a real execution failure.
+## Source-declared operations
 
-A chain tries its first handler and delegates only unhandled effects to the
-second. `NeverHandler` is the fallback that handles nothing. This structure is
-accurately described as a bounded, observationally tested left-biased
-handler-composition algebra. The workspace does not give handlers categorical
-source/target objects or implement `neume_cat::Category`, so the stronger
-phrase “category of handlers” is not justified by this evidence.
+A score can declare its own operation, such as
+`effect pedal.read(): Integer`. The DSL checks that request against
+the instance's signature and includes the instance in the enclosing
+function's effect row. An open row carries the caller's residual
+requests. When a request reaches a handler, its clause can resume the
+suspended computation with an answer and a branch-local state.
+The declared resumption limit can allow a clause to run several
+branches and combine their results into its answer.
 
-## What is intentionally not inferred
+The score compiler prepares these operations before playback.
+A handled pattern becomes scheduled musical material and a MIDI
+mapping becomes a table of values or transitions. The application
+attaches any foreign handler used during that preparation.
+[Checked effect rows and handlers](../../reference/checked-effects.md) ·
+[Rehearse effect handlers with a MIDI knob](../../how-to/rehearse-effect-handlers.md)
 
-- Sequential bind does not provide parallel/concurrent effect semantics.
-- No equations in the effect signature relate different effect families.
-- A family tag does not prove that every operation kind has a handler.
-- A trait implementation or “free by construction” comment is not a
-  substitute for the concrete law evidence recorded at registration.
+## Laws of a score's handlers
 
-The generalized architecture retains the useful handler separation while
-moving effect requirements into typed transform and realization declarations.
+For each input tuple in a `.neu` law check, preparation evaluates a
+pair of closed observations. Each starts with its own copy of the
+same initial handler state. The check compares their data results.
+To compare state changes, read the state in each observation and
+include it in the value you return. A foreign operation runs against
+the versioned provider binding used by the rest of the score.
 
-## See also
+The law covers the written domain. For a seven-bit MIDI mapping,
+the full integer range covers every possible incoming value.
+A stateful check can also supply the old level as an input. For
+example, the eight-step feedback law checks all 16,384 combinations
+of the old level and the current MIDI value.
+[Effect laws](../../reference/checked-effects.md#effect-laws) ·
+[Law-checked delay](https://github.com/neume-lang/neume/blob/main/examples/small/effects/law_checked_delay.neu)
 
-- [Reference: effect families](../../reference/effect-families.md)
-- [Effect terms and handlers](../effect-monad.md)
-- [Mathematical contracts](https://github.com/neume-lang/neume/blob/main/docs/architecture/categorical-claims-audit.md)
-- @plotkin2003algebraic
+[Effect families](../../reference/effect-families.md) · [Effect monad](../effect-monad.md) · @plotkin2003algebraic

@@ -776,6 +776,13 @@ fn show_macros(
                     .collect::<Vec<_>>()
                     .join(", ")
             )),
+            neume_dsl::Stmt::PerformanceMacroDecl { name, states, .. } => {
+                Some(if states.is_some() {
+                    format!("{name} (stateful performance)")
+                } else {
+                    format!("{name} (performance)")
+                })
+            }
             _ => None,
         })
         .collect();
@@ -787,6 +794,42 @@ fn show_macros(
         ctx.app
             .snapshot
             .push_message(format!("macros: {}", names.join(", ")), false);
+    }
+    for statement in &prog.statements {
+        let neume_dsl::Stmt::PerformanceRouteDecl {
+            name,
+            source,
+            controls,
+            ..
+        } = statement
+        else {
+            continue;
+        };
+        for control in controls {
+            let binding = neume_dsl::unparse::unparse_performance_control(control);
+            let timing = if control.cv.is_some() && control.downbeat != Some(true) {
+                " on downbeat"
+            } else {
+                ""
+            };
+            let level = control
+                .cv
+                .map(|cv| {
+                    ctx.app
+                        .runtime
+                        .as_ref()
+                        .and_then(|runtime| runtime.audio_input_level(cv.channel))
+                        .and_then(|sample| cv.measure(sample).map(|value| (sample, value)))
+                        .map_or_else(
+                            || " · awaiting capture".to_owned(),
+                            |(sample, value)| format!(" · input {sample:+.5}, gesture {value}"),
+                        )
+                })
+                .unwrap_or_default();
+            ctx.app
+                .snapshot
+                .push_message(format!("{name} [{source}] {binding}{timing}{level}"), false);
+        }
     }
     Ok(())
 }

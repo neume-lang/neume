@@ -1,0 +1,36 @@
+@bpm 108
+
+bus pluck : synth 'epiano'
+voice pulses on pluck = "C4 ~ E4 ~ A4 ~ G4 ~"
+send repeats : delay time=0.375 feedback=0.24 mix=0.5
+send pluck -> repeats amount=-11
+section 'Pulses' bars 0..8 voices all
+
+effect slew.push(Integer): Integer
+effect slew.read(): Integer
+
+step_up(current: Integer, target: Integer) = if target > current + 8 then current + 8 else target
+step_toward(current: Integer, target: Integer) = if target < current - 8 then current - 8 else step_up(current, target)
+glide(initial: Integer) = handler(slew, {state=initial}, push=fn(held, target) => resume(held, step_toward(held, target)), read=fn(held) => resume(held))
+
+observed(initial: Integer, target: Integer) = let before = perform slew.push(target) in (before, perform slew.read())
+limit(change: Integer) = if change < -8 then -8 else if change > 8 then 8 else change
+expected_step(initial: Integer, target: Integer) = (initial, initial + limit(target - initial))
+effect law slew.bounded_step = observed == expected_step
+check law slew.bounded_step using glide over [range(0, 127), range(0, 127)]
+
+slew_cc(previous: Integer, input: Integer) = let (before, level) = handle(glide(previous), observed(previous, input)) in (level, level)
+
+effect calibration.map(Integer, Integer, Integer): Integer
+calibrate = foreign_handler(calibration, 'org.neume.midi', 'range.v1')
+adjacent_cc(cc: Integer) = perform calibration.map(cc, 16, 110) <= perform calibration.map(cc + 1, 16, 110)
+never_decreases(cc: Integer) = true
+effect law calibration.monotone = adjacent_cc == never_decreases
+check law calibration.monotone using calibrate over [range(0, 126)]
+
+mix_cc(cc: Integer) = handle(calibrate, perform calibration.map(cc, 16, 110))
+
+# Delay depth. One knob, two response curves.
+input delay_dial : midi 'IAC Driver Bus 1'
+route delay_dial cc 74 -> repeats.'feedback' using slew_cc
+route delay_dial cc 74 -> repeats.'mix' using mix_cc

@@ -24,9 +24,9 @@ Within `request`, `operation` selects the fields for that command.
 | `transport` | `play`, `stop` | The application revision in the envelope orders transport commands |
 | `endpoint` | `write` | `expected_endpoint_revision`, the owner-defined `path`, and a typed `value` |
 
-Open and edit compile a draft before trying to admit it to the runtime. When
-the callback still owes a receipt, the command returns `pending` with the
-application `revision` and the `document_revision` awaiting settlement.
+Open and edit compile a draft before submitting it to the runtime. Until
+the callback acknowledges the change, the command reports `pending` with
+the application `revision` and the submitted `document_revision`.
 The application rejects further mutations while the source load is pending.
 Once the callback commits, the sounding document and endpoint namespace
 become available at their new owner revisions.
@@ -152,6 +152,6 @@ Application errors include a stable `error.data.kind`. Stale-command errors
 carry `current_application_revision`, `current_document_revision`, or
 `current_endpoint_revision` for the owner whose precondition failed.
 
-For mapped transport or mixer control, see the [OSC input edge](osc-control-input.md).
+[Map a transport or mixer control over OSC](osc-control-input.md).
 The [application port tests](https://github.com/neume-lang/neume/blob/main/crates/neume-control/tests/application_port.rs)
 exercise negotiation, owner revisions, realization evidence, and resync.

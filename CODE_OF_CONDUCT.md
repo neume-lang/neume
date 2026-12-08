@@ -4,8 +4,8 @@ Neume is an experimental music software project. Participation should be safe,
 respectful, and welcoming across differences in musical practice, culture,
 identity, experience, accessibility, and technical background.
 
-This policy applies now, while the project is prerelease, and applies equally
-to maintainers, reviewers, contributors, users, and guests.
+The policy applies during prerelease development to maintainers,
+reviewers, contributors, users, and guests alike.
 
 ## Expected conduct
 
@@ -39,8 +39,9 @@ The project does not accept:
   investigation; or
 - conduct that creates a credible risk to a participant's safety.
 
-Disagreement, criticism, and demanding technical review are not misconduct by
-themselves. Their manner, context, repetition, and effect matter.
+Disagreement, criticism, and demanding technical review are permitted.
+Assess possible misconduct in light of the manner, context, repetition,
+and effect of the behavior.
 
 ## Scope
 

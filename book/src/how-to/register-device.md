@@ -1,9 +1,8 @@
 # Register a device profile
 
-A *device profile* describes a piece of hardware that a score can use. It
-names the ports and gives the hardware's controls names you can use in the
-source. I'll use an Elektron Digitakt II and put the profile in the same
-workspace as the score.
+A *device profile* names a hardware device's ports and gives its controls
+names you can use in a score. The example uses an Elektron Digitakt II and
+keeps its profile in the score's workspace.
 
 ## Author the profile
 
@@ -55,8 +54,7 @@ register the same profile directly.
 ## Use in `.neu`
 
 The `device` line gives the profile instance a short name, `dt2`. The bus
-uses that instance to send notes. Here I'm overriding the instance's channel
-so the score can choose the track it plays.
+uses that instance to send notes. The bus overrides the instance's channel to choose a track on the Digitakt.
 
 ```neume
 device dt2 = elektron.digitakt_ii { channel=1 }

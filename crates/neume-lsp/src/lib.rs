@@ -31,7 +31,7 @@ const TOKEN_TYPES: [&str; 8] = [
     "enumMember",
 ];
 
-const DECLARATION_KINDS: [&str; 21] = [
+const DECLARATION_KINDS: &[&str] = &[
     "album_decl",
     "bus_decl",
     "constraint_decl",
@@ -46,6 +46,8 @@ const DECLARATION_KINDS: [&str; 21] = [
     "markov_decl",
     "mod_decl",
     "module_decl",
+    "module_signature",
+    "module_application",
     "record_decl",
     "scene_decl",
     "solver_decl",
@@ -64,7 +66,10 @@ pub fn run_stdio() -> io::Result<()> {
     let composition = neume_standard::standard().map_err(|error| {
         io::Error::other(format!("package registry initialization failed: {error}"))
     })?;
-    let mut server = Server::new(composition.packages().clone());
+    let mut server = Server::with_runtime_providers(
+        composition.packages().clone(),
+        composition.runtime_providers().clone(),
+    );
     let stdin = io::stdin();
     let stdout = io::stdout();
     serve(&mut server, stdin.lock(), stdout.lock())
@@ -100,15 +105,25 @@ struct Outcome {
 
 struct Server {
     registry: RegistrySnapshot,
+    providers: neume_dsl::RuntimeProviders,
     documents: BTreeMap<String, Document>,
     workspace: Option<WorkspaceIndex>,
     shutdown_requested: bool,
 }
 
 impl Server {
+    #[cfg(test)]
     fn new(registry: RegistrySnapshot) -> Self {
+        Self::with_runtime_providers(registry, neume_dsl::RuntimeProviders::new())
+    }
+
+    fn with_runtime_providers(
+        registry: RegistrySnapshot,
+        providers: neume_dsl::RuntimeProviders,
+    ) -> Self {
         Self {
             registry,
+            providers,
             documents: BTreeMap::new(),
             workspace: None,
             shutdown_requested: false,
@@ -138,7 +153,13 @@ impl Server {
             }
             Some("textDocument/didOpen") => {
                 if let Some((uri, version, text)) = open_params(&params) {
-                    let document = Document::new(uri.clone(), version, text, &self.registry);
+                    let document = Document::with_runtime_providers(
+                        uri.clone(),
+                        version,
+                        text,
+                        &self.registry,
+                        &self.providers,
+                    );
                     notifications.push(publish_diagnostics(&uri, &document));
                     self.documents.insert(uri, document);
                 }
@@ -149,7 +170,13 @@ impl Server {
             }
             Some("textDocument/didChange") => {
                 if let Some((uri, version, text)) = change_params(&params) {
-                    let document = Document::new(uri.clone(), version, text, &self.registry);
+                    let document = Document::with_runtime_providers(
+                        uri.clone(),
+                        version,
+                        text,
+                        &self.registry,
+                        &self.providers,
+                    );
                     notifications.push(publish_diagnostics(&uri, &document));
                     self.documents.insert(uri, document);
                 }
@@ -175,6 +202,22 @@ impl Server {
             Some("textDocument/hover") => self.with_document(&params, |document, position| {
                 Ok(document.hover(position, &self.registry))
             }),
+            Some("textDocument/codeAction") => {
+                let Some(uri) = text_document_uri(&params) else {
+                    return error_outcome(id, -32602, "code actions require textDocument.uri");
+                };
+                let range = params.get("range");
+                let start =
+                    position_param(&json!({"position": range.and_then(|r| r.get("start"))}));
+                let end = position_param(&json!({"position": range.and_then(|r| r.get("end"))}));
+                start.and_then(|start| {
+                    end.map(|end| {
+                        self.documents
+                            .get(uri)
+                            .map_or_else(|| json!([]), |document| document.hole_actions(start, end))
+                    })
+                })
+            }
             Some("textDocument/completion") => self.with_document(&params, |document, _| {
                 Ok(document.completions(&self.registry, self.workspace.as_ref()))
             }),
@@ -320,6 +363,7 @@ fn initialize_result() -> Value {
                 "save": {"includeText": false}
             },
             "hoverProvider": true,
+            "codeActionProvider": {"codeActionKinds": ["quickfix"]},
             "completionProvider": {
                 "resolveProvider": false,
                 "triggerCharacters": [".", ":", "@", "|"]
@@ -389,8 +433,25 @@ struct Document {
 }
 
 impl Document {
+    #[cfg(test)]
     fn new(uri: String, version: i64, source: String, registry: &RegistrySnapshot) -> Self {
-        let (program, expanded, diagnostics) = analyze(&source, registry);
+        Self::with_runtime_providers(
+            uri,
+            version,
+            source,
+            registry,
+            &neume_dsl::RuntimeProviders::new(),
+        )
+    }
+
+    fn with_runtime_providers(
+        uri: String,
+        version: i64,
+        source: String,
+        registry: &RegistrySnapshot,
+        providers: &neume_dsl::RuntimeProviders,
+    ) -> Self {
+        let (program, expanded, diagnostics) = analyze(&source, registry, providers);
         let syntax = SyntaxIndex::new(uri, &source);
         Self {
             version,
@@ -406,22 +467,34 @@ impl Document {
         let Some(byte) = position_to_byte(&self.source, position) else {
             return Value::Null;
         };
+        if let Some(goal) = self
+            .expanded
+            .iter()
+            .flat_map(|program| &program.holes)
+            .find(|goal| (goal.span.start as usize..goal.span.end as usize).contains(&byte))
+        {
+            return json!({
+                "contents": {"kind": "plaintext", "value": goal.to_string()},
+                "range": lsp_range(&self.source, goal.span),
+            });
+        }
         let Some(word) = self.syntax.word_at(byte) else {
             return Value::Null;
         };
+        let qualified = self.syntax.qualified_word(word, &self.source);
 
-        if let Some((_, expression)) = self.expanded.as_ref().and_then(|expanded| {
+        if let Some((name, expression)) = self.expanded.as_ref().and_then(|expanded| {
             expanded
                 .definitions
                 .iter()
-                .find(|(name, _)| name.as_str() == word.text.as_str())
+                .find(|(name, _)| name == qualified.unwrap_or(&word.text))
         }) {
             return json!({
                 "contents": {
                     "kind": "markdown",
                     "value": format!(
                         "```neume\n{} : {}\n```\n\nStable core identity: `{}`",
-                        word.text, expression.ty, expression.id
+                        name, expression.ty, expression.id
                     )
                 },
                 "range": lsp_range(&self.source, word.span)
@@ -467,6 +540,33 @@ impl Document {
             });
         }
         Value::Null
+    }
+
+    fn hole_actions(&self, start: Position, end: Position) -> Value {
+        let Some((start, end)) =
+            position_to_byte(&self.source, start).zip(position_to_byte(&self.source, end))
+        else {
+            return json!([]);
+        };
+        let fixes = self
+            .expanded
+            .iter()
+            .flat_map(|program| &program.holes)
+            .filter(|goal| (goal.span.start as usize) <= end && start < goal.span.end as usize)
+            .flat_map(|goal| {
+                goal.bindings.iter().filter(|(name, ty)| {
+                    *ty == &goal.expected && name.split('.').all(valid_identifier)
+                }).take(12).map(|(name, _)| json!({
+                    "title": format!("Fill ?{} with {name}", goal.name),
+                    "kind": "quickfix",
+                    "edit": {"documentChanges": [{
+                        "textDocument": {"uri": self.syntax.uri, "version": self.version},
+                        "edits": [{"range": lsp_range(&self.source, goal.span), "newText": name}],
+                    }]},
+                }))
+            })
+            .collect::<Vec<_>>();
+        json!(fixes)
     }
 
     fn completions(
@@ -575,6 +675,29 @@ impl Document {
         let Some(word) = self.syntax.word_at(byte) else {
             return Value::Null;
         };
+        if self.is_typed_member(word) {
+            let Some(name) = self.syntax.qualified_word(word, &self.source) else {
+                return Value::Null;
+            };
+            let declaration = self
+                .expanded
+                .iter()
+                .flat_map(|program| &program.definitions)
+                .find(|(key, _)| key == name)
+                .and_then(|(_, member)| {
+                    self.syntax.definitions.iter().find(|definition| {
+                        definition.text == word.text
+                            && member.span.start <= definition.span.start
+                            && definition.span.end <= member.span.end
+                    })
+                });
+            return declaration.map_or(Value::Null, |definition| {
+                json!({
+                    "uri": self.syntax.uri,
+                    "range": lsp_range(&self.source, definition.span)
+                })
+            });
+        }
         if let Some(definition) = self
             .syntax
             .definitions
@@ -608,6 +731,9 @@ impl Document {
         let Some(word) = self.syntax.word_at(byte) else {
             return Value::Array(Vec::new());
         };
+        if self.is_typed_member(word) {
+            return Value::Array(Vec::new());
+        }
         let definition_spans = self
             .syntax
             .definitions
@@ -641,11 +767,12 @@ impl Document {
         let Some(word) = self.syntax.word_at(byte) else {
             return Value::Null;
         };
-        if !self
-            .syntax
-            .definitions
-            .iter()
-            .any(|definition| definition.text == word.text)
+        if self.is_typed_member(word)
+            || !self
+                .syntax
+                .definitions
+                .iter()
+                .any(|definition| definition.text == word.text)
         {
             return Value::Null;
         }
@@ -662,6 +789,25 @@ impl Document {
             })
             .collect::<Vec<_>>();
         json!({"changes": {self.syntax.uri.clone(): edits}})
+    }
+
+    fn is_typed_member(&self, word: &Word) -> bool {
+        self.program
+            .iter()
+            .flat_map(|program| &program.statements)
+            .any(|stmt| match stmt {
+                Stmt::ModuleSignatureDecl { members, .. } => {
+                    members.iter().any(|member| member.name == word.text)
+                }
+                Stmt::ModuleDecl {
+                    signature: Some(_),
+                    body,
+                    ..
+                } => body
+                    .iter()
+                    .any(|stmt| matches!(stmt, Stmt::ValueDecl { name, .. } if *name == word.text)),
+                _ => false,
+            })
     }
 
     fn formatting(&self) -> Value {
@@ -715,14 +861,28 @@ impl Document {
 fn analyze(
     source: &str,
     registry: &RegistrySnapshot,
+    providers: &neume_dsl::RuntimeProviders,
 ) -> (Option<Program>, Option<ExpandedProgram>, Vec<Value>) {
     match neume_dsl::parse(source) {
-        Ok(program) => match neume_dsl::elaborate(&program, registry) {
+        Ok(program) => match neume_dsl::Compiler::new(registry)
+            .with_runtime_providers(providers)
+            .elaborate(&program)
+        {
             Ok(expanded) => {
                 let diagnostics = expanded
                     .lints
                     .iter()
                     .map(|lint| lint_diagnostic(source, lint))
+                    .chain(expanded.holes.iter().map(|goal| {
+                        json!({
+                            "range": lsp_range(source, goal.span),
+                            "severity": 3,
+                            "code": "dsl.hole-goal",
+                            "source": "neume",
+                            "message": goal.to_string(),
+                            "data": {"expected": goal.expected, "bindings": goal.bindings},
+                        })
+                    }))
                     .collect();
                 (Some(program), Some(expanded), diagnostics)
             }
@@ -927,7 +1087,7 @@ fn completion_kind(kind: &str) -> u32 {
 fn symbol_completion_kind(kind: &str) -> u32 {
     match kind {
         "transform_decl" | "macro_decl" => 3,
-        "module_decl" => 9,
+        "module_decl" | "module_signature" | "module_application" => 9,
         "record_decl" => 22,
         _ => 6,
     }
@@ -980,6 +1140,20 @@ impl SyntaxIndex {
             usize::try_from(word.span.start).is_ok_and(|start| start <= byte)
                 && usize::try_from(word.span.end).is_ok_and(|end| byte <= end)
         })
+    }
+
+    fn qualified_word<'a>(&self, word: &Word, source: &'a str) -> Option<&'a str> {
+        let root = self.tree.as_ref()?.root_node();
+        let end = word.span.end as usize;
+        let node = root.descendant_for_byte_range(word.span.start as usize, end)?;
+        let parent = node.parent()?;
+        if matches!(parent.kind(), "qualified_ident" | "field_expr")
+            && parent.start_byte() < node.start_byte()
+        {
+            source.get(parent.start_byte()..end)
+        } else {
+            None
+        }
     }
 }
 
@@ -1049,7 +1223,7 @@ fn field_name(parent: Node<'_>, child: Node<'_>) -> Option<&'static str> {
 
 fn semantic_type_for_declaration(kind: &str) -> u32 {
     match kind {
-        "module_decl" => 0,
+        "module_decl" | "module_signature" | "module_application" => 0,
         "record_decl" => 1,
         "constraint_decl" | "macro_decl" | "transform_decl" => 2,
         _ => 3,
@@ -1256,6 +1430,83 @@ mod tests {
 
     fn empty_registry() -> RegistrySnapshot {
         PackageRegistry::new(RegistryId::new("test.neume.lsp").unwrap()).snapshot()
+    }
+
+    #[test]
+    fn attached_foreign_provider_is_available_to_editor_diagnostics() {
+        let root = neume_standard::standard().unwrap();
+        let source = include_str!("../../../examples/small/effects/foreign_delay.neu");
+        let ready = Document::with_runtime_providers(
+            "file:///foreign.neu".to_owned(),
+            1,
+            source.to_owned(),
+            root.packages(),
+            root.runtime_providers(),
+        );
+        assert!(ready.diagnostics.is_empty(), "{:?}", ready.diagnostics);
+        let detached = Document::new(
+            "file:///foreign.neu".to_owned(),
+            2,
+            source.to_owned(),
+            root.packages(),
+        );
+        assert!(
+            detached
+                .diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic["code"] == "dsl.foreign-provider-missing")
+        );
+    }
+
+    #[test]
+    fn typed_holes_report_goals_and_offer_versioned_fills() {
+        let source = "choose : Function[Integer, Integer]\nchoose(suggested) = (?count: Integer)\n";
+        let document = Document::new(
+            "file:///draft.neu".to_owned(),
+            3,
+            source.to_owned(),
+            &empty_registry(),
+        );
+        assert_eq!(document.diagnostics[0]["code"], "dsl.hole-goal");
+        assert_eq!(document.diagnostics[0]["severity"], 3);
+        let point = position_for_byte(source, source.find("?count").unwrap());
+        let hover = document.hover(point, &empty_registry());
+        assert!(
+            hover["contents"]["value"]
+                .as_str()
+                .unwrap()
+                .contains("suggested : Integer")
+        );
+        let actions = document.hole_actions(point, point);
+        assert_eq!(
+            actions[0]["edit"]["documentChanges"][0]["textDocument"]["version"],
+            3
+        );
+        assert_eq!(
+            actions[0]["edit"]["documentChanges"][0]["edits"][0]["newText"],
+            "suggested"
+        );
+    }
+
+    #[test]
+    fn a_qualified_member_shows_its_type_without_renaming_other_members() {
+        let source = "signature Length where\n    copies : Integer\nmodule A : Length where\n    copies = 2\nmodule B : Length where\n    copies = 3\nchosen = B.copies\n";
+        let document = Document::new(
+            "file:///score.neu".to_owned(),
+            1,
+            source.to_owned(),
+            &empty_registry(),
+        );
+        assert!(document.diagnostics.is_empty());
+        let point = position_for_byte(source, source.rfind("copies").unwrap() + 1);
+        let hover = document.hover(point, &empty_registry());
+        assert!(
+            hover["contents"]["value"]
+                .as_str()
+                .unwrap()
+                .contains("B.copies : Integer")
+        );
+        assert!(document.rename(point, "repetitions").is_null());
     }
 
     struct ProjectIndexFixture {

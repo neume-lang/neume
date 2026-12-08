@@ -1,10 +1,10 @@
 # 2. Delay the offbeat hats
 
-Suppose there's a hat halfway between every pair of kicks. If we
-move the hats a little later, the gap after each kick gets longer
-and the gap before the next kick gets shorter. We'll use `swing` to
-make that change. It's a *pattern transform*, an operation that takes
-a pattern and returns another pattern. [The kick alone](https://github.com/neume-lang/neume/blob/main/examples/book/foundations/microhouse-01-kick.neu)
+Move the offbeat hats later and leave the kick on the beat. The pause
+after each kick gets longer, and the pause before the next kick gets
+shorter. Use `swing`, a *pattern transform* that takes a pattern and
+returns another pattern. [The kick
+alone](https://github.com/neume-lang/neume/blob/main/examples/book/foundations/microhouse-01-kick.neu)
 
 ## Put the hats between the kicks
 
@@ -35,11 +35,9 @@ transform late_hats = __in__ |> swing(7, 240)
 voice hats on drums = hats_bar |> late_hats |> repeat(4)
 ```
 
-I've used `__in__` for whichever pattern we give `late_hats`. To see
-which events move, count eighth notes starting from 0. The defaults
-give us 480 ticks per quarter note, so 240 ticks makes an eighth.
-`swing(7, 240)` delays the events at 1, 3, 5, and 7 by seven ticks.
-Those are our four hats.
+`__in__` stands for the input to `late_hats`. At 480 ticks per quarter
+note, each eighth takes 240 ticks. Count them from zero. `swing(7, 240)`
+delays the hats at positions 1, 3, 5, and 7 by seven ticks.
 
 ```console
 neume play microhouse.neu --output late-hats.wav --seconds 8

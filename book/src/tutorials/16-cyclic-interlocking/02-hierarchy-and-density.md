@@ -1,9 +1,8 @@
 # Place two densities in a form
 
-I'd like to hear the four attacks arrive gradually. Let's play two
-on the first pass and all four on the second. The cycle takes the
-same four pulses both times. We can record the number of attacks as
-a *density*, expressed here as a fraction of the original.
+Play two of the four attacks on the first pass and all four on the
+second. Both passes take the same four pulses. Each section gives the
+*density* as a fraction of the original number of attacks.
 
 Import `density_level`, `cycle_section`, and `cycle_hierarchy`. Take
 out the literal voice and add these bindings. For each section we
@@ -21,11 +20,9 @@ form = cycle_hierarchy([enter, flower], label='four-pulse-study')
 neume expand examples/book/cyclic-interlocking/02-two-densities.neu
 ```
 
-If we give `enter` two cycles, where will the full section begin?
-Count the eight pulses of the entry, then start the full section on
-the ninth. Its attacks still fall at phases 0 through 3. We'll keep
-one cycle of each for the two-bar version and give the attacks to
-players on the next page.
+Set `enter` to two cycles and the full section starts on pulse nine,
+with its attacks at phases 0 through 3. Restore one entry cycle for the
+two-bar version.
 
 [Previous, mark four pulses](01-pointed-cycle.md) ·
 [Next, assign the attacks](03-roles-and-realization.md)

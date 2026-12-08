@@ -1,10 +1,8 @@
 # 7. Play and export the arrangement
 
-At the break, what we're hearing and what we're seeing in the
-source should agree. The kick, hats, and snare have reached their
-rests, and the pad and bass are still active. We'll look at that
-bar in the TUI, then export the parts for a tool where you can
-read them separately.
+At bar 4, the kick, hats, and snare fall silent. Follow that break in
+the TUI while the bass and pad continue, then export the tracks to
+inspect them individually.
 
 ## Follow the break in the editor
 
@@ -31,9 +29,8 @@ to the hats relative to the kick as they come back at bar 8.
 
 ## Take the notes to another tool
 
-Suppose you want to make some changes to the individual tracks in a
-sequencer. Export the whole arrangement to MIDI. If you're working
-on the pad's written part, you can ask LilyPond for that voice alone.
+To edit the tracks in a sequencer, export the arrangement to MIDI. For a
+notated pad part, export that voice alone to LilyPond.
 
 ```console
 neume export -i microhouse.neu -o microhouse.mid -f midi

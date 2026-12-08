@@ -1,10 +1,8 @@
 # Genre registry
 
-A *genre* is a bundle of feature records. One record can tell us about
-pitch, another about rhythm, and a third about groove. A genre can also
-carry parameter values and preferences that apply across those axes.
-Inspect two bundles before you merge them to see which values the
-result inherits.
+A *genre* groups feature records for axes such as pitch, rhythm, and groove.
+It can also supply parameter values and preferences across axes. Inspect the
+records to see which values a merge will combine or replace.
 
 ## Surface
 
@@ -18,9 +16,10 @@ neume genres compose techno dub
 ```
 
 In a `.neu` file, a `theory` declaration selects a recipe on an axis.
-Use `import 'genres/techno'` when you have a source module at
-`genres/techno.neu`. That path resolves a file, so the bindings you get
-are the ones the file declares. [Recipes](recipes.md) · [Source modules](https://github.com/neume-lang/neume/tree/main/examples/modules)
+Use `import 'genres/techno'` to load bindings from a source module at
+`genres/techno.neu`.
+[Recipes](recipes.md) ·
+[Source modules](https://github.com/neume-lang/neume/tree/main/examples/modules)
 
 ## Genre as a record
 

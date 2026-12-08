@@ -1,10 +1,15 @@
 # Olog projection
 
-A *Spivak olog* [@spivak2012olog] is a finite category whose objects are *concepts* and whose arrows are *labelled relations*. Any panproto Schema projects to an olog by treating its vertices as concepts and its edges as relations. The neume-olog crate at [`crates/neume-olog/`](https://github.com/neume-lang/neume/tree/main/crates/neume-olog) implements this projection.
+A *Spivak olog* [@spivak2012olog] presents concepts as objects in a
+finite category and labelled relations as arrows. `neume-olog` projects the
+vertices and edges of a Panproto schema onto those objects and arrows.
+[Olog crate](https://github.com/neume-lang/neume/tree/main/crates/neume-olog)
 
 ## In plain terms
 
-Every neume program has a knowledge-graph view: voices, buses, sends, groups, transforms, recipes are nodes; routes, parameter mappings, and transform applications are arrows. The olog is that graph rendered with categorical discipline.
+A program's olog represents voices, buses, sends, groups, transforms, and
+recipes as concepts. Its arrows describe routing, parameter mapping, and
+transform application.
 
 You ask the olog questions like:
 
@@ -56,11 +61,9 @@ The union is deliberately structural:
 - no edge is added merely because two record payloads happen to have similar
   fields.
 
-That qualification rule matters for names such as `identity`. In one schema
-it may be the canonical identity carrier, while another schema may use the
-same spelling for a differently kinded local record. Treating those as one
-object would silently assert a false model relationship. The qualified local
-name retains both abstractions and makes the disagreement visible.
+Two schemas can use `identity` for different kinds of records. The union
+keeps the canonical identity concept and the qualified local concept
+separate so a query can distinguish them.
 
 `architecture_query_path` executes named schema-path queries. These paths are
 relationship templates, not answers about a particular score. The
@@ -105,11 +108,15 @@ The neume-olog crate exposes a small algebra over ologs:
 
 Each operation preserves the olog's categorical structure (composition, identity).
 
-## Why a category, not a graph
+## How olog arrows compose
 
-An olog is a *category* rather than a plain graph. The difference is that paths between concepts must compose: if `voice kick --plays-on--> bus drums` and `bus drums --routes-to--> send room`, then `voice kick --plays-on--routes-to--> send room` is also an arrow, derivable by composition.
+The arrows of an olog compose. If `voice kick` plays on `bus drums` and
+`bus drums` routes to `send room`, their composition is an arrow from
+`voice kick` to `send room`.
 
-In practice this gives queries a uniform shape: the question "what routes through send room?" is "which arrows in the olog have codomain send-room", and the answer includes derived arrows from composition.
+Find everything routed to `send room` by querying for arrows whose
+codomain is `send room`. The results include arrows obtained by
+composition.
 
 The transitive closure operation makes the derived arrows explicit; the implicit / minimal olog leaves them latent. The difference is a memory / compute trade-off (transitive closure can be quadratic).
 
@@ -133,9 +140,10 @@ neume history olog --dir .neume-history/ --union --format concepts
 
 The `--union` flag emits the olog union across every revision in the history.
 
-## What this is useful for
+## Queries and diagrams
 
-The olog projection is the *answer key* to "what is in this program?". Three uses:
+Query the olog from the CLI, render its relationships, or inspect a
+particular revision.
 
 - **Code review**: a reviewer reads the olog DOT to see the architectural shape of a change. Did the rename break a route? Is there now a path from a voice to a send that should not exist? The visual graph answers in seconds.
 - **Live-set planning**: in a long set with many tracks, the olog of each track shows the routing complexity at a glance. Tracks with similar olog shapes mix together cleanly; tracks with disparate ologs need bridging effects.

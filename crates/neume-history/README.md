@@ -8,10 +8,9 @@ score. It can compare revisions, trace changes, and merge branches.
 
 ## Purpose
 
-Suppose you move a section while a collaborator renames a voice. Keep each
-version as a structural revision. A merge can compare those changes with the
-common revision and report an explicit conflict if the two changes affect
-a relation incompatibly.
+Record a section move and a voice rename as structural revisions. A merge
+compares both changes with their common base and reports incompatible
+changes to the same relation.
 
 ## Highlights
 

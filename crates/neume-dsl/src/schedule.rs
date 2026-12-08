@@ -19,9 +19,9 @@ use std::sync::Arc;
 use neume_cat::instances::sieve::Sieve;
 use neume_core::ticks::{Meter, Ticks};
 use neume_core::{
-    CycleForm, MidiEvent, Pattern, PitchBendEvent, PitchBendRange, PitchGestureApproximation,
-    PitchGestureEvidence, PitchGestureTarget, PitchRangeOverflow, RhythmicContext, SignalSpec,
-    StrokeClass, TickRange,
+    CycleForm, Event, MidiEvent, Pattern, PitchBendEvent, PitchBendRange,
+    PitchGestureApproximation, PitchGestureEvidence, PitchGestureTarget, PitchRangeOverflow,
+    RhythmicContext, SignalSpec, StrokeClass, TickRange,
 };
 use neume_pattern_transform::StrokeBinding;
 use neume_pattern_transform::registry::{PatternTransformArg, PatternTransformContext};
@@ -114,7 +114,9 @@ fn named_argument<'a>(kwargs: &'a [crate::ast::KwArg], name: &str) -> Option<&'a
         .map(|argument| &argument.value)
 }
 
-fn contains_modal_degree(expr: &Expr) -> bool {
+fn contains_modal_degree(expr: &Expr, selectors: &crate::eval::Env) -> bool {
+    let prepared = prepared_score_term(expr, selectors);
+    let expr = prepared.as_deref().unwrap_or(expr);
     match expr {
         Expr::MiniString { source } => source
             .split(|character: char| {
@@ -125,18 +127,16 @@ fn contains_modal_degree(expr: &Expr) -> bool {
         | Expr::Compose { left, right }
         | Expr::Stack { left, right }
         | Expr::BinOp { left, right, .. } => {
-            contains_modal_degree(left) || contains_modal_degree(right)
+            contains_modal_degree(left, selectors) || contains_modal_degree(right, selectors)
         }
-        Expr::Unary { operand, .. } => contains_modal_degree(operand),
-        Expr::Call { args, kwargs, .. } => {
-            args.iter().any(contains_modal_degree)
-                || kwargs
-                    .iter()
-                    .any(|argument| contains_modal_degree(&argument.value))
-        }
-        Expr::ListExpr { items } | Expr::TupleExpr { items } => {
-            items.iter().any(contains_modal_degree)
-        }
+        Expr::Unary { operand, .. } => contains_modal_degree(operand, selectors),
+        Expr::Call { args, kwargs, .. } => args
+            .iter()
+            .chain(kwargs.iter().map(|arg| &arg.value))
+            .any(|child| contains_modal_degree(child, selectors)),
+        Expr::ListExpr { items } | Expr::TupleExpr { items } => items
+            .iter()
+            .any(|child| contains_modal_degree(child, selectors)),
         _ => false,
     }
 }
@@ -1078,6 +1078,11 @@ pub struct SectionPlan {
     pub click: Option<bool>,
 }
 
+/// Number of values in a seven-bit MIDI control or remembered route state.
+pub const MIDI_CC_VALUES: usize = 128;
+/// Flat table size for (output, next state) pairs indexed by state and input.
+pub const MIDI_CC_TRANSITION_BYTES: usize = MIDI_CC_VALUES * MIDI_CC_VALUES * 2;
+
 /// A fully-resolved schedule for a parsed program.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Schedule {
@@ -1089,6 +1094,12 @@ pub struct Schedule {
     pub voices: BTreeMap<String, Pattern<MidiEvent>>,
     /// Resolved targets and processing for each declared bus.
     pub buses: BTreeMap<String, ResolvedBus>,
+    /// Checked function name to its precomputed seven-bit MIDI CC values.
+    pub midi_cc_maps: BTreeMap<String, [u8; 128]>,
+    /// Checked stateful mappings in state-major, then input-major order.
+    pub midi_cc_transitions: BTreeMap<String, Arc<[u8]>>,
+    /// Reusable typed performance macros prepared against this score.
+    pub performance_macros: BTreeMap<String, Arc<crate::PerformanceMacroTable>>,
     /// Typed structural binding -> immutable validated materialization plan.
     ///
     /// The same plan supplies the pattern binding consumed above and remains
@@ -1252,6 +1263,15 @@ pub enum ScheduleError {
         voice: String,
         /// Short form-tag of the body (e.g. `pipe`, `ident`, `call`).
         form: &'static str,
+    },
+    /// A score-time selector could not choose a pattern.
+    #[error("voice `{voice}`: {source}")]
+    PatternSelection {
+        /// Voice or binding being prepared.
+        voice: String,
+        /// Selector error, including the offending expression when available.
+        #[source]
+        source: crate::eval::EvalError,
     },
     /// A mini-notation literal failed to parse.
     #[error("voice `{voice}`: {source}")]
@@ -1457,8 +1477,11 @@ pub enum ScheduleError {
 /// Environment threaded through the pattern evaluator. Holds every
 /// `let`-bound pattern that earlier statements have introduced plus
 /// the current bar / ppq / channel context.
+#[derive(Clone)]
 struct PatternEnv<'a> {
     bindings: &'a BTreeMap<String, (Pattern<MidiEvent>, Ticks)>,
+    selectors: crate::eval::Env,
+    scan_steps: Option<&'a Cell<u64>>,
     /// Registry used for built-in and extension-provided transform dispatch.
     registry: &'a neume_pattern_transform::registry::PatternTransformRegistry,
     /// Ordered semantic trace shared by nested evaluators.
@@ -1512,6 +1535,13 @@ struct PatternEnv<'a> {
 }
 
 impl PatternEnv<'_> {
+    fn selection_error(&self, source: crate::eval::EvalError) -> ScheduleError {
+        ScheduleError::PatternSelection {
+            voice: self.voice_name.clone(),
+            source,
+        }
+    }
+
     fn bar_ticks(&self) -> Ticks {
         self.cycle.cycle_ticks()
     }
@@ -1935,7 +1965,72 @@ fn eval_pattern_expr(
     expr: &Expr,
     env: &PatternEnv,
 ) -> Result<(Pattern<MidiEvent>, Ticks), ScheduleError> {
+    if matches!(
+        expr,
+        Expr::Call { .. }
+            | Expr::Invoke { .. }
+            | Expr::Index { .. }
+            | Expr::Perform { .. }
+            | Expr::WithInstance { .. }
+    ) && let Some(prepared) = prepared_score_term(expr, &env.selectors)
+    {
+        return eval_pattern_expr(&prepared, env);
+    }
     match expr {
+        Expr::Hole { name, .. } => {
+            Err(env.selection_error(crate::eval::EvalError::UnfilledHole(name.clone())))
+        }
+        Expr::If {
+            cond,
+            then,
+            otherwise,
+        } => {
+            let take_then = crate::eval::selector_bool(&env.selectors, cond, "if")
+                .map_err(|source| env.selection_error(source))?;
+            eval_pattern_expr(if take_then { then } else { otherwise }, env)
+        }
+        Expr::Match { scrutinee, cases } => {
+            let (body, selectors) = crate::eval::eval_selector(&env.selectors, scrutinee)
+                .and_then(|value| {
+                    crate::eval::select_match(&env.selectors, scrutinee, &value, cases)
+                })
+                .map_err(|source| env.selection_error(source))?;
+            eval_pattern_expr(
+                body,
+                &PatternEnv {
+                    selectors,
+                    ..env.clone()
+                },
+            )
+        }
+        Expr::Destructure {
+            pat, value, body, ..
+        } => {
+            let selectors = crate::eval::eval_selector(&env.selectors, value)
+                .and_then(|value| crate::eval::destructure(&env.selectors, pat, &value))
+                .map_err(|source| env.selection_error(source))?;
+            eval_pattern_expr(
+                body,
+                &PatternEnv {
+                    selectors,
+                    ..env.clone()
+                },
+            )
+        }
+        Expr::Let { name, value, body }
+            if crate::eval::is_selector_binding(&env.selectors, value) =>
+        {
+            let scalar = crate::eval::eval_selector(&env.selectors, value)
+                .map_err(|source| env.selection_error(source))?;
+            let selectors = env.selectors.bind(name, scalar);
+            eval_pattern_expr(
+                body,
+                &PatternEnv {
+                    selectors,
+                    ..env.clone()
+                },
+            )
+        }
         Expr::MiniString { source } => {
             let opts = MiniOptions {
                 duration_bars: 1,
@@ -1978,13 +2073,21 @@ fn eval_pattern_expr(
             every,
         } => eval_gis_walk_expr(name, space, start, steps, *boundary, *every, env),
         Expr::Identifier { name, span } => {
-            env.bindings
-                .get(name)
-                .cloned()
-                .ok_or_else(|| ScheduleError::UnknownBinding {
-                    name: name.clone(),
-                    span: Some(*span),
-                })
+            if let Some(bound) = env.bindings.get(name) {
+                return Ok(bound.clone());
+            }
+            if let Some(compiled) = prepared_score_term(expr, &env.selectors) {
+                return eval_pattern_expr(&compiled, env);
+            }
+            Err(ScheduleError::UnknownBinding {
+                name: name.clone(),
+                span: Some(*span),
+            })
+        }
+        Expr::QualifiedIdent { .. } | Expr::FieldAccess { .. }
+            if let Some(compiled) = prepared_score_term(expr, &env.selectors) =>
+        {
+            eval_pattern_expr(&compiled, env)
         }
         Expr::Compose { left, right } => {
             let (pa, sa) = eval_pattern_expr(left, env)?;
@@ -2033,6 +2136,8 @@ fn eval_pattern_expr(
             let seed_path = env.seed_path.child(SeedLabel::Name(label.clone()));
             let inner = PatternEnv {
                 bindings: env.bindings,
+                selectors: env.selectors.clone(),
+                scan_steps: env.scan_steps,
                 registry: env.registry,
                 transform_trace: env.transform_trace,
                 pitch_bends: env.pitch_bends,
@@ -2072,6 +2177,8 @@ fn eval_pattern_expr(
                     crate::ast::DoStmt::Let { name, value } => {
                         let inner_env = PatternEnv {
                             bindings: &local_bindings,
+                            selectors: env.selectors.clone(),
+                            scan_steps: env.scan_steps,
                             registry: env.registry,
                             transform_trace: env.transform_trace,
                             pitch_bends: env.pitch_bends,
@@ -2102,6 +2209,8 @@ fn eval_pattern_expr(
                     crate::ast::DoStmt::Yield { value } | crate::ast::DoStmt::Expr { value } => {
                         let inner_env = PatternEnv {
                             bindings: &local_bindings,
+                            selectors: env.selectors.clone(),
+                            scan_steps: env.scan_steps,
                             registry: env.registry,
                             transform_trace: env.transform_trace,
                             pitch_bends: env.pitch_bends,
@@ -2198,6 +2307,105 @@ fn resolve_pitch_origin(root: &str, key: &str) -> Option<u8> {
     })
 }
 
+fn scan_pattern(
+    initial: &Pattern<MidiEvent>,
+    initial_span: Ticks,
+    args: &[Expr],
+    kwargs: &[crate::ast::KwArg],
+    occurrence: u64,
+    source_span: Option<Span>,
+    env: &PatternEnv,
+) -> Result<(Pattern<MidiEvent>, Ticks), ScheduleError> {
+    const MAX_TERMS: u64 = 64;
+    const MAX_EVENTS: usize = 262_144;
+    const MAX_STEPS: u64 = 4_096;
+    let error = |detail: String| ScheduleError::PatternTransformError {
+        transform: "scan".to_owned(),
+        detail,
+        span: source_span,
+    };
+    let arguments = match (args, kwargs) {
+        ([count, step], []) => Some((count, step)),
+        ([], [_, _]) => named_argument(kwargs, "count").zip(named_argument(kwargs, "step")),
+        _ => None,
+    };
+    let (count, step) = arguments
+        .filter(|(_, step)| stage_call(step).is_some())
+        .ok_or_else(|| {
+            error("write scan(count, transform) or scan(count=..., step=...)".to_owned())
+        })?;
+    let count = crate::eval::eval_selector(&env.selectors, count)
+        .map_err(|err| error(err.to_string()))?
+        .as_number()
+        .filter(|value| value.fract() == 0.0 && (1.0..=MAX_TERMS as f64).contains(value))
+        .ok_or_else(|| error(format!("count must be an integer from 1 to {MAX_TERMS}")))?
+        as u64;
+
+    let bends = RefCell::default();
+    let evidence = RefCell::default();
+    let budget = Cell::new(MAX_STEPS);
+    let budget = env.scan_steps.unwrap_or(&budget);
+    let path = env
+        .seed_path
+        .child(SeedLabel::Name("scan".to_owned()))
+        .child(SeedLabel::Index(occurrence));
+    let mut events = Vec::new();
+    let mut total: Ticks = 0;
+    let (mut term, mut span) = (initial.clone(), initial_span);
+    for index in 0..count {
+        if index != 0 {
+            budget.set(budget.get().checked_sub(1).ok_or_else(|| {
+                error(format!(
+                    "nested scans exceed {MAX_STEPS} transform applications"
+                ))
+            })?);
+            let step_env = PatternEnv {
+                scan_steps: Some(budget),
+                pitch_bends: &bends,
+                pitch_gesture_evidence: &evidence,
+                seed_path: path.child(SeedLabel::Index(index)),
+                ..env.clone()
+            };
+            (term, span) = apply_transform(&term, span, step, &step_env)?;
+            if !bends.borrow().is_empty() || !evidence.borrow().is_empty() {
+                return Err(error(
+                    "the step must return notes only. Put pitch gestures after scan".to_owned(),
+                ));
+            }
+        }
+        if events.len().saturating_add(term.len()) > MAX_EVENTS {
+            return Err(error(format!("result exceeds {MAX_EVENTS} events")));
+        }
+        let end = total
+            .checked_add(span)
+            .filter(|_| total.checked_add(term.duration_ticks()).is_some())
+            .ok_or_else(|| error("result exceeds the tick range".to_owned()))?;
+        events.extend(term.events().iter().map(|event| event.shift(total)));
+        total = end;
+    }
+    Ok((Pattern::from_events(events, initial.name.clone()), total))
+}
+
+fn prepared_score_term(expr: &Expr, selectors: &crate::eval::Env) -> Option<std::sync::Arc<Expr>> {
+    let name = if matches!(
+        expr,
+        Expr::Call { .. }
+            | Expr::Invoke { .. }
+            | Expr::Index { .. }
+            | Expr::Perform { .. }
+            | Expr::WithInstance { .. }
+    ) {
+        selectors.lookup("$score")?;
+        crate::elaborate::score_use_name(expr)
+    } else {
+        crate::eval::selector_path(expr)?
+    };
+    match selectors.lookup(&name) {
+        Some(crate::eval::Value::PreparedScore(term)) => Some(term),
+        _ => None,
+    }
+}
+
 fn apply_transform(
     p: &Pattern<MidiEvent>,
     span: Ticks,
@@ -2205,6 +2413,8 @@ fn apply_transform(
     env: &PatternEnv,
 ) -> Result<(Pattern<MidiEvent>, Ticks), ScheduleError> {
     let error_span = rhs.span();
+    let prepared = prepared_score_term(rhs, &env.selectors);
+    let rhs = prepared.as_deref().unwrap_or(rhs);
     let (func, args, kwargs) = match rhs {
         Expr::Call {
             func, args, kwargs, ..
@@ -2238,6 +2448,14 @@ fn apply_transform(
         .filter(|value| value.is_finite() && *value >= 0.0 && value.fract() == 0.0)
         .map(|value| value as u64);
 
+    if func == "scan"
+        && env.registry.get(func).is_none()
+        && !env.transform_env.contains_key(func)
+        && !env.long_transforms.contains_key(func)
+    {
+        return scan_pattern(p, span, args, kwargs, occurrence, error_span, env);
+    }
+
     // `compose(l1, l2, ..., lN)` is the transform-of-transforms combinator
     // documented in the categorical-content header of the example
     // programs. Apply each transform in left-to-right order, threading the
@@ -2255,6 +2473,8 @@ fn apply_transform(
         );
         let compose_env = PatternEnv {
             bindings: env.bindings,
+            selectors: env.selectors.clone(),
+            scan_steps: env.scan_steps,
             registry: env.registry,
             transform_trace: env.transform_trace,
             pitch_bends: env.pitch_bends,
@@ -3149,6 +3369,8 @@ fn eval_pattern_expr_with_extra_bindings(
     let seed_sites = stochastic_site_spans(expr);
     let env = PatternEnv {
         bindings: &bindings,
+        selectors: base.selectors.clone(),
+        scan_steps: base.scan_steps,
         registry: base.registry,
         transform_trace: base.transform_trace,
         pitch_bends: base.pitch_bends,
@@ -4131,7 +4353,24 @@ pub fn schedule_with_realization_and_registry(
     realization: &dyn StructuralRealizationBoundary,
     registry: &neume_pattern_transform::registry::PatternTransformRegistry,
 ) -> Result<Schedule, ScheduleError> {
-    let prepared = prepare_materializations(prog, packages, realization)?;
+    schedule_with_runtime_providers(
+        prog,
+        packages,
+        realization,
+        registry,
+        &crate::runtime_providers::EMPTY_PROVIDERS,
+    )
+}
+
+/// Prepare and schedule with the runtime handlers explicitly attached by the host.
+pub fn schedule_with_runtime_providers(
+    prog: &Program,
+    packages: &neume_package::RegistrySnapshot,
+    realization: &dyn StructuralRealizationBoundary,
+    registry: &neume_pattern_transform::registry::PatternTransformRegistry,
+    providers: &crate::RuntimeProviders,
+) -> Result<Schedule, ScheduleError> {
+    let prepared = prepare_materializations(prog, packages, realization, providers)?;
     schedule_with_prepared(prog, registry, &prepared)
 }
 
@@ -4199,7 +4438,24 @@ pub fn schedule_traced_with_realization_and_registry(
     realization: &dyn StructuralRealizationBoundary,
     registry: &neume_pattern_transform::registry::PatternTransformRegistry,
 ) -> Result<TracedSchedule, ScheduleError> {
-    let prepared = prepare_materializations(prog, packages, realization)?;
+    schedule_traced_with_runtime_providers(
+        prog,
+        packages,
+        realization,
+        registry,
+        &crate::runtime_providers::EMPTY_PROVIDERS,
+    )
+}
+
+/// Prepare and trace a schedule with the runtime handlers attached by the host.
+pub fn schedule_traced_with_runtime_providers(
+    prog: &Program,
+    packages: &neume_package::RegistrySnapshot,
+    realization: &dyn StructuralRealizationBoundary,
+    registry: &neume_pattern_transform::registry::PatternTransformRegistry,
+    providers: &crate::RuntimeProviders,
+) -> Result<TracedSchedule, ScheduleError> {
+    let prepared = prepare_materializations(prog, packages, realization, providers)?;
     schedule_impl_traced_with_registry(prog, registry, &prepared)
 }
 
@@ -4207,22 +4463,64 @@ fn prepare_materializations(
     prog: &Program,
     packages: &neume_package::RegistrySnapshot,
     realization: &dyn StructuralRealizationBoundary,
+    providers: &crate::RuntimeProviders,
 ) -> Result<PreparedMaterializations, ScheduleError> {
-    let expanded = crate::elaborate::elaborate(prog, packages).map_err(|diagnostics| {
-        let summary = diagnostics
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join("\n");
-        ScheduleError::Elaboration {
-            summary,
-            diagnostics,
-        }
-    })?;
+    let expanded = crate::Compiler::new(packages)
+        .with_runtime_providers(providers)
+        .elaborate(prog)
+        .map_err(elaboration_failure)?;
+    expanded.require_complete().map_err(elaboration_failure)?;
     let materializations = realization
         .realize(&expanded)
         .map_err(|detail| ScheduleError::StructuralRealization { detail })?;
-    PreparedMaterializations::prepare(&expanded, materializations)
+    PreparedMaterializations::prepare(&expanded, materializations, providers)
+}
+
+pub(crate) fn elaboration_failure(diagnostics: Vec<crate::CompileDiagnostic>) -> ScheduleError {
+    let summary = diagnostics
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    ScheduleError::Elaboration {
+        summary,
+        diagnostics,
+    }
+}
+
+fn needs_package_free_elaboration(program: &Program) -> bool {
+    fn has_invocation(expr: &Expr) -> bool {
+        matches!(expr, Expr::Invoke { .. } | Expr::WithInstance { .. })
+            || matches!(expr, Expr::Perform { op, .. } if op.contains('.'))
+            || matches!(expr, Expr::Call { func, .. } if matches!(func.as_str(), "handle" | "mask") || crate::elaborate::is_lens_call(func))
+            || crate::transform_checks::expr_children(expr)
+                .into_iter()
+                .any(has_invocation)
+    }
+    let standalone = !program
+        .statements
+        .iter()
+        .any(|stmt| matches!(stmt, Stmt::UseDecl(_)));
+    program.statements.iter().any(|stmt| {
+        crate::elaborate::has_checked_declaration(stmt)
+            || match stmt {
+                Stmt::ModuleSignatureDecl { .. }
+                | Stmt::ModuleApplyDecl { .. }
+                | Stmt::ModuleDecl {
+                    signature: Some(_), ..
+                } => true,
+                Stmt::ValueDecl { value, .. } => {
+                    standalone || crate::elaborate::expr_has_hole(value)
+                }
+                Stmt::VoiceDecl { body, .. }
+                | Stmt::OnCueDecl { body, .. }
+                | Stmt::InlineVoiceDecl { body, .. }
+                | Stmt::LetDecl { value: body, .. } => {
+                    has_invocation(body) || crate::elaborate::score_has_hole(stmt)
+                }
+                _ => crate::elaborate::score_has_hole(stmt),
+            }
+    })
 }
 
 /// Direct interpreter for `schedule`. Called by
@@ -4259,6 +4557,24 @@ fn schedule_impl_traced_with_registry(
     registry: &neume_pattern_transform::registry::PatternTransformRegistry,
     materializations: &PreparedMaterializations,
 ) -> Result<TracedSchedule, ScheduleError> {
+    let prepared;
+    let materializations = if !materializations.has_elaboration()
+        && needs_package_free_elaboration(prog)
+    {
+        let registry = neume_package::PackageRegistry::new(
+            neume_package::RegistryId::new("neume.dsl.source").expect("fixed registry key"),
+        );
+        let expanded = crate::elaborate(prog, &registry.snapshot()).map_err(elaboration_failure)?;
+        expanded.require_complete().map_err(elaboration_failure)?;
+        prepared = PreparedMaterializations::prepare(
+            &expanded,
+            Vec::new(),
+            &crate::runtime_providers::EMPTY_PROVIDERS,
+        )?;
+        &prepared
+    } else {
+        materializations
+    };
     let desugared = crate::desugar::desugar_program(prog);
     let prog = &desugared;
     let schema_colimits = prog
@@ -4334,6 +4650,7 @@ fn schedule_impl_traced_with_registry(
     let mut title = String::new();
     let mut composer = String::new();
     let mut album = String::new();
+    let mut selectors = materializations.selector_env();
     // Pattern<MidiEvent> environment: every `let` that evaluates to a pattern is
     // stored here together with its declared span (ticks). Voice
     // bodies look up these bindings, allowing the user to compose a
@@ -4528,10 +4845,23 @@ fn schedule_impl_traced_with_registry(
                     distributions.insert(name.clone(), mass);
                     continue;
                 }
+                if crate::eval::is_selector_binding(&selectors, value) {
+                    let value =
+                        crate::eval::eval_selector(&selectors, value).map_err(|source| {
+                            ScheduleError::PatternSelection {
+                                voice: name.clone(),
+                                source,
+                            }
+                        })?;
+                    selectors = selectors.bind(name, value);
+                    continue;
+                }
                 let seed_occurrence = Cell::new(0);
                 let seed_sites = stochastic_site_spans(value);
                 let env = PatternEnv {
                     bindings: &bindings,
+                    selectors: selectors.clone(),
+                    scan_steps: None,
                     registry,
                     transform_trace: &transform_trace,
                     pitch_bends: &pitch_bends,
@@ -4585,6 +4915,8 @@ fn schedule_impl_traced_with_registry(
                 let voice_name = format!("cue-trigger:{name}");
                 let env = PatternEnv {
                     bindings: &bindings,
+                    selectors: selectors.clone(),
+                    scan_steps: None,
                     registry,
                     transform_trace: &transform_trace,
                     pitch_bends: &pitch_bends,
@@ -4628,6 +4960,8 @@ fn schedule_impl_traced_with_registry(
                 let voice_name = format!("cue:{name}");
                 let env = PatternEnv {
                     bindings: &bindings,
+                    selectors: selectors.clone(),
+                    scan_steps: None,
                     registry,
                     transform_trace: &transform_trace,
                     pitch_bends: &pitch_bends,
@@ -4690,7 +5024,7 @@ fn schedule_impl_traced_with_registry(
                 if channel != 9
                     && !bus_class.contains("drum")
                     && !bus_class.contains("perc")
-                    && !contains_modal_degree(body)
+                    && !contains_modal_degree(body, &selectors)
                 {
                     pitched_voices.insert(name.clone());
                 }
@@ -4701,6 +5035,8 @@ fn schedule_impl_traced_with_registry(
                 }
                 let env = PatternEnv {
                     bindings: &bindings,
+                    selectors: selectors.clone(),
+                    scan_steps: None,
                     registry,
                     transform_trace: &transform_trace,
                     pitch_bends: &pitch_bends,
@@ -4901,6 +5237,9 @@ fn schedule_impl_traced_with_registry(
         tempo,
         root,
         cues,
+        midi_cc_maps: materializations.midi_cc_maps.clone(),
+        midi_cc_transitions: materializations.midi_cc_transitions.clone(),
+        performance_macros: materializations.performance_macros.clone(),
         live_solvers,
         cue_triggers,
         automations,
@@ -5485,6 +5824,12 @@ fn render_expr(e: &Expr) -> String {
 
 fn expr_form_tag(e: &Expr) -> &'static str {
     match e {
+        Expr::Hole { .. } => "hole",
+        Expr::Lambda { .. } => "function value",
+        Expr::Invoke { .. } => "function application",
+        Expr::Variant { .. } => "variant",
+        Expr::Destructure { .. } => "destructuring",
+        Expr::WithInstance { .. } => "scoped effect instance",
         Expr::PitchAtom { .. } => "pitch",
         Expr::Number { .. } => "number",
         Expr::Fraction { .. } => "fraction",
@@ -5618,6 +5963,7 @@ mod tests {
             span: Span::default(),
             name: name.to_owned(),
             params: Vec::new(),
+            signature: None,
             extends: extends.iter().map(|parent| (*parent).to_owned()).collect(),
             exports: Vec::new(),
             body: Vec::new(),

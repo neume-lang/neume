@@ -1,14 +1,13 @@
 # Transform classes and free typed terms
 
-`neume-transform` represents what a transformation is before and while a
-registered backend evaluates it. Its source representation is a validated
-free typed term: it records primitive operations and generic composition
-without baking every musical operation into a Rust enum. Its runtime registry
-then supplies package- or host-owned meanings for the primitive leaves.
+`neume-transform` uses free typed terms to record primitive operations and
+how they compose. A registry supplies the package or host implementation
+for each primitive. The term can be validated before any primitive runs.
 
 ## In plain terms
 
-A function from “music” to “music” says too little.
+A transformation's source and target sorts identify the values it
+accepts and produces.
 
 One operation may always return exactly one value. Another may fail outside a
 register. Another may return alternatives, require optimization, consume a
@@ -47,7 +46,7 @@ Parallel composition derives tensor sources and targets from its children.
 Focused composition checks the inner sort and the complement declared by the
 registered optic.
 
-## Evaluation classes are requirements, not adjectives
+## Evaluation class requirements
 
 `TransformClass` currently distinguishes:
 
@@ -151,13 +150,8 @@ sort. It advertises:
 - Put-Put; and
 - complement preservation.
 
-That contract is why an arbitrary selection callback is not a lens. A focus
-term is valid only when its outer signature preserves the declared complement.
-The registration key must resolve to actual law evidence before execution.
-`FocusRegistry` stores the executable optic, checks Get-Put, Put-Get, Put-Put,
-and complement preservation over a declared bounded carrier, and rejects
-stale registration metadata. `StructuralTransformHost` connects those
-registered optics to the generic evaluator.
+A focus needs a registered model for putting updates back and preserving
+the complement. A selection callback provides only the selected value.
 
 The bounded certificate is honest about its scope: it is evidence over the
 supplied carrier, not a manufactured universal proof. Concrete region, layer,
@@ -166,11 +160,10 @@ owners.
 
 ## Terms and traces are different
 
-A `TransformTerm` is an intention. Evaluation returns one
-`EvaluatedTransform` per admitted result, with an ordered
-`TransformExecutionStep` path that distinguishes primitive, focus,
-substitution, and iteration work and retains class profile, seed, score, and
-package evidence.
+Evaluation returns one `EvaluatedTransform` for each admitted result.
+Its ordered `TransformExecutionStep` path records primitive, focus,
+substitution, and iteration work, plus the class profile, seed, score,
+and package evidence.
 
 A persisted `TransformTraceStep` is immutable identity evidence connecting
 that work to realization. It links:
@@ -216,7 +209,7 @@ distinguishable when their operations, packages, contexts, or evidence differ.
 The command-line `inspect` presentation is a consumer of this API; it does not
 own a second explanation model.
 
-## Transform terms are not effect terms
+## Transform terms and effect handling
 
 `neume-effect::Term<R>` represents sequential effect requests and
 continuations. `neume-transform::TransformTerm` represents typed musical

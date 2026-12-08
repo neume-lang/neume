@@ -1,8 +1,7 @@
 # Diff and merge composition history
 
-Say you've renamed a voice and moved a section. A text diff can show
-you which lines moved. To follow the same voice across the rename,
-use the composition's structural history.
+Use structural history to trace a voice by its identity after a rename,
+or to see how moving a section changed the score's structure.
 
 ## Initialise history
 
@@ -20,8 +19,8 @@ directly and record the corresponding revision.
 neume history log --dir .neume-history/
 ```
 
-Choose two revision IDs from the log. I'll call them `REV1` and
-`REV2` below, with `REV1` the earlier one.
+Choose two revision IDs from the log. Use the earlier one for `REV1` and
+the later one for `REV2`.
 
 ## Show the schema at a revision
 
@@ -68,8 +67,8 @@ which revision a three-way merge would compare both branches against.
 neume history is-ancestor --dir .neume-history/ --ancestor REV1 --descendant REV2
 ```
 
-An exit status of 0 means the first is an ancestor. An exit status of
-1 means it isn't.
+Exit status 0 confirms that the first revision is an ancestor of the second.
+Status 1 means the second revision has no such ancestor.
 
 ## Olog at a revision
 

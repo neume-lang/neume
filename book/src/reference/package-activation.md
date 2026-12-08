@@ -1,10 +1,8 @@
 # Bundled package activation
 
-A package can sit in a registry before you can do anything with it.
-To exercise it, we need an application to admit a package, compile a
-source file that uses it, schedule the realized notes, and expose the
-results for inspection. Each row below follows one fixture through
-the stages that establish its activation.
+The activation checks install a package in an application, compile a score
+that uses it, schedule the realized notes, and inspect the result. Each
+row records the checks for one fixture.
 
 ## Application owner
 
@@ -18,10 +16,9 @@ An embedding application may construct the same root type from different
 public `PackageDefinition` values and realization boundaries. The matrix's
 `external_echo` fixture exercises that route through `neume-app`.
 
-The root also requires the caller's complete `PatternTransformRegistry` at
-assembly. It does not silently select built-ins. `neume-standard` owns the
-standard native transform selection. An application may instead inject a
-registry prepared from native entries plus verified Wasm extensions.
+Supply a complete `PatternTransformRegistry` when assembling the root.
+Use `neume-standard` for the stock native transforms, or give the root a
+registry assembled from native entries and verified WebAssembly extensions.
 
 ## Locked WebAssembly activation
 
@@ -62,10 +59,9 @@ permissions, versioned capabilities, and the `SandboxedPortable` trust
 boundary. It is not another registry. Executable lookup remains in
 `PatternTransformRegistry` and `WasmGeneratorRegistry`.
 
-The locked `permissions` field is exact policy metadata, not an ambient
-capability grant. `neume-ext` uses an empty linker. A component cannot obtain
-filesystem, network, clocks, random sources, WASI, or other host imports even
-when a similarly named permission appears in project metadata.
+The locked `permissions` field records project policy. `neume-ext` uses
+an empty linker, so its components receive no filesystem, network, clock,
+randomness, WASI, or other host imports.
 
 Failures remain assigned to their existing owners. Project drift, missing
 files, and lock metadata mismatch are `neume-project` errors. Invalid component
@@ -84,9 +80,8 @@ ABI, capability, permission, and license mismatches, and duplicate names.
 
 ## Choose an extension level
 
-Neume has three deliberately different extension mechanisms. Their discovery
-metadata can use a homogeneous presentation, but their execution laws and
-trust boundaries are not interchangeable.
+Choose an extension mechanism by the code you need to run and the authority
+the application can grant it.
 
 | Need | Choose | Capability ceiling | Origin and version evidence | Trust and authority |
 | --- | --- | --- | --- | --- |
@@ -94,17 +89,10 @@ trust boundaries are not interchangeable.
 | Add new structural sorts, notation, analysis, constraints, policies, realizers, or application integration | native `neume-package` crate | Full public semantic package API and explicitly selected application dependencies | Exact package identity and semantic version, plus the selected application-build contract digest | Application native code. It has the process authority granted by the embedding application and must be reviewed like any Rust dependency. |
 | Distribute a portable event transform or bounded stateful generator without native code | `neume-ext` WebAssembly component | Materialized pattern transforms and stateful generator slices declared by the current WIT world | Locked component identity, exact component and manifest digests, ABI identity, manifest schema, and capability versions | A lock proves bytes and policy only. `SandboxedPortable` applies only after `neume-ext` has denied imports, applied limits, validated exports, and staged atomic publication. |
 
-Use a source module when the extension is naturally written in Neume and the
-project can review that source. Use a native package when the extension needs a
-new semantic model rather than an event rewrite. Use WebAssembly when a
-portable transform or generator fits the bounded ABI and should not receive
-ambient process authority.
-
-Do not choose WebAssembly merely because it looks more isolated. It cannot add
-new structural sorts or bypass realization. Do not choose a native package for
-a transform that fits the portable ABI unless the application deliberately
-accepts native authority. Do not hide a native package behind a runtime dynamic
-loading claim: native packages are compiled into a selected application build.
+Use a source module for reusable Neume declarations. For new structural
+sorts or a semantic model, compile a native package into the application
+that will use it. Use WebAssembly for portable transforms and generators
+that fit the bounded ABI and can run without native process access.
 
 ## Maintained scaffolds
 
@@ -157,8 +145,8 @@ Each fixture supports all ten surfaces. The current matrix therefore records
 
 ## Related activated surfaces
 
-Not every musical feature needs its own matrix row. A row represents a
-contrasting end-to-end package architecture, not a count of traditions.
+Each matrix row follows a distinct package architecture from source
+through inspection.
 
 | Surface | Public owner | Executable tutorial |
 | --- | --- | --- |
@@ -167,10 +155,8 @@ contrasting end-to-end package architecture, not a count of traditions.
 | coordinated cyclic transition | `neume-cyclic`, `neume-genres`, `neume-dsl` | [Javanese structural transition](../tutorials/07-javanese-gamelan/03-tempo-density-and-irama.md) |
 | continuous pitch gesture | `neume-core`, `neume-output`, `neume-synth` | [Continuous glide](../tutorials/19-continuous-pitch/index.md) |
 
-These tutorials have focused executable tests in `neume-book-tests`. Their
-features also pass through ordinary parse and schedule coverage. They do not
-inflate the cross-theory matrix by relabeling one shared package architecture
-as several independent fixtures.
+`neume-book-tests` checks these tutorial features through targeted
+examples and ordinary parsing and scheduling.
 
 ## Status semantics
 

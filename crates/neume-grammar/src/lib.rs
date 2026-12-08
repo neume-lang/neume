@@ -40,6 +40,15 @@ unsafe extern "C" {
 /// ```
 pub const LANGUAGE: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_neume) };
 
+#[cfg(all(feature = "migration", not(target_family = "wasm")))]
+unsafe extern "C" {
+    fn tree_sitter_neume_v0_1_0() -> *const ();
+}
+
+/// Frozen parser for `.neu` source from the 0.1.0 release.
+#[cfg(all(feature = "migration", not(target_family = "wasm")))]
+pub const V0_1_0: LanguageFn = unsafe { LanguageFn::from_raw(tree_sitter_neume_v0_1_0) };
+
 /// Tree-sitter highlight queries shipped alongside the grammar.
 ///
 /// Loaded eagerly at compile time so consumers do not need a working

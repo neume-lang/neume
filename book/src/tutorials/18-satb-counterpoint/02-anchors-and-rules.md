@@ -1,18 +1,16 @@
 # Hold on to the outer voices
 
-Keep C5 and D5 in the soprano. In the bass I'll go from C3 down a
-semitone to B2. This gives us *contrary motion*, one voice moving
-up while the other moves down. Listen to the two notes that change
-together. Can you follow how the interval between them opens up?
+Keep C5 and D5 in the soprano. Give the bass C3 and B2. Listen for the
+interval opening as the soprano rises and the bass falls. The two voices
+move in *contrary motion*.
 
 ```sh
 neume play examples/book/satb-counterpoint/02-hold-outer-voices.neu \
   --output canticle-outer.wav --seconds 4
 ```
 
-Let's tell the package to keep these notes when it supplies the rest.
-An *anchor* fixes one voice's pitch at one position. Add `anchor` and
-`ranges` to the import and set the pitch ranges and the four anchors.
+An *anchor* fixes one voice's pitch at one position. Import `anchor` and
+`ranges`, then set the voice ranges and the four anchors.
 
 ```neume
 domains = ranges(bass=[43, 55], tenor=[48, 64], alto=[55, 72], soprano=[72, 81])

@@ -1,10 +1,9 @@
 # Foreign-language translation reference
 
-Two translations from a `.neu` file can carry different musical ideas.
-The score route carries a finite composition. The pattern route carries
-a cycle that can repeat. Read the routes below to see what each pair
-of languages can carry and what evidence to expect when a detail is
-lost. [Translate by semantic capability](../tutorials/04-language-views.md)
+Choose the route by the material you want to translate. The score route
+carries a finite composition. The pattern route carries a repeating cycle.
+Each route specifies which fields it can represent and what it reports
+when the target cannot express a field. [Translate by semantic capability](../tutorials/04-language-views.md)
 
 ## Public document API
 
@@ -34,7 +33,7 @@ pub enum RouteCapability {
 
 Use `ForeignDocument::text` for Neume, LilyPond, ABC, SuperCollider, Csound,
 Tidal Mini, Tidal, MusicXML, and SCL. Use `ForeignDocument::binary` for SMF.
-The carrier distinction is retained through `RoutedDocument::source`.
+`RoutedDocument::source` preserves whether the source is text or bytes.
 
 Route selection functions are:
 
@@ -55,8 +54,7 @@ path used by the CLI `--capability` option.
 
 ## Current capability matrix
 
-This table describes registered semantic document routes. A grammar parser by
-itself does not add a check mark.
+A check mark identifies a registered semantic route for the language.
 
 | Language | Score | Pattern | Transform | Tuning | Harmony | Routing | Automation | Carrier |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -71,9 +69,8 @@ itself does not add a check mark.
 | SMF | yes | no | no | no | no | no | no | binary |
 | SCL | no | no | no | yes | no | no | no | text |
 
-The matrix is a route inventory, not a promise that every source accepted by a
-language grammar projects into every checked capability. Route discovery
-constructs the target under the requested loss policy before advertising it.
+Route discovery tries to construct the target with the document and
+requested loss policy before offering that route for the document.
 
 ## Score route
 
@@ -117,7 +114,7 @@ The transform focus is a map of stable pattern identities to typed
 `TransformTerm` values. `TransformComplement` retains the base patterns and
 their `PatternComplement`.
 
-Neume and full Tidal implement bona fide nonidentity structural transforms.
+Neume and full Tidal can translate structural transforms that change a pattern.
 The supported corpus covers current typed forms such as `fast`, `slow`, `rev`,
 and the implemented `every` combinations. SuperCollider's finite target can
 accept only identity transforms. That constructor is tested directly but does
@@ -132,9 +129,7 @@ SCL implements the tuning route over `TuningTable`. `TuningComplement` retains
 exact visited layouts, Scala interval tokens and description, base key, and
 reference frequency.
 
-SCL has no score or pattern route. Neume currently has no SCL target syntax,
-so SCL-to-Neume tuning conversion is unsupported. This separation prevents a
-scale definition from being misreported as a composition.
+Use SCL for tuning tables. Neume has no target syntax for the SCL tuning route.
 
 ## Harmony route
 
@@ -144,9 +139,8 @@ chord-symbol list. MusicXML contributes structural harmony elements. The route
 reuses the tonal owner rather than reducing a chord to pitch-class integers or
 copying it into a bridge DTO.
 
-This capability is distinct from score. The score route intentionally
-normalizes performed pitch spelling where its event focus has no enharmonic
-authority. The harmony route retains chord roots, quality, extensions,
+The score route normalizes enharmonic spelling when its event representation
+does not carry a spelling. The harmony route retains chord roots, quality, extensions,
 alterations, omissions, suspension, inversion or slash-bass information, and
 the exact target-specific carrier represented by its complement.
 
@@ -253,10 +247,9 @@ A route law result names its corpus, equivalence, and case count or its explicit
 unsupported reason. Adding a capability to the authoritative route enum makes
 an incomplete evidence manifest invalid.
 
-SCL is the important source-fidelity counterexample. Its dedicated codec
-preserves the checked semantic schema section while canonicalizing comments and
-layout, so it does not claim exact source bytes. MusicXML and SMF retain exact
-source carriers in their checked structural paths.
+The SCL codec preserves the checked semantic schema section and normalizes
+comments and layout. The checked MusicXML and SMF paths retain exact source
+bytes.
 
 Downstream results remain independent. Emitting a Csound document does not
 prove that Csound parsed or rendered it. A verified downstream result requires

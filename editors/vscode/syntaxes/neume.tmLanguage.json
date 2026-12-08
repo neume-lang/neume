@@ -13,10 +13,14 @@
     { "include": "#let-decl" },
     { "include": "#transform-decl" },
     { "include": "#improv-decl" },
+    { "include": "#signature-decl" },
     { "include": "#module-decl" },
     { "include": "#import-export" },
     { "include": "#cue-decl" },
+    { "include": "#effect-law-decl" },
+    { "include": "#performance-macro-decl" },
     { "include": "#statement-keywords" },
+    { "include": "#typed-value-keywords" },
     { "include": "#expression-keywords" },
     { "include": "#device-keywords" },
     { "include": "#composition-operators" },
@@ -28,6 +32,7 @@
     { "include": "#mini-string" },
     { "include": "#string" },
     { "include": "#numbers" },
+    { "include": "#typed-hole" },
     { "include": "#identifier" }
   ],
   "repository": {
@@ -47,6 +52,34 @@
     "directives": {
       "name": "storage.modifier.directive.neu",
       "match": "@(bpm|ppq|bars|key|scale|meter|swing|root|title|composer|album|on_load|on_save|on_export|on_compile|click|count-in|midi-clock|tempo)\\b"
+    },
+    "typed-hole": {
+      "name": "variable.other.placeholder.neu",
+      "match": "\\?[A-Za-z_][A-Za-z0-9_]*\\b"
+    },
+    "typed-value-keywords": {
+      "patterns": [
+        { "name": "keyword.control.function.neu", "match": "\\bfn(?=[ \\t]+\\()" },
+        { "name": "keyword.control.variant.neu", "match": "\\bvariant(?=[ \\t]+:)" },
+        { "name": "keyword.operator.arrow.neu", "match": "=>" }
+      ]
+    },
+    "effect-law-decl": {
+      "match": "^\\s*(effect|check)\\s+(law)\\s+([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.declaration.neu" },
+        "2": { "name": "keyword.declaration.neu" },
+        "3": { "name": "entity.name.type.neu" },
+        "4": { "name": "entity.name.function.neu" }
+      }
+    },
+    "performance-macro-decl": {
+      "match": "\\b(macro)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]+(using|where)\\b",
+      "captures": {
+        "1": { "name": "keyword.declaration.neu" },
+        "2": { "name": "entity.name.function.neu" },
+        "3": { "name": "keyword.control.neu" }
+      }
     },
     "bus-decl": {
       "match": "\\b(bus)\\s+([A-Za-z_][A-Za-z0-9_]*)",
@@ -107,6 +140,13 @@
         "2": { "name": "entity.name.module.neu" }
       }
     },
+    "signature-decl": {
+      "match": "\\b(signature)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)[ \\t]+(?=where\\b)",
+      "captures": {
+        "1": { "name": "keyword.declaration.signature.neu" },
+        "2": { "name": "entity.name.type.signature.neu" }
+      }
+    },
     "import-export": {
       "patterns": [
         {
@@ -149,7 +189,7 @@
     },
     "expression-keywords": {
       "name": "keyword.control.neu",
-      "match": "\\b(all|arc|as|at|automate|bar|bars|branch|caps|channel|command|commit|complement|curve|cycle|cycles|do|else|exports|extends|forever|free|from|gongans|if|in|intensity|into|launch|match|ms|mute|note|off|on|over|perform|quote|ramp|seed|slave|solo|state|strategy|tempo|then|tick|to|track|unmute|voices|weighted_choice|where|with|yield)\\b"
+      "match": "\\b(all|arc|as|at|automate|bar|bars|branch|caps|channel|command|commit|complement|curve|cycle|cycles|do|downbeat|else|exports|extends|forever|free|from|gongans|if|in|intensity|into|launch|match|ms|mute|note|off|on|over|perform|quote|ramp|seed|slave|solo|state|strategy|tempo|then|tick|to|track|unmute|voices|weighted_choice|where|with|yield)\\b"
     },
     "device-keywords": {
       "name": "support.type.neu",

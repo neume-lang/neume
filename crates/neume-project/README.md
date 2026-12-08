@@ -20,9 +20,9 @@ configuration, a Wasm component with its manifest, or requirements on a
 native package. A locked package requirement describes which identity,
 version, and capabilities to ask the application to supply.
 
-The mutable mixer, transport, and plugin state are stored separately
-by the live runtime. This crate is the workspace's metadata API and can
-be used independently of the audio runtime and Wasm activation.
+Use this API to inspect project metadata without opening the audio
+runtime or activating components. The live runtime stores mutable
+mixer, transport, and plugin state in its snapshots.
 [Project specs and locks](../../book/src/reference/project-specification.md) ·
 [Live project format](../../book/src/reference/project-format.md) ·
 [Resolver API](src/lib.rs)

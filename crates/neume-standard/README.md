@@ -1,10 +1,8 @@
 # neume-standard
 
-`neume-standard` picks the tonal, counterpoint, serial, spectral,
-modal, and cyclic packages for the standard application. Call
-`standard` to borrow the process-wide immutable application
-root, or use `schedule` if you have a parsed program and just
-want to get its events.
+`neume-standard` assembles the tonal, counterpoint, serial, spectral,
+modal, and cyclic packages. Call `standard` to borrow the process-wide
+application root or `schedule` to schedule a parsed program.
 
 ```rust
 let program = neume_dsl::parse(

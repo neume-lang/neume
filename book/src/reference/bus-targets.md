@@ -1,10 +1,9 @@
 # Bus targets and routing
 
-A *target* tells a voice where to send its events. Suppose we send a
-bass line to a built-in instrument and a second voice to a MIDI port.
-Each has its own target, and each can join a group or feed a send.
-Use `instrument` and `percussion` for the built-in sound sources. Use
-`bus` for an external or plugin target, a fixed channel, or a projection.
+A *target* tells a voice where to send its events. Use `instrument` and
+`percussion` for built-in sounds. Use `bus` for an external or plugin
+target, a fixed channel, or a projection. A voice can also join a group
+or feed a send.
 
 ## Target forms
 
@@ -35,9 +34,8 @@ voice preview with synth :pluck = "c4 e4 g4 c5"
 the names in [Reference: built-in synth presets](./synth-presets.md) and
 defaults to `:default`.
 
-The type communicates musical intent directly: percussion does not
-participate in pitch-frame quantization, while an instrument does. The
-lowering pass handles the runtime channel assignment.
+Pitch-frame quantization applies to `instrument` voices. The lowering pass
+assigns runtime channels for both target types.
 
 ### `vst3`
 
@@ -57,7 +55,8 @@ bus drum_machine : clap '/Library/Audio/Plug-Ins/CLAP/DrumMachine.clap'
 bus drum_machine : clap '/path' plugin 'com.foo.DrumMachine' preset 'Pattern A'
 ```
 
-Same shape as `vst3` but for CLAP plugins. Hosted in-process through [`clack-host`](https://github.com/prokopyl/clack).
+Uses the same syntax as `vst3` with a CLAP plugin. Neume hosts it in-process
+with `clack-host`. [CLAP host library](https://github.com/prokopyl/clack)
 
 ### `midi`
 
@@ -82,7 +81,8 @@ Loads `elektron/digitakt_ii.toml` from the runtime's `devices/` profile director
 bus speakers : audio 'main'
 ```
 
-Names a raw PCM-audio sink. MIDI-producing voices and MIDI input routes cannot feed this target directly; the typed wiring check reports a load-time mismatch instead of creating a silent route.
+Names a raw PCM-audio sink. The wiring check rejects MIDI-producing voices and MIDI input routes for this
+target at load time.
 
 ### `osc`
 

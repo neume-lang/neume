@@ -1,10 +1,9 @@
 # Configure duplex audio clocks
 
-A *duplex* session records and plays audio at the same time. Its *audio
-clock* determines how many samples a device produces or consumes each
-second. If you use two interfaces, they can drift even when both report the
-same sample rate. The audio profile tells Neume which clock relationship to
-expect before it opens the streams.
+A *duplex* session records and plays audio at the same time. Two devices
+can produce or consume samples at slightly different rates even if both say
+48 kHz. Choose a clock mode in the audio profile according to whether
+capture and playback share a hardware clock.
 
 ## Inspect persistent device identities
 
@@ -35,10 +34,9 @@ and rates in both streams against the catalog. [Example studio profile](https://
 
 ## Use separate input and output devices
 
-Suppose you've got a USB microphone and a different interface for output.
-Start with the profile below from a source checkout, then give each stream
-its own identity. The `independent_bounded` clock mode lets Neume adjust
-how it reads input to stay with the output clock.
+For a USB microphone and a separate playback interface, enter each
+device's identity in the profile. Set `independent_bounded` so Neume can
+adjust its input read rate to match the output clock.
 
 ```console
 cp examples/audio/split-clock.example.toml my-audio.toml
@@ -73,6 +71,14 @@ stays pinned at a limit, or the underrun or overrun count keeps rising, check
 that the catalog still reports the selected devices and rates. If the problem
 starts when another application opens a stream, compare the callback jitter
 before and after that change.
+
+## Capture CV on one channel
+
+The audio profile selects the capture device and its stream size.
+A CV route reads a physical channel before the input bus mapping
+for recording. Use the interface's negotiated channel number in
+the score and calibrate that gesture from two measured levels.
+[Choose a reply with CV or MIDI](route-cv-in.md)
 
 ## Calibrate a physical loopback
 

@@ -1,0 +1,71 @@
+@title 'Yaman response study'
+@bpm 88
+@root 'C4'
+@scale :yaman
+@tuning :sruti_22
+
+bus home_note_bus : synth 'micro_pluck'
+bus open_note_bus : synth 'micro_pluck'
+bus late_note_bus : synth 'micro_pluck'
+bus open_late_note_bus : synth 'micro_pluck'
+send room : reverb decay=2.3 damping=0.61 mix=0.6
+send home_note_bus -> room amount=-16
+send open_note_bus -> room amount=-16
+send late_note_bus -> room amount=-16
+send open_late_note_bus -> room amount=-16
+
+Pulse = axis(:one, :two, :three, :four, :five, :six, :seven, :eight)
+Landmark = axis(:entry, :approach, :landing, :gap)
+# A short descending response approaches the tonic from two degrees above.
+contour = family(Landmark, 3, 2, 1, 0)
+rest_on_re = family(Landmark, 3, 2, 2, 0)
+early = index_map(Pulse, Landmark, :entry, :gap, :approach, :gap, :landing, :gap, :gap, :gap)
+spaced = index_map(Pulse, Landmark, :entry, :gap, :gap, :approach, :gap, :gap, :landing, :gap)
+
+base = {answer={shape=contour, time=early}, drone=1}
+answer = field_lens(base, :answer)
+shape = compose_lenses(answer, field_lens(base.answer, :shape))
+time = compose_lenses(answer, field_lens(base.answer, :time))
+open = set(shape, base, rest_on_re)
+late = set(time, base, spaced)
+open_late = set(time, open, spaced)
+check lens shape over [[base, late], [contour, rest_on_re]]
+check lens time over [[base, open], [early, spaced]]
+
+home_notes = reindex(view(shape, base), view(time, base))
+open_notes = reindex(view(shape, open), view(time, open))
+late_notes = reindex(view(shape, late), view(time, late))
+open_late_notes = reindex(view(shape, open_late), view(time, open_late))
+voice home_note on home_note_bus = degree_grid(home_notes)
+voice open_note on open_note_bus = degree_grid(open_notes)
+voice late_note on late_note_bus = degree_grid(late_notes)
+voice open_late_note on open_late_note_bus = degree_grid(open_late_notes)
+section 'Resolve' bars 0..1 voices [home_note]
+section 'Leave open' bars 1..2 voices [open_note]
+section 'Resolve late' bars 2..3 voices [late_note]
+section 'Leave open late' bars 3..4 voices [open_late_note]
+
+start = {answer={open=false}, space={late=false}}
+landing = compose_lenses(field_lens(start, :answer), field_lens(start.answer, :open))
+breath = compose_lenses(field_lens(start, :space), field_lens(start.space, :late))
+raised = set(landing, start, true)
+delayed = set(breath, start, true)
+both = set(breath, raised, true)
+states = [start, raised, delayed, both]
+check lens landing over [states, [false, true]]
+check lens breath over [states, [false, true]]
+
+update_response(state: {answer: {open: Bool}, space: {late: Bool}}, knob: <landing, breath>, cc: Integer) = match knob with
+    :landing -> set(landing, state, cc >= 64)
+    :breath -> set(breath, state, cc >= 64)
+
+slot(open: Bool, late: Bool) = (if open then 1 else 0) + (if late then 2 else 0)
+respond(state: {answer: {open: Bool}, space: {late: Bool}}, knob: <landing, breath>, cc: Integer) = let next = update_response(state, knob, cc) in ({phrase=slot(view(landing, next), view(breath, next)), wet=if view(breath, next) then 52 else 25}, next)
+macro response using respond over [start, raised, delayed, both]
+
+input knobs : midi 'IAC Driver Bus 1'
+route knobs -> macro response where
+    cc 21 -> :landing
+    cc 22 -> :breath
+    phrase -> scene ['Resolve', 'Leave open', 'Resolve late', 'Leave open late']
+    wet -> room.'mix'

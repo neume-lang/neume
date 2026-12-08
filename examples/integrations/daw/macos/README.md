@@ -1,10 +1,9 @@
 # Check the macOS MIDI handoff
 
-After making a MIDI handoff, you can ask AudioToolbox what it
-reads back from the files. This probe counts note pairs and
-tracks, checks the initial tempo and beat-to-seconds conversion,
-and reports pitch-bend messages and the last note release. Run it
-from the repository root with the Xcode command-line tools.
+Check how AudioToolbox reads the exported MIDI files. The probe counts
+note pairs and tracks, tests the initial tempo and beat-to-seconds
+conversion, and reports bends and the last note release. Run it from
+the repository root with the Xcode command-line tools.
 
 ```sh
 probe_dir=$(mktemp -d)
@@ -28,9 +27,8 @@ authored 86.
 
 ## Capture a live clock
 
-A MIDI file tells you which tempo was exported. To check a
-running clock, give Neume a temporary CoreMIDI destination
-and timestamp what arrives there. The probe plays Cycle Flower
+To check the running clock, give Neume a temporary CoreMIDI destination
+and timestamp the messages as they arrive. The probe plays Cycle Flower
 with a 120 BPM override. It checks for Start, at least 96 clock
 pulses, and Stop, with a mean tempo within 1 BPM of 120.
 

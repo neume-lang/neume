@@ -1,5 +1,7 @@
 //! Session model: tracks + scenes + clip-slot matrix.
 
+use std::sync::Arc;
+
 use neume_core::ticks::{BAR, Meter, Ticks};
 use neume_core::{CycleForm, MidiEvent, Pattern, PitchBendEvent};
 use neume_engine::mix_topology::{
@@ -59,6 +61,126 @@ pub struct InputRoute {
     pub filter: neume_dsl::ast::RouteFilter,
     /// Destination shape carried over from the AST.
     pub target: neume_dsl::ast::RouteTarget,
+    /// Precomputed outputs or (output, next state) pairs for seven-bit values.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cc_map: Option<Box<[u8]>>,
+    /// State of this route's running mapping, initially zero on each load.
+    #[serde(skip)]
+    pub cc_state: u8,
+    /// Last selected scene-bank slot, cleared when the route loads.
+    #[serde(skip)]
+    pub cc_selection: Option<u8>,
+}
+
+impl InputRoute {
+    pub(crate) fn scene_bank_is_valid(&self, session: &Session) -> bool {
+        use neume_dsl::schedule::{MIDI_CC_TRANSITION_BYTES, MIDI_CC_VALUES};
+        let neume_dsl::ast::RouteTarget::SceneBank { scenes } = &self.target else {
+            return true;
+        };
+        let Some(table) = self.cc_map.as_deref() else {
+            return false;
+        };
+        let stride = match table.len() {
+            MIDI_CC_VALUES => 1,
+            MIDI_CC_TRANSITION_BYTES => 2,
+            _ => return false,
+        };
+        session.valid_scene_bank(scenes)
+            && table
+                .iter()
+                .step_by(stride)
+                .all(|&slot| usize::from(slot) < scenes.len())
+    }
+}
+
+/// One installed performance macro. Its gesture inputs share a state,
+/// and other installations of the same table start with their own state.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PerformanceRoute {
+    /// Name of the authored macro.
+    pub name: String,
+    /// MIDI source name, or `audio` for CV controls.
+    pub source: String,
+    /// Physical inputs and the corresponding gesture names.
+    pub controls: Vec<neume_dsl::ast::PerformanceControl>,
+    /// Destinations in table lane order.
+    pub outputs: Vec<neume_dsl::ast::RouteTarget>,
+    /// Prepared, shareable step table.
+    pub table: Arc<neume_dsl::PerformanceMacroTable>,
+    /// State selected by this instance's last gesture.
+    #[serde(skip)]
+    pub(crate) state: u8,
+    /// Last scene slot per output lane.
+    #[serde(skip)]
+    pub(crate) selections: [Option<u8>; neume_dsl::MAX_PERFORMANCE_LANES],
+    #[serde(skip)]
+    pub(crate) inputs: [GestureInput; neume_dsl::MAX_PERFORMANCE_GESTURES],
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct GestureInput {
+    pub(crate) midi: Option<u8>,
+    pub(crate) capture_revision: u32,
+}
+
+impl PerformanceRoute {
+    pub(crate) fn uses_cv(&self) -> bool {
+        self.controls.iter().any(|control| control.cv.is_some())
+    }
+
+    pub(crate) fn valid(&self, session: &Session) -> bool {
+        use neume_dsl::ast::{RouteFilter, RouteTarget};
+        if !self.table.is_valid()
+            || usize::from(self.state) >= self.table.state_count
+            || self.outputs.len() != self.table.lanes.len()
+            || self.controls.len() != self.table.gestures.len()
+        {
+            return false;
+        }
+        let uses_cv = self.uses_cv();
+        if uses_cv && self.source != "audio" {
+            return false;
+        }
+        if !self.controls.iter().enumerate().all(|(index, control)| {
+            if !self.table.gestures.contains_key(&control.gesture)
+                || self.controls[..index].iter().any(|other| other.gesture == control.gesture)
+            {
+                return false;
+            }
+            if uses_cv {
+                return control.filter == RouteFilter::Any && control.cv.is_some_and(|cv| {
+                    cv.is_valid() && self.controls[..index].iter().all(|other| {
+                        other.cv.is_none_or(|other| other.channel != cv.channel)
+                    })
+                });
+            }
+            let RouteFilter::Cc { number: number @ 0..=127, channel } = control.filter else { return false; };
+            channel.is_none_or(|channel| (1..=16).contains(&channel))
+                && self.controls[..index].iter().all(|other| {
+                    !matches!(
+                        other.filter, RouteFilter::Cc { number: cc, channel: other_channel }
+                        if number == cc && (channel.is_none() || other_channel.is_none() || channel == other_channel)
+                    )
+                })
+        }) {
+            return false;
+        }
+        self.outputs
+            .iter()
+            .enumerate()
+            .all(|(lane, target)| match target {
+                RouteTarget::Param { .. } => true,
+                RouteTarget::SceneBank { scenes } => {
+                    session.valid_scene_bank(scenes)
+                        && self
+                            .table
+                            .maximum(lane)
+                            .is_some_and(|slot| slot < scenes.len())
+                }
+                _ => false,
+            })
+    }
 }
 
 /// One row in the session matrix maps to one Scene name. Scenes are
@@ -392,6 +514,9 @@ pub struct Session {
     /// input to bus / parameter / command / launch destinations.
     #[serde(default)]
     pub routes: Vec<InputRoute>,
+    /// Installed typed performance macros.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub performance_routes: Vec<PerformanceRoute>,
     /// `@midi-clock` declarations collapsed from the program. At most
     /// one Master and one Slave can be active at a time; later
     /// declarations of the same role replace earlier ones in
@@ -543,9 +668,24 @@ impl Session {
             inputs: Vec::new(),
             devices: Vec::new(),
             routes: Vec::new(),
+            performance_routes: Vec::new(),
             midi_clocks: Vec::new(),
             audio_capture_routes: Vec::new(),
         }
+    }
+
+    fn valid_scene_bank(&self, names: &[String]) -> bool {
+        !names.is_empty()
+            && names.len() <= 128
+            && names.iter().enumerate().all(|(index, name)| {
+                !names[..index].contains(name)
+                    && self
+                        .scenes
+                        .iter()
+                        .filter(|scene| &scene.name == name)
+                        .count()
+                        == 1
+            })
     }
 
     /// Ticks in one bar under the session [`meter`](Self::meter),

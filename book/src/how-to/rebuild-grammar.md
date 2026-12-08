@@ -1,10 +1,8 @@
 # Rebuild the tree-sitter grammar
 
-A normal build uses a checked-in C parser. When you edit a rule,
-regenerate that parser from `grammar.js` and check that the DSL can
-read the resulting nodes. For instance, adding a statement means
-giving Tree-sitter a form to recognize and giving the walker a case
-that turns it into a statement.
+Cargo compiles the checked-in C parser. After editing `grammar.js`,
+regenerate the parser and test that the DSL walker can turn any new
+Tree-sitter nodes into the intended AST.
 
 ## Install the tree-sitter CLI
 
@@ -31,7 +29,7 @@ From the workspace root, run the generator in the grammar crate.
 git diff -- crates/neume-grammar/src
 ```
 
-Read the changed node shapes in `node-types.json` before changing the
+Consult `node-types.json` for the new node fields when updating the
 walker. Include the generated files with the change to `grammar.js`
 so Cargo builds the parser for the rules you edited.
 

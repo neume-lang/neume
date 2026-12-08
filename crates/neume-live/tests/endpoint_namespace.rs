@@ -98,6 +98,9 @@ fn project_fixture(plugin_value: f32, plugin_default: f32) -> neume_bus::Endpoin
     };
     session.devices.push(binding.clone());
     session.routes.push(InputRoute {
+        cc_map: None,
+        cc_state: 0,
+        cc_selection: None,
         source: "keys/front".to_owned(),
         filter: RouteFilter::Note {
             range: Some((36, 84)),

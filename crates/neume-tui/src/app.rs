@@ -5862,6 +5862,141 @@ voice bass on synth = \"60\"
     }
 
     #[test]
+    fn reparse_refreshes_a_higher_order_midi_mapping_and_keeps_the_last_valid_edit() {
+        let source = include_str!("../../../examples/small/effects/override_delay.neu");
+        let mut app = App::new();
+        app.load_buffer("override_delay.neu", source).unwrap();
+        let schedule = app.snapshot.schedule.clone().unwrap();
+        assert_eq!(schedule.midi_cc_maps["feedback_cc"][40], 48);
+
+        let edited = source.replace("audition(8, 95)", "audition(4, 95)");
+        app.install_source_buffer(None, &edited).unwrap();
+        app.reparse().unwrap();
+        let prepared = app.snapshot.schedule.clone().unwrap();
+        let session = app.snapshot.session.clone().unwrap();
+        assert_eq!(prepared.voices, schedule.voices);
+        assert_eq!(prepared.midi_cc_maps["feedback_cc"][40], 44);
+        assert_eq!(session.routes[0].cc_map.as_deref().unwrap()[40], 44);
+
+        let invalid = edited.replace("using shifted", "using missing");
+        app.install_source_buffer(None, &invalid).unwrap();
+        app.reparse().unwrap();
+        assert!(Arc::ptr_eq(
+            &prepared,
+            app.snapshot.schedule.as_ref().unwrap()
+        ));
+        assert!(Arc::ptr_eq(
+            &session,
+            app.snapshot.session.as_ref().unwrap()
+        ));
+        assert!(
+            app.document
+                .diagnostic()
+                .unwrap()
+                .message
+                .contains("missing")
+        );
+    }
+
+    #[test]
+    fn a_missing_foreign_attachment_keeps_the_last_valid_midi_route_after_an_edit() {
+        let source = include_str!("../../../examples/small/effects/foreign_delay.neu");
+        let mut app = App::new();
+        app.load_buffer("foreign_delay.neu", source).unwrap();
+        let session = app.snapshot.session.clone().unwrap();
+        assert_eq!(session.routes[0].cc_map.as_deref().unwrap()[40], 30);
+        let invalid = source.replace("'range.v1'", "'missing.v1'");
+        app.install_source_buffer(None, &invalid).unwrap();
+        app.reparse().unwrap();
+        assert!(Arc::ptr_eq(
+            &session,
+            app.snapshot.session.as_ref().unwrap()
+        ));
+        assert!(
+            app.document
+                .diagnostic()
+                .unwrap()
+                .message
+                .contains("missing.v1")
+        );
+    }
+
+    #[test]
+    fn a_failed_law_keeps_both_destinations_of_the_last_valid_midi_patch() {
+        let source = include_str!("../../../examples/small/effects/law_checked_delay.neu");
+        let mut app = App::new();
+        app.load_buffer("delay_depth.neu", source).unwrap();
+        let session = app.snapshot.session.clone().unwrap();
+        assert_eq!(session.routes.len(), 2);
+        let invalid = source.replace(
+            "never_decreases(cc: Integer) = true",
+            "never_decreases(cc: Integer) = false",
+        );
+        app.install_source_buffer(None, &invalid).unwrap();
+        app.reparse().unwrap();
+        assert!(Arc::ptr_eq(
+            &session,
+            app.snapshot.session.as_ref().unwrap()
+        ));
+        let message = &app.document.diagnostic().unwrap().message;
+        assert!(message.contains("calibration.monotone"), "{message}");
+        assert!(message.contains("for (0)"), "{message}");
+    }
+
+    #[test]
+    fn invalid_performance_macro_edit_keeps_the_last_valid_assembly() {
+        let source = include_str!("../../../examples/small/performance/call_and_weave.neu");
+        let mut app = App::new();
+        app.load_buffer("call_and_weave.neu", source).unwrap();
+        let session = app.snapshot.session.clone().unwrap();
+        assert_eq!(session.performance_routes[0].outputs.len(), 4);
+        app.run_command_line("macros");
+        assert!(app.snapshot.last_message().unwrap().text.contains("weave"));
+        let invalid = source.replace("cc 22 -> :reply", "cc 21 -> :reply");
+        app.install_source_buffer(None, &invalid).unwrap();
+        app.reparse().unwrap();
+        assert!(Arc::ptr_eq(
+            &session,
+            app.snapshot.session.as_ref().unwrap()
+        ));
+        assert!(
+            app.document
+                .diagnostic()
+                .unwrap()
+                .message
+                .contains("matches more than one gesture")
+        );
+    }
+
+    #[test]
+    fn a_failed_lens_check_keeps_the_prepared_gestures_and_scenes() {
+        let source = include_str!("../../../examples/small/performance/lens_call_and_weave.neu");
+        let mut app = App::new();
+        app.load_buffer("lens_call_and_weave.neu", source).unwrap();
+        let session = app.snapshot.session.clone().unwrap();
+        assert_eq!(session.performance_routes[0].outputs.len(), 4);
+        let invalid = source.replace(
+            "register = compose_lenses(field_lens(open, :reply), field_lens(open.reply, :degree_lift))",
+            concat!(
+                "read_register(state: {reply: {degree_lift: Integer}, rhythm: {dense: Bool}}) = state.reply.degree_lift\n",
+                "ignore_register(state: {reply: {degree_lift: Integer}, rhythm: {dense: Bool}}, steps: Integer) = state\n",
+                "register = lens(read_register, ignore_register)"
+            ),
+        );
+        app.install_source_buffer(None, &invalid).unwrap();
+        app.reparse().unwrap();
+        assert!(Arc::ptr_eq(
+            &session,
+            app.snapshot.session.as_ref().unwrap()
+        ));
+        let message = &app.document.diagnostic().unwrap().message;
+        assert!(
+            message.contains("register") && message.contains("PutGet"),
+            "{message}"
+        );
+    }
+
+    #[test]
     fn unknown_command_pushes_error_message() {
         let mut app = App::new();
         app.run_command_line("nope");

@@ -1,20 +1,17 @@
 # Stagger the three entrances
 
-We can put the answer in an alto part and still hear exactly the same
-sequence of notes. Replace the one voice declaration with these two. Since
-`rest(4)` takes four bars and the subject lasts four bars, the answer
-should come in as soon as the soprano stops.
+Give the subject to the soprano and the answer to the alto. Replace the
+one voice declaration with these two. The alto waits four bars, then
+enters just as the soprano finishes the subject.
 
 ```neume
 voice soprano on synth = subject
 voice alto on synth = rest(4) >> answer
 ```
 
-To hear the two voices together, we need something in the soprano while the
-alto sings the answer. A *countersubject* is a melody we can use for this.
-I'll repeat one bar four times, so you can listen for the soprano's figure
-each time the alto plays a new bar of the answer. Put the `let` before the
-voices and update the soprano.
+A *countersubject* is a melody that accompanies the subject or answer.
+Here the soprano repeats a one-bar figure throughout the four-bar
+answer. Put the `let` before the voices and update the soprano.
 
 ```neume
 let countersubject = "c5 [d5 e5] b4 a4" |> repeat(4)

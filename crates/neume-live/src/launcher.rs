@@ -98,9 +98,16 @@ impl LaunchOutcome {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SceneBankOrigin {
+    MidiRoute(usize),
+    PerformanceLane { binding: usize, lane: usize },
+}
+
 /// A pending launch waiting for its grid boundary.
 #[derive(Clone, Debug)]
 struct PendingLaunch {
+    scene_bank: Option<SceneBankOrigin>,
     track: usize,
     scene: usize,
     /// Absolute tick at which the launch should fire.
@@ -541,6 +548,7 @@ impl Launcher {
                         fire_at
                     };
                     queue.push(PendingLaunch {
+                        scene_bank: None,
                         track: candidate_track,
                         scene: candidate_scene,
                         fire_at,
@@ -736,6 +744,7 @@ impl Launcher {
         // leaves the track silent.
         self.audio_events.push(AudioClipEvent::Stop { track });
         self.queue.push(PendingLaunch {
+            scene_bank: None,
             track,
             scene,
             fire_at,
@@ -754,11 +763,37 @@ impl Launcher {
         scene: usize,
         now: Ticks,
     ) -> Result<Ticks, LaunchError> {
+        self.launch_scene_from(session, scene, now, None)
+    }
+
+    pub(crate) fn launch_scene_from(
+        &mut self,
+        session: &Session,
+        scene: usize,
+        now: Ticks,
+        scene_bank: Option<SceneBankOrigin>,
+    ) -> Result<Ticks, LaunchError> {
+        let fire_at = self.quantized_tick(session, now);
+        self.launch_scene_from_at(session, scene, now, fire_at, scene_bank)
+    }
+
+    pub(crate) fn launch_scene_from_at(
+        &mut self,
+        session: &Session,
+        scene: usize,
+        now: Ticks,
+        fire_at: Ticks,
+        scene_bank: Option<SceneBankOrigin>,
+    ) -> Result<Ticks, LaunchError> {
         if scene >= session.scenes.len() {
             return Err(LaunchError::NoScene(scene));
         }
-        let fire_at = self.quantized_tick(session, now);
-        let mut changed = false;
+        let pending_before = self.queue.len();
+        if scene_bank.is_some() {
+            self.queue
+                .retain(|pending| pending.scene_bank != scene_bank || pending.fire_at < now);
+        }
+        let mut changed = self.queue.len() != pending_before;
         for (track_idx, t) in session.tracks.iter().enumerate() {
             if t.has_clip(scene) && !t.mute && !is_unplayable_audio(t, scene) {
                 // Single-clip-per-track: evict this track's prior
@@ -768,6 +803,7 @@ impl Launcher {
                 self.audio_events
                     .push(AudioClipEvent::Stop { track: track_idx });
                 self.queue.push(PendingLaunch {
+                    scene_bank,
                     track: track_idx,
                     scene,
                     fire_at,
@@ -812,6 +848,7 @@ impl Launcher {
                 // instead enforced in flush, which stops a superseded
                 // clip from requeuing once a later launch owns the track.
                 self.queue.push(PendingLaunch {
+                    scene_bank: None,
                     track: track_idx,
                     scene,
                     fire_at,
@@ -893,6 +930,7 @@ impl Launcher {
                 && loop_len > 0
             {
                 still_pending.push(PendingLaunch {
+                    scene_bank: None,
                     track: launch.track,
                     scene: launch.scene,
                     fire_at: launch.fire_at + loop_len,
@@ -1842,6 +1880,7 @@ mod tests {
         let mut source_launcher = Launcher::new();
         source_launcher.playing.insert(0, 0);
         source_launcher.queue.push(PendingLaunch {
+            scene_bank: None,
             track: 1,
             scene: 1,
             fire_at: 4_000,
@@ -1890,6 +1929,7 @@ mod tests {
         let mut source_launcher = Launcher::new();
         source_launcher.playing.insert(1, 1);
         source_launcher.queue.push(PendingLaunch {
+            scene_bank: None,
             track: 0,
             scene: 1,
             fire_at: 2_000,
@@ -1920,6 +1960,7 @@ mod tests {
         let candidate = source.clone();
         let mut source_launcher = Launcher::new();
         source_launcher.queue.push(PendingLaunch {
+            scene_bank: None,
             track: 0,
             scene: 0,
             fire_at: 100,
@@ -2005,6 +2046,7 @@ mod tests {
         let mut launcher = Launcher::new();
         launcher.playing.extend([(4, 0), (1, 0), (3, 0)]);
         launcher.queue.extend((0..3).map(|track| PendingLaunch {
+            scene_bank: None,
             track,
             scene: 0,
             fire_at: 100 + track as Ticks,

@@ -6,9 +6,8 @@ runtime dispatches audio and MIDI with sample positions inside each
 block. Neume normally reaches it through `neume-live`, which owns the
 session and mixer.
 
-If you implement a native host, start with the engine integration
-examples. They show how to run the runtime on prepared events and
-check what reaches the output.
+The engine integration tests show how to feed prepared events to a
+native host and check its output.
 [Engine integration tests](tests/engine_integration.rs) ·
 [Portable engine](../neume-engine/README.md)
 

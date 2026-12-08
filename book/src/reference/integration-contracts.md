@@ -1,10 +1,8 @@
 # Connect a host or device
 
-Suppose you bring Cycle Flower into a patch and hear its two interlocking
-parts. The patch uses the schedule to play the notes. To find the role that
-produced a particular note, follow the realization evidence in the same
-fixture. We'll use Yaman in Teental when we need to hear how the selected
-target treats tuning.
+The Cycle Flower fixture lets a host play two interlocking parts and trace
+each note to its role. The Yaman in Teental fixture lets you compare a tuned
+render with a projection to semitone keys.
 
 | What you want to do | Interface | Owner |
 | --- | --- | --- |
@@ -12,6 +10,77 @@ target treats tuning.
 | Play a prepared preview in an audio callback | Validated NEUB packets, caller-owned buffers, and sample frames | [Prepared render batches](../explanation/scheduling-and-rt-safety.md#browser-render-batches) and the C SDK |
 | Use a controller or an external instrument | Port and parameter mappings | [Device profiles](device-profiles.md), [MIDI input](../how-to/route-midi-in.md), and [MIDI output](../how-to/route-midi-out.md) |
 | Open a score in another DAW | MIDI for notes, WAV for rendered sound, an interchange receipt for the boundaries | [File formats](file-formats.md) and [stem rendering](offline-stems.md) |
+
+## Checked effects across hosts
+
+The override score makes a temporary change to a MIDI reading while a
+suspended computation runs. Neume checks the effect row and runs the
+elaborator while preparing the score. A native controller event later
+reads the prepared table.
+[Rehearse the override](../how-to/rehearse-effect-handlers.md) ·
+[Elaborators](checked-effects.md#elaborators)
+
+| Surface | What it receives |
+| --- | --- |
+| CLI, TUI, and application control | A prepared schedule or a diagnostic. Editing the override can replace the mapping table even when the notes stay the same. The TUI keeps the last accepted session when an edit fails. |
+| CLAP, VST3, and built-in DSP | Parameter events through the native plugin or effect route. |
+| Browser and C SDK renderers | Prepared events and parameter data. Use native session routes for a performance driven by physical MIDI or CV. |
+| MIDI, MPE, WAV, and notation files | The materialized notes or sound supported by each export. Keep the source with the export to carry the mapping, handler, and elaborator. |
+| Editable AT Protocol records | The written operations, rows, handlers, and bindings. The recipient prepares the score against their registry and provider attachments. |
+
+## Runtime providers
+
+Read a device calibration or application file before preparing the
+score. Bind the result to provider and handler keys with
+`RuntimeProviders::bind`, then attach it to the
+`ApplicationCompositionRoot`. A provider receives portable arguments
+and returns one checked value per operation. Keep the input file with
+the score so another host can reproduce the mapping.
+
+The standard application, including the CLI, TUI, and language server,
+attaches `org.neume.midi` with handler `range.v1`. To try a custom
+attachment, run the host example with a JSON array containing 128
+values. The score routes CC 74 through the curve. Compare the printed
+outputs for a half-range curve and then try a descending curve. The
+checked law reports the first adjacent CC pair that falls.
+[Run the foreign-provider example](https://github.com/neume-lang/neume/tree/main/examples/integrations/foreign-midi)
+
+The host runs both the law and the mapping against the same provider
+snapshot. Recompile if the calibration changes. A completed law check
+records its domain and comparison count in the elaborated program.
+Performance replay prepares the source using the host's bindings before
+it applies the recorded commands. A WebAssembly application can attach
+its own compatible provider at preparation.
+[Foreign handlers and checking laws](checked-effects.md#foreign-handlers)
+
+## Perform with MIDI or CV
+
+Use a physical or virtual MIDI port for a controller, DAW, or Max patch.
+Open Call and Weave and send CC 21 and 22 to the score's input. Both
+gestures share the state of that route block. The native launcher
+receives a scene choice and the delay receives its mapped parameters.
+The score keeps interval and rhythm edits in lenses, which run while
+preparing the table. Watch the scene grid and the parameter pane in
+the TUI. An OSCQuery client can inspect the macro bindings under
+`/performance`.
+[Two-knob rehearsal](../how-to/route-midi-in.md#play-a-shared-two-knob-macro)
+
+To take the latest control value at each bar start, add `on downbeat` to
+the MIDI binding. Downbeat Reply also accepts a CV input, calibrated
+between two measured levels. Use a native audio profile for the
+DC-coupled interface and select its physical capture channel in the
+score. Both bindings dispatch the same gesture. The output clock supplies
+the bar boundary, including when a separate device supplies the CV.
+[Patch CV or MIDI](../how-to/route-cv-in.md)
+
+Link can set the session clock. OSC can run transport and send values to
+writable endpoints. For a typed macro gesture, send MIDI CC through the
+named port or use the score's CV binding. OSCQuery exposes gesture
+bindings as read-only descriptions. An editable program keeps those
+bindings. A prepared export plays the score's materialized music.
+[OSC control input](osc-control-input.md) ·
+[Ableton Live](../how-to/control-neume-from-ableton-live.md) ·
+[Hosted plugins](../how-to/host-plugins.md)
 
 ## Shared prepared previews
 
@@ -23,7 +92,7 @@ by digest. For a particular note, follow `owner_origins` into
 `owner.materializations` to read its concrete role, abstract origins, and
 derivation.
 
-I use the 12-EDO Yaman preview when a target takes semitone keys. Its
+Use the 12-EDO Yaman preview for a target that accepts semitone keys. Its
 manifest records each projected pitch's signed error in millicents. A host
 that supplies the named `sruti_22` tuning to the native renderer can use
 the tuned packets instead. Those also include the `gat.cutoff` values

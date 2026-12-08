@@ -1,9 +1,7 @@
 # neume-tonal
 
-When we write a chord symbol, we can preserve its spelling and
-inversion until someone decides which notes to play. Start with
-`ChordSymbol` for lead-sheet notation or `TonalChordBuilder` to
-construct a chord directly. The package represents qualities,
+Use `ChordSymbol` to retain a lead-sheet chord's spelling and inversion
+until voicing. Use `TonalChordBuilder` to construct a chord directly. The package represents qualities,
 extensions, omissions, and polychords. Its contextual analyses
 can relate a sonority to a progression or a Roman numeral.
 

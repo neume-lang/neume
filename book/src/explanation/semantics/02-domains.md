@@ -1,15 +1,15 @@
 # Semantic domains
 
-This chapter defines the targets of the interpretation function. Every other semantics chapter will land in one of these.
+Each interpretation function returns a value in a declared semantic
+domain.
 
 ## In plain terms
 
-A semantic domain is the *space* a denotation lives in. A pattern's denotation
-is a list of events, a one-way transform's denotation is an operation on that
-space, a lawful lens has `get` and `put`, and an environment's denotation is a
-finite map. Names such as $\mathbf{Pat}$, $\mathbf{Sch}$, and
-$\mathbf{Bundle}$ below are categorical only where objects, morphisms, laws,
-and evidence are explicitly supplied.
+A pattern denotes a list of events with a span. A pattern transform
+operates on that domain, a lens specifies `get` and `put`, and an
+environment denotes a finite map. To interpret $\mathbf{Pat}$,
+$\mathbf{Sch}$, or $\mathbf{Bundle}$ as a category, see the specific
+objects, morphisms, laws, and evidence in its section.
 
 ## Primitive types
 
@@ -49,15 +49,11 @@ combinators such as `>>`, `||`, `repeat`, `rest`, and `strip`.
 `neume-pattern-transform` exposes those operations through
 `PatternTransform::apply`.
 
-The operations provide candidate structure:
+The pattern algebra includes sequential concatenation, parallel
+stacking, and typed transforms.
 
-- sequential concatenation;
-- parallel stacking; and
-- typed pattern transforms.
-
-Individual tests do not automatically make all pattern functions a category
-or establish a sequential/parallel exchange law. A categorical registration
-must name its morphism carrier and exact checked equations.
+A categorical registration names the morphism carrier and the precise
+equations its tests check.
 
 ## The category $\mathbf{Lens}$
 
@@ -75,11 +71,13 @@ satisfying:
 
 $\mathbf{Lens}$ has lenses as morphisms and identity / composition defined componentwise.
 
-This is the mathematical reference structure. The pattern-transform registry
-does not implement it; long-form declarations receive conservative
-structural checks. Executable lawful focus/update lives in
-`neume_transform::StructuralOptic` and `FocusRegistry`. See
-[Transforms, lenses, and round-trip evidence](./06-transforms-and-optics.md).
+A score-level `Lens[Whole, Part]` has the same pair of function
+types. Elaboration lowers it to two closures. An explicit `check lens`
+compares the results over the supplied wholes and replacement parts.
+Package-defined `StructuralOptic` witnesses use `FocusRegistry` and
+carry their complement explicitly.
+[Compositional lenses](../../reference/compositional-lenses.md) ·
+[Transforms, lenses, and round-trip evidence](./06-transforms-and-optics.md)
 
 ## Schema structures
 
@@ -134,7 +132,7 @@ Where $\rightharpoonup$ is "partial function" (i.e. a finite map with no constra
 
 ## Values
 
-The runtime value type is a tagged union:
+The following fragment describes values used by the pure evaluator.
 
 $$
 \begin{aligned}
@@ -150,9 +148,15 @@ $$
 \end{aligned}
 $$
 
-The implementation is in [`crates/neume-dsl/src/eval.rs::Value`](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/eval.rs).
-Transform applications whose semantics require the scheduler are represented
-by `Value::Opaque` in this pure evaluator, not by a bidirectional lens value.
+The pure evaluator also carries tagged variants and closures. Its
+implementation uses deferred values for expressions that need more
+context. The typed compiler has a separate core. It records field,
+variant, and effect rows on types, and associates each index with
+its declared finite axis. A family carries either one element type
+for the whole axis or a type per slot in `FamilyBy`.
+[Pure evaluator](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/eval.rs) ·
+[Typed core](https://github.com/neume-lang/neume/blob/main/crates/neume-dsl/src/elaborate.rs) ·
+[Indexed families](../../reference/finite-axes.md#indexed-families)
 
 ## Limits and colimits
 

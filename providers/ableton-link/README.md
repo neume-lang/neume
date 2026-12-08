@@ -1,10 +1,10 @@
 # Neume Ableton Link provider
 
-If you're building a Neume application that follows a Link session, give its
-`LinkSync` a `RustyLinkProvider`. Peers share tempo, beat, phase, and optional
-start and stop intent over the local network. Build this provider through its
-own GPL-2.0-or-later workspace. Standard Neume applications build from the MIT
-workspace separately. [Ableton Link](https://github.com/Ableton/link)
+To follow a Link session, give `LinkSync` a `RustyLinkProvider`. Peers
+share tempo, beat, phase, and optional start and stop intent over the
+local network. Build the provider in its GPL-2.0-or-later workspace.
+Standard Neume applications build separately from the MIT workspace.
+[Ableton Link](https://github.com/Ableton/link)
 
 ## Why it is separate
 
@@ -31,8 +31,9 @@ sudo apt-get install build-essential cmake libclang-dev
 
 ## Build and test
 
-Run these commands from the checkout. The boundary check verifies which
-workspace selects `rusty_link` and checks the root dependency graph and lock.
+Run these commands from the checkout. The `boundary` check identifies
+which workspace selects `rusty_link` and checks the root dependency
+graph and lock.
 
 ```console
 ./scripts/ableton-link-provider.sh check

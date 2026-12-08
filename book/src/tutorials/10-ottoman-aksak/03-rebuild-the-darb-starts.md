@@ -1,10 +1,8 @@
 # Write against the long group
 
-I want the final note of a short phrase to land on the
-long group. Depending on where it falls within that group,
-we can get a little more or less silence before the note.
-I'll put the last attack on 8 in the first three bars and
-move it to 9 in the fourth.
+End the phrase in the three-count group. Put the last attack on 8 in the
+first three bars, then move it to 9 in the fourth. The extra eighth
+before the last note gives that ending a longer pause.
 
 ```neume
 {{#include ../../../../examples/book/ottoman-aksak/lesson-03-counterphrase.neu:counterphrase}}
@@ -23,11 +21,5 @@ neume play examples/book/ottoman-aksak/lesson-03-counterphrase.neu --output /tmp
 ## Full scores
 
 - [Additive grouping with its own auditory markers](https://github.com/neume-lang/neume/blob/main/examples/book/ottoman-aksak/03-additive-grouping.neu)
-
-[Write an answer with the same ending](04-compose-a-study.md).
-
-[Write an answer with the same ending](04-compose-a-study.md).
-
-[Write an answer with the same ending](04-compose-a-study.md).
 
 [Write an answer with the same ending](04-compose-a-study.md).

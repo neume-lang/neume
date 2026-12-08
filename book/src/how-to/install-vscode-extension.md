@@ -27,8 +27,8 @@ If the version you want is on the VS Code Marketplace, search for
 also run `code --install-extension aaronstevenwhite.neume` in a terminal.
 
 To install a specific release by hand, download its VSIX and `SHA256SUMS`.
-I'll use an Apple silicon VSIX for `0.1.0` below. Substitute the version and
-suffix you downloaded.
+The commands below use the `0.1.0` Apple silicon VSIX. Substitute the
+version and platform suffix from your download.
 
 ```console
 grep '  neume-0.1.0-darwin-arm64.vsix$' SHA256SUMS |
@@ -50,8 +50,8 @@ server it came with.
 ## Build from a checkout
 
 Use Rust 1.97 or newer, Node.js 22 and npm. Build the server from the same
-checkout as the client. I'm using the Apple silicon target again here.
-Package for the machine that built the server.
+checkout as the client, then package it for the machine you built on. The
+commands below target Apple silicon.
 
 ```console
 cargo build --release --locked -p neume-lsp
@@ -78,7 +78,7 @@ Status` from the Command Palette. It reports starting, ready, stopped, or
 failed. Run `Neume: Show Language Server Output` to see what happened during
 startup. `Neume: Restart Language Server` restarts it without reloading VS Code.
 
-Now make and undo a small error, e.g. remove a closing quote. The Problems
+Remove a closing quote to test diagnostics, then undo the edit. The Problems
 view should report the diagnostic and its `Help:` line. With valid source,
 run `Format Document`, hover on a local definition to see its type and
 stable identity, and invoke completion to check local names and package

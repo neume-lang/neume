@@ -87,11 +87,9 @@ $$
 
 This holds modulo span-padding: when $\mathrm{span}(a) = \mathrm{span}(b)$ and $\mathrm{span}(c) = \mathrm{span}(d)$. When spans differ, the schedule pass pads the shorter side with empty span; the interchange holds for the padded version.
 
-This conditional interchange relates two monoid operations. It does not by
-itself make patterns a monoidal category: the implementation has not supplied
-a category whose morphism composition is one of these pattern-building
-operations. Neume therefore claims two checked pattern algebras plus the
-equal-span/padded interchange property, not a categorical structure.
+The implementation checks interchange of the two monoid operations at
+equal spans, including spans made equal by padding. A monoidal category
+would also need a category and a morphism composition.
 
 ## Soundness
 

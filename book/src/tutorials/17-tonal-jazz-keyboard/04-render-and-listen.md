@@ -1,9 +1,7 @@
 # Add a melody and listen
 
-We have a line below the keyboard now. To hear how much space we've
-left above it, let's write one there too. I'll use four attacks per
-bar, taking the opening of the *Afterglow* melody and giving each bar
-an even rhythm.
+Add the opening of the *Afterglow* melody above the keyboard. Give the
+melody four evenly spaced attacks in each bar.
 
 ```neume
 bus lead : synth 'fm_epiano'
@@ -20,10 +18,9 @@ neume play examples/book/tonal-jazz-keyboard/04-add-melody.neu \
   --output cadence-with-melody.wav --seconds 7
 ```
 
-The melody ends its second bar on E and repeats that E on the
-next downbeat, as the bass moves to C underneath. If you listen first to the file with `head`
-commented out, you can pick up that change in the bass and then try
-following it while the melody repeats its E.
+The melody ends bar two on E and repeats it on the next downbeat, where
+the bass moves to C. Comment out `head` to hear that bass entrance
+clearly, then restore the melody and follow the same entrance under E.
 
 ## Listen to Afterglow
 

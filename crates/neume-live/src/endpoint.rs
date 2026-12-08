@@ -781,6 +781,51 @@ fn project_routes(
             .with_port_kind(PortKind::Midi),
         );
     }
+    for (binding, route) in session.performance_routes.iter().enumerate() {
+        let instance = format!("{}-{binding}", route.name);
+        for control in &route.controls {
+            endpoints.push(
+                descriptor(
+                    [
+                        "performance".to_owned(),
+                        route.source.clone(),
+                        instance.clone(),
+                        "gesture".to_owned(),
+                        control.gesture.clone(),
+                    ],
+                    format!(
+                        "{} ({})",
+                        route.name,
+                        neume_dsl::unparse::unparse_performance_control(control)
+                    ),
+                    EndpointValueKind::Text,
+                    EndpointAccess::ReadOnly,
+                )?
+                .with_port_kind(if control.cv.is_some() {
+                    PortKind::Cv
+                } else {
+                    PortKind::Midi
+                }),
+            );
+        }
+        for (lane, target) in route.table.lanes.iter().zip(&route.outputs) {
+            endpoints.push(
+                descriptor(
+                    [
+                        "performance".to_owned(),
+                        route.source.clone(),
+                        instance.clone(),
+                        "output".to_owned(),
+                        lane.clone(),
+                    ],
+                    format!("{} {lane} → {}", route.name, route_target_identity(target)),
+                    EndpointValueKind::Text,
+                    EndpointAccess::ReadOnly,
+                )?
+                .with_port_kind(PortKind::Midi),
+            );
+        }
+    }
     Ok(())
 }
 
@@ -805,6 +850,7 @@ fn route_target_identity(target: &RouteTarget) -> String {
         RouteTarget::Param { host, name } => format!("param:{host}:{name}"),
         RouteTarget::Command { name } => format!("control:{name}"),
         RouteTarget::Scene { index } => format!("scene:{index}"),
+        RouteTarget::SceneBank { scenes } => format!("scene-bank:{scenes:?}"),
         RouteTarget::LaunchClip { track, scene } => format!("launch:{track}:{scene}"),
     }
 }

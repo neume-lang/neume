@@ -8,10 +8,9 @@
 
 ## Purpose
 
-An editor can parse a buffer to find declarations or highlight syntax.
-Use `LANGUAGE` to configure tree-sitter and `HIGHLIGHTS_QUERY` for the
-checked-in query. The C parser builds with this crate from the generated
-source, so you only need the generator when editing `grammar.js`.
+Configure tree-sitter with `LANGUAGE` and apply `HIGHLIGHTS_QUERY` to
+highlight the resulting nodes. Cargo compiles the checked-in C parser.
+Regenerate it after editing `grammar.js`.
 
 ## Highlights
 

@@ -1,9 +1,8 @@
 # Synchronise to or from MIDI clock
 
-MIDI clock sends 24 pulses per quarter note. One application sends the
-pulses, and the others estimate tempo from the time between them. Suppose
-you're running Neume alongside a DAW. First decide which application's tempo
-you want to adjust during the session.
+A MIDI clock source sends 24 pulses per quarter note. The receiving
+application estimates tempo from the interval between pulses. Choose
+which application will set the tempo before configuring either port.
 
 ## Become a clock master
 
@@ -36,8 +35,8 @@ external transport.
 Neume's *phase-locked loop* (PLL) turns pulses into a tempo estimate. The
 default bandwidth is `0.1`. Increase it if you want the estimate to follow
 changes faster and can tolerate more pulse-to-pulse variation. The offset
-is fixed latency compensation in milliseconds. It can be negative. I used
-`5` here to show the unit. Adjust it after comparing the two applications.
+applies a fixed latency correction in milliseconds. The example adds 5 ms. Compare the applications' timing to choose the
+offset, which can also be negative.
 
 ## Inspect the PLL state
 
