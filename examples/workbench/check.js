@@ -19,7 +19,8 @@ function read() {
 
 async function verifyWorker() {
   const worker = new Worker("/workbench/compiler.js", { type: "module" });
-  const source = await (await fetch("/workbench/first-loop.neu")).text();
+  const firstLoop = await (await fetch("/workbench/first-loop.neu")).text();
+  const source = `${firstLoop}\nvoice drums with kit :default = "bd hh sd hh"\n`;
   async function exchange(command) {
     worker.postMessage({ id: 1, command });
     const reply = await new Promise(resolve => {
@@ -34,6 +35,7 @@ async function verifyWorker() {
       command: { operation: "open", label: "first-loop.neu", source },
     });
     expect(result.status === "compiled", result.message ?? "example compiles");
+    expect(result.voices === 3, "the drum kit compiles alongside both melodic voices");
     const audio = await exchange({ operation: "render", sample_rate: 44100 });
     expect(audio.status === "rendered", "worker rendered a stereo loop");
     expect(audio.samples.length === 2 * audio.frames, "PCM length matches the render report");
@@ -85,6 +87,19 @@ async function test() {
   function press(key) {
     score.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   }
+  typeSource('voice drums with kit :');
+  press("Tab");
+  await until(() => !get("inline-completions").hidden, () => "Tab should open the drum kit catalog");
+  expect(get("completion-options").children.length === 1, "the kit catalog contains only the built-in kit");
+  expect(get("completion-options").querySelector("span").textContent === "default", "the default kit is suggested");
+  expect(get("completion-detail").textContent.includes("General MIDI"), "the kit has an explanation");
+  press("Tab");
+  expect(score.value === "voice drums with kit :default", "Tab inserts the drum kit after the colon");
+  typeSource("percussion pulse = kit 'de");
+  await until(() => !get("inline-completions").hidden, () => "typing a kit prefix should show the kit");
+  press("Tab");
+  expect(score.value === "percussion pulse = kit 'default'", "a kit name can also be quoted");
+
   typeSource("@scale :");
   press("Tab");
   await until(() => !get("inline-completions").hidden, () => "Tab should open the scale catalog");

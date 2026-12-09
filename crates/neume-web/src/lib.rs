@@ -53,6 +53,7 @@ enum CompletionKind {
     Transform,
     Package,
     Preset,
+    Kit,
     Scale,
     Cycle,
     Tuning,
@@ -333,6 +334,19 @@ impl Workbench {
                     .map(|name| {
                         Suggestion::named(name, "Synth preset", preview::preset_summary(name))
                     })
+                    .collect(),
+            ),
+            CompletionKind::Kit => Some(
+                "default"
+                    .starts_with(prefix)
+                    .then(|| {
+                        Suggestion::named(
+                            "default",
+                            "Drum kit",
+                            "Use the built-in General MIDI kit. Play strokes such as bd for kick, sd for snare, and hh for closed hi-hat.",
+                        )
+                    })
+                    .into_iter()
                     .collect(),
             ),
             CompletionKind::Scale => {

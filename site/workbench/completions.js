@@ -43,12 +43,12 @@ function cursorContext(source, cursor, end) {
   const start = cursor - prefix.length;
   const suffix = prefix ? source.slice(end).match(/^[\w.-]*/)[0] : "";
 
-  const synth = lead.match(/\bsynth\s+([:']?)$/);
+  const instrument = lead.match(/\b(synth|kit)\s+([:']?)$/);
   let kind;
   let marker;
-  if (synth && !literalAtCursor(lead.slice(0, synth.index))) {
-    kind = "preset";
-    marker = synth[1];
+  if (instrument && !literalAtCursor(lead.slice(0, instrument.index))) {
+    kind = instrument[1] === "kit" ? "kit" : "preset";
+    marker = instrument[2];
   } else if (literal?.character === '"') {
     return miniContext(source, cursor, end, line, { index: literal.index - startOfLine });
   } else if (literal) return null;

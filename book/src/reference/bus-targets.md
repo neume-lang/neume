@@ -29,10 +29,12 @@ voice preview with synth :pluck = "c4 e4 g4 c5"
 ```
 
 `instrument` routes pitched events through a named synth preset.
-`percussion` routes named strokes and drum aliases through the kit. An inline
-`with` target is private to one voice. The optional preset symbol is one of
-the names in [Reference: built-in synth presets](./synth-presets.md) and
-defaults to `:default`.
+`percussion` routes named strokes and drum aliases through the built-in
+General MIDI kit. Use `kit` or `kit :default` for this kit. Select the
+individual sounds in the pattern with strokes such as `bd`, `sd`, and `hh`.
+An inline `with` target is private to one voice. A `synth` target can select
+a named preset and defaults to `:default`.
+[Built-in synth presets](./synth-presets.md)
 
 Pitch-frame quantization applies to `instrument` voices. The lowering pass
 assigns runtime channels for both target types.

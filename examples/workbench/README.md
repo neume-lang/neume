@@ -46,6 +46,11 @@ each choice does, and press Tab to insert the selected name. After a pipe,
 the menu suggests transforms. On a `use` line, it shows packages. **Complete**
 opens the same menu on demand.
 
+On a new line, type `voice drums with kit :` and press **Tab** to see the
+built-in drum kit. Press **Tab** again to insert `default`, then add
+`= "bd hh sd hh"`. Play the loop to hear the kick and snare mark the
+pulse under the two phrases.
+
 Type `@scale :` or `@tuning :` and press **Tab** to browse the catalog. Type
 part of a name, such as `@scale :ya`, to narrow it down. Use the arrows to
 move through the list and press **Tab** again to insert the selection.
