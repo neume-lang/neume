@@ -47,7 +47,8 @@ use neume_engine::clip_player::ClipSource;
 use neume_engine::effect::EffectSlot;
 use neume_engine::mix_topology::GroupError;
 use neume_engine::synth::{
-    SynthProgramAssignment, SynthProgramPrepareError, dispatch_synth_event, prepare_default_synth,
+    SynthProgramAssignment, SynthProgramPrepareError, dispatch_synth_event_with_kit,
+    prepare_default_synth,
 };
 use neume_engine::tempo_map::{
     RampSegment as RtRampSegment, TempoMap as RtTempoMap, TempoPoint as RtTempoPoint,
@@ -9185,6 +9186,10 @@ fn audio_tick(world: &mut AudioWorld, deps: &AudioDeps, out: &mut [f32], window:
             let host = world.plugins.instruments[idx]
                 .as_mut()
                 .expect("checked above");
+            let track = &world.session.tracks[idx];
+            if track.midi_channel == neume_synth::DRUM_CHANNEL {
+                host.set_drum_modifiers(track.drum_modifiers);
+            }
             let parameter_id = world.plugin_event_scratch[idx].iter().find_map(|event| {
                 if let PluginEvent::ParamValue { id, .. } = event {
                     Some(*id)
@@ -9241,12 +9246,16 @@ fn audio_tick(world: &mut AudioWorld, deps: &AudioDeps, out: &mut [f32], window:
             {
                 continue;
             }
-            dispatch_synth_event(synth, ev, |destination| {
-                find_track_for_output(&world.session, destination)
-                    .and_then(|index| world.session.tracks.get(index))
-                    .map_or(neume_synth::DrumModifiers::IDENTITY, |track| {
-                        track.drum_modifiers
-                    })
+            dispatch_synth_event_with_kit(synth, ev, |destination, key| {
+                let track = find_track_for_output(&world.session, destination)
+                    .and_then(|index| world.session.tracks.get(index));
+                let kind = track
+                    .and_then(|track| track.drum_kit.get(&key).copied())
+                    .unwrap_or_else(|| neume_synth::gm_map(key));
+                let modifiers = track.map_or(neume_synth::DrumModifiers::IDENTITY, |track| {
+                    track.drum_modifiers
+                });
+                (kind, modifiers)
             });
         }
         let track_count = world.session.tracks.len();

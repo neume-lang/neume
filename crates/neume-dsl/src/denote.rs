@@ -324,6 +324,25 @@ fn denote_stmt(
                     b = b.vertex(&tid, "primitive", None)?;
                     b = b.edge(&bid, &tid, "target", Some(t.value.as_str()))?;
                 }
+                BusBody::Kit { strokes } => {
+                    let values = strokes
+                        .iter()
+                        .map(|stroke| Expr::TupleExpr {
+                            items: vec![
+                                Expr::Symbol {
+                                    name: stroke.name.clone(),
+                                },
+                                Expr::Symbol {
+                                    name: stroke.preset.clone(),
+                                },
+                            ],
+                        })
+                        .collect();
+                    let expr = Expr::ListExpr { items: values };
+                    let (nb, cid) = code_vertex(b, bid.as_str(), "kit", &expr, counter)?;
+                    b = nb;
+                    b = b.edge(&bid, &cid, "code", Some("kit"))?;
+                }
                 BusBody::Projection(expr) => {
                     let (nb, cid) = code_vertex(b, bid.as_str(), "projection", expr, counter)?;
                     b = nb;

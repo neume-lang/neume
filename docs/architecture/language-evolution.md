@@ -16,6 +16,7 @@ package them when several scores share the same setup.
 | Performance patches | A CC can select a quantized scene and drive several parameter destinations through adjacent routes. Prepare the phrases and control curves from typed definitions before the session starts. |
 | Reusable performance macros | A typed step function compiles to a finite table with a row for each gesture, state, and CC value. Route blocks share the table and own independent state. The authored contour and timing maps remain separate from the hardware binding. |
 | Compositional lenses | Typed lens values lower to get and put closures using existing record and function core forms. Explicit finite law checks run before route preparation and record the checked domains. |
+| Configured kits | A kit maps existing mini-notation stroke keys to installed individual drum presets at preparation time. The synth selects the mapped drum at note-on and uses the General MIDI mapping for keys omitted from the kit. The default kit forms keep their v0.2.0 parse and routing. |
 | Calibrated CV | A prepared macro takes the same finite input from a CC or a two-point calibration of a physical capture channel. The grammar extension adds a timing suffix without changing existing immediate routes. |
 
 The scheduler consumes prepared patterns, event schedules, and controller

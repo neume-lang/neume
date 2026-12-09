@@ -313,7 +313,14 @@ module.exports = grammar({
       field('target', $.instrument_target),
     ),
 
-    instrument_target: $ => choice($.synth_target, $.kit_target),
+    instrument_target: $ => choice($.synth_target, $.kit_target, $.configured_kit_target),
+
+    configured_kit_target: $ => seq(
+      'kit', '{', commaSep1(field('stroke', $.kit_stroke)), '}',
+    ),
+    kit_stroke: $ => seq(
+      field('name', $.identifier), ':', field('preset', $.registry_name),
+    ),
 
     voice_decl: $ => seq(
       'voice',

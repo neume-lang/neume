@@ -88,6 +88,10 @@ These wrap one of the engine's drum patches (defined in [`crates/neume-synth/src
 
 Trigger with any note number on the bus: the preset routes through the drum patch regardless of the played pitch. Useful for putting the kick on its own group / send chain (the canonical microhouse mix decision; see the [microhouse tutorial](../tutorials/03-microhouse/01-foundations.md)).
 
+Assign these presets to strokes in a named kit. With `:kick808_bus`
+assigned to `bd`, that stroke plays the 808 kick wherever it occurs in the groove.
+[Configure a kit](./bus-targets.md#configure-a-kit)
+
 ## See also
 
 - [Reference: bus targets](./bus-targets.md) for `instrument`, `percussion`, and inline `with` targets.

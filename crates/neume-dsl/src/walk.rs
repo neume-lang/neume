@@ -1699,13 +1699,35 @@ fn walk_instrument_target(node: Node<'_>, source: &[u8]) -> Result<(BusTarget, b
 }
 
 fn walk_instrument(node: Node<'_>, source: &[u8]) -> Result<Stmt, WalkError> {
-    let (target, target_is_percussion) =
-        walk_instrument_target(child_field(node, "target")?, source)?;
+    let name = text(child_field(node, "name")?, source)?.to_owned();
+    let span = source_span(node);
+    let target = child_field(node, "target")?;
+    if let Some(kit) = named_children(target)
+        .into_iter()
+        .find(|child| child.kind() == "configured_kit_target")
+    {
+        let strokes = children_field(kit, "stroke")
+            .into_iter()
+            .map(|stroke| {
+                Ok(crate::ast::KitStroke {
+                    name: text(child_field(stroke, "name")?, source)?.to_owned(),
+                    preset: registry_name(child_field(stroke, "preset")?, source)?,
+                })
+            })
+            .collect::<Result<_, WalkError>>()?;
+        return Ok(Stmt::BusDecl {
+            span,
+            name,
+            body: BusBody::Kit { strokes },
+            attrs: Vec::new(),
+        });
+    }
+    let (target, target_is_percussion) = walk_instrument_target(target, source)?;
     let declared_kind = text(child_field(node, "kind")?, source)?;
     let percussion = declared_kind == "percussion" || target_is_percussion;
     Ok(Stmt::InstrumentDecl {
-        span: source_span(node),
-        name: text(child_field(node, "name")?, source)?.to_owned(),
+        span,
+        name,
         target,
         percussion,
     })
@@ -4293,7 +4315,7 @@ mod tests {
                 assert_eq!(t.plugin.as_deref(), Some("Prophet-5 V"));
                 assert_eq!(t.preset.as_deref(), Some("/tmp/x.vstpreset"));
             }
-            BusBody::Projection(_) => panic!("expected target"),
+            _ => panic!("expected target"),
         }
     }
 
@@ -4309,7 +4331,7 @@ mod tests {
                 assert!(t.plugin.is_none());
                 assert_eq!(t.preset.as_deref(), Some("patches/a.clap-preset"));
             }
-            BusBody::Projection(_) => panic!("expected target"),
+            _ => panic!("expected target"),
         }
     }
 

@@ -12,7 +12,7 @@
 //! `PluginEvent::ParamValue { id, value }`, and `set_param` writes
 //! into the channel's patch field.
 
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use neume_engine::synth::TrackSynth;
 use neume_rt::plugin_host::{
@@ -20,10 +20,13 @@ use neume_rt::plugin_host::{
     PluginParamFlags,
 };
 use neume_synth::patch::PatchField;
+use neume_synth::{DRUM_CHANNEL, DrumKind, DrumModifiers, gm_map};
 
 /// Adapter from native plugin events to one portable track instrument.
 pub struct BuiltinSynthHost {
     instrument: TrackSynth,
+    drum_kit: BTreeMap<u8, DrumKind>,
+    drum_modifiers: DrumModifiers,
     /// Lock-free per-parameter value cache. `process` mirrors the
     /// synth's live patch fields here every block so control-side
     /// display reads the last-processed value through
@@ -44,8 +47,14 @@ impl BuiltinSynthHost {
     pub fn new(preset_name: impl Into<String>, channel: u8) -> Result<Self, String> {
         Ok(Self {
             instrument: TrackSynth::new(preset_name, channel)?,
+            drum_kit: BTreeMap::new(),
+            drum_modifiers: DrumModifiers::IDENTITY,
             param_cache: Arc::new(ParamValueCache::default()),
         })
+    }
+
+    pub(crate) fn set_drum_kit(&mut self, kit: BTreeMap<u8, DrumKind>) {
+        self.drum_kit = kit;
     }
 
     /// MIDI channel this host routes events on.
@@ -95,7 +104,22 @@ impl PluginHost for BuiltinSynthHost {
                         velocity,
                         frame,
                     } => {
-                        synth.note_on(channel, key, velocity, frame);
+                        if channel == DRUM_CHANNEL && velocity > 0 {
+                            let kind = self
+                                .drum_kit
+                                .get(&key)
+                                .copied()
+                                .unwrap_or_else(|| gm_map(key));
+                            synth.note_on_drum_kind(
+                                channel,
+                                kind,
+                                velocity,
+                                self.drum_modifiers,
+                                frame,
+                            );
+                        } else {
+                            synth.note_on(channel, key, velocity, frame);
+                        }
                     }
                     PluginEvent::NoteOff {
                         channel,
@@ -141,6 +165,10 @@ impl PluginHost for BuiltinSynthHost {
             }
         }
         Ok(())
+    }
+
+    fn set_drum_modifiers(&mut self, modifiers: DrumModifiers) {
+        self.drum_modifiers = modifiers;
     }
 
     fn deactivate(&mut self) {

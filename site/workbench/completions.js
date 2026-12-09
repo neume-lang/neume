@@ -32,6 +32,17 @@ function cursorContext(source, cursor, end) {
   const line = source.slice(startOfLine, cursor);
   const literal = literalAtCursor(source.slice(0, cursor));
   if (literal?.character === "#") return null;
+  const kit = line.match(/^\s*(?:instrument|percussion)\s+\w+\s*=\s*kit\s*\{[^}]*$/);
+  if (kit) {
+    const entry = line.slice(Math.max(line.lastIndexOf("{"), line.lastIndexOf(",")) + 1);
+    const partial = entry.match(/^\s*(?:\w+\s*:\s*([:']?))?(\w*)$/);
+    if (partial) {
+      const [, marker, prefix] = partial;
+      const kind = marker === undefined ? "kit_stroke" : "kit_preset";
+      const suffix = source.slice(end).match(/^\w*/)[0];
+      return { kind, marker, prefix, source, cursor, start: cursor - prefix.length, end: end + suffix.length };
+    }
+  }
   const catalog = line.match(/^\s*@(scale|tuning|cycle)\s+([:']?)([\w-]*)$/);
   if (catalog) {
     const [, kind, marker, prefix] = catalog;

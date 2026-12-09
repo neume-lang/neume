@@ -201,6 +201,15 @@ pub struct BusTarget {
     pub preset: Option<String>,
 }
 
+/// One named stroke override in a configured percussion kit.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KitStroke {
+    /// Existing mini-notation stroke name.
+    pub name: String,
+    /// Built-in individual drum preset.
+    pub preset: String,
+}
+
 /// Body of a `bus` declaration.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "form")]
@@ -208,6 +217,12 @@ pub enum BusBody {
     /// `bus name : <bus_target>`.
     #[serde(rename = "target")]
     Target(BusTarget),
+    /// Built-in percussion with named stroke overrides.
+    #[serde(rename = "kit")]
+    Kit {
+        /// Overrides in source order.
+        strokes: Vec<KitStroke>,
+    },
     /// `bus name = <expr>` (projection through another bus / chain).
     #[serde(rename = "projection")]
     Projection(Expr),

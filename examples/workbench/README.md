@@ -51,6 +51,19 @@ built-in drum kit. Press **Tab** again to insert `default`, then add
 `= "bd hh sd hh"`. Play the loop to hear the kick and snare mark the
 pulse under the two phrases.
 
+To choose a different kick and snare for that groove, declare a kit and
+route the voice to it:
+
+```neume
+percussion hybrid = kit { bd: :kick808_bus, sd: :snare909_bus }
+voice drums on hybrid = "bd hh sd hh"
+```
+
+Inside the braces, type a stroke name or press **Tab** to see the list.
+After `bd: :`, press **Tab** to browse individual drum presets. Play the
+same pattern and listen for the changed kick and snare. The hi-hat keeps
+its sound.
+
 Type `@scale :` or `@tuning :` and press **Tab** to browse the catalog. Type
 part of a name, such as `@scale :ya`, to narrow it down. Use the arrows to
 move through the list and press **Tab** again to insert the selection.

@@ -180,6 +180,7 @@ struct BusRoute {
     midi_channel: u8,
     has_pattern_transforms: bool,
     inserts: Vec<EffectKind>,
+    drum_kit: BTreeMap<u8, neume_synth::DrumKind>,
 }
 
 impl BusRoute {
@@ -189,6 +190,7 @@ impl BusRoute {
             midi_channel: 0,
             has_pattern_transforms: false,
             inserts: Vec::new(),
+            drum_kit: BTreeMap::new(),
         }
     }
 
@@ -196,6 +198,7 @@ impl BusRoute {
         let mut track = Track::midi(name, scenes);
         track.output = self.output().into();
         track.midi_channel = self.midi_channel;
+        track.drum_kit = self.drum_kit;
         track.effects = self.inserts.into_iter().map(EffectSlot::new).collect();
         track
     }
@@ -914,6 +917,7 @@ fn collect_buses(
             route.midi_channel = bus.channel.unwrap_or(0);
             route.has_pattern_transforms = !bus.transforms.is_empty();
             route.inserts.clone_from(&bus.inserts);
+            route.drum_kit.clone_from(&bus.drum_kit);
             Ok((name.clone(), route))
         })
         .collect()
@@ -1205,6 +1209,41 @@ fn ceil_cycle(ticks: Ticks, cycle_ticks: Ticks) -> Ticks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn configured_drum_kit_selects_a_different_sound_in_the_live_renderer() {
+        use crate::runtime::{RuntimeOptions, render_offline};
+
+        fn render(kit: &str) -> Vec<f32> {
+            let score = format!(
+                "percussion hybrid = {kit}\nvoice groove on hybrid = \"bd ~ bd ~\"\nsection 'A' bars 0..1 voices [groove]\n"
+            );
+            let program = neume_dsl::parse(&score).unwrap();
+            let mut session = from_program(&program, "kit").unwrap();
+            assert_eq!(session.tracks.len(), 1);
+            assert_eq!(session.tracks[0].midi_channel, DRUM_CHANNEL);
+            let plugins = crate::live_plugins::from_program(&program, &mut session);
+            assert!(plugins.instruments[0].is_some());
+            assert!(plugins.diagnostics.is_empty(), "{:?}", plugins.diagnostics);
+            render_offline(
+                session,
+                plugins,
+                &RuntimeOptions::default(),
+                16_000,
+                128,
+                8_192,
+            )
+            .unwrap()
+        }
+
+        let default = render("kit :default");
+        let custom = render("kit { bd: :kick808_bus }");
+        assert!(custom.iter().any(|sample| sample.abs() > 0.001));
+        assert!(
+            default != custom,
+            "the mapped kick changes the rendered audio"
+        );
+    }
 
     #[test]
     fn application_can_inject_its_package_aware_scheduler() {

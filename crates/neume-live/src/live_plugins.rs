@@ -597,6 +597,9 @@ pub fn from_program(program: &neume_dsl::Program, session: &mut Session) -> Live
         let resolved_channel = channel.unwrap_or(0);
         match open_host(kind.clone(), &path, &selector, resolved_channel) {
             Ok(mut opened) => {
+                if let OpenedHost::Synth(host) = &mut opened {
+                    host.set_drum_kit(session.tracks[idx].drum_kit.clone());
+                }
                 // Pre-activate so `host.params()` reports the real
                 // parameter list. See module-level docs on
                 // `PROBE_SAMPLE_RATE` for why this is safe to do here.
@@ -696,6 +699,9 @@ pub fn from_program(program: &neume_dsl::Program, session: &mut Session) -> Live
                     let mut configuration = BTreeMap::new();
                     if let Some(channel) = target.channel {
                         configuration.insert("midi_channel".to_owned(), channel.to_string());
+                    }
+                    for (key, sound) in &track.drum_kit {
+                        configuration.insert(format!("drum_{key}"), format!("{sound:?}"));
                     }
                     plugins.plugin_instances.push(PluginInstanceFingerprint {
                         track_name: track.name.clone(),

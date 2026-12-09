@@ -3,9 +3,9 @@
 //!
 //! # Audio-thread safety
 //!
-//! [`PluginHost::process`] is the only method that is guaranteed
+//! [`PluginHost::process`] and [`PluginHost::set_drum_modifiers`] are
 //! audio-thread safe: implementations must not allocate, lock, or
-//! make blocking system calls inside it. [`PluginHost::activate`]
+//! make blocking system calls inside them. [`PluginHost::activate`]
 //! and [`PluginHost::deactivate`] are the lifecycle entry points and
 //! are explicitly **not** audio-thread safe: they may allocate audio
 //! buffers, run the plugin's `init` / `activate` callbacks (which in
@@ -463,6 +463,10 @@ pub trait PluginHost: Send {
         output: &mut [f32],
         events: &[PluginEvent],
     ) -> Result<(), PluginHostError>;
+
+    /// Update per-trigger modifiers on a built-in percussion host.
+    /// Other hosts ignore these values. Audio-thread safe.
+    fn set_drum_modifiers(&mut self, _modifiers: neume_synth::DrumModifiers) {}
 
     /// Deactivate the plugin and release its working buffers.
     ///

@@ -1127,6 +1127,14 @@ pub fn unparse_stmt(s: &Stmt) -> String {
             BusBody::Target(t) => {
                 format!("bus {name}{} : {}", attrs_block(attrs), target(t))
             }
+            BusBody::Kit { strokes } => {
+                let strokes = strokes
+                    .iter()
+                    .map(|stroke| format!("{}: {}", stroke.name, registry_selector(&stroke.preset)))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("percussion {name} = kit {{ {strokes} }}")
+            }
             BusBody::Projection(expr) => {
                 format!("bus {name}{} = {}", attrs_block(attrs), unparse_expr(expr))
             }

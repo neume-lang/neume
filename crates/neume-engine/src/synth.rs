@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use neume_synth::patch::PatchField;
-use neume_synth::{DRUM_CHANNEL, DefaultSynth, DrumModifiers, TuningTable, presets};
+use neume_synth::{
+    DRUM_CHANNEL, DefaultSynth, DrumKind, DrumModifiers, TuningTable, gm_map, presets,
+};
 
 use crate::scheduler::{Destination, DispatchedEvent, SchedEvent};
 
@@ -65,6 +67,17 @@ pub fn dispatch_synth_event(
     event: &DispatchedEvent,
     drum_modifiers: impl FnOnce(&Destination) -> DrumModifiers,
 ) {
+    dispatch_synth_event_with_kit(synth, event, |destination, key| {
+        (gm_map(key), drum_modifiers(destination))
+    });
+}
+
+/// Deliver one synth event with a prepared per-destination drum selection.
+pub fn dispatch_synth_event_with_kit(
+    synth: &mut DefaultSynth,
+    event: &DispatchedEvent,
+    drum: impl FnOnce(&Destination, u8) -> (DrumKind, DrumModifiers),
+) {
     let frame = event.frame_offset;
     match &event.event {
         SchedEvent::NoteOn {
@@ -73,13 +86,8 @@ pub fn dispatch_synth_event(
             velocity,
             destination,
         } if *channel == DRUM_CHANNEL && *velocity > 0 => {
-            synth.note_on_drum(
-                *channel,
-                *key,
-                *velocity,
-                drum_modifiers(destination),
-                frame,
-            );
+            let (kind, modifiers) = drum(destination, *key);
+            synth.note_on_drum_kind(*channel, kind, *velocity, modifiers, frame);
         }
         SchedEvent::NoteOn {
             channel,

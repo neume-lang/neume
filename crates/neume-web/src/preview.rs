@@ -7,7 +7,9 @@ use neume_core::Event;
 use neume_dsl::{Program, Schedule, Stmt, desugar_program};
 use neume_engine::synth::{SynthProgramAssignment, prepare_default_synth};
 use neume_engine::tempo_map::{TempoMap, TempoPoint};
-use neume_synth::{DRUM_CHANNEL, TuningTable, patch::VoiceKindTag, presets};
+use neume_synth::{
+    DRUM_CHANNEL, DrumKind, DrumModifiers, TuningTable, patch::VoiceKindTag, presets,
+};
 
 const BLOCK_FRAMES: usize = 128;
 const MAX_SECONDS: f64 = 24.0;
@@ -18,6 +20,14 @@ pub(crate) fn preset_summary(name: &str) -> &'static str {
         "soft_lead" => "Give a melody a soft attack and a rounded lead sound.",
         "micro_pluck" => "Use a short pluck that leaves space between pitches.",
         "ambient_drone" => "Sustain a slowly evolving layer under the other voices.",
+        "kick909_bus" => "Play a TR-909 kick.",
+        "kick808_bus" => "Play a TR-808 kick.",
+        "kick_acoustic_bus" => "Play a synthesized acoustic kick.",
+        "snare909_bus" => "Play a TR-909 snare.",
+        "snare_acoustic_bus" => "Play a synthesized acoustic snare.",
+        "clap909_bus" => "Play a TR-909 clap.",
+        "hat_closed_808_bus" => "Play a closed TR-808 hi-hat.",
+        "hat_open_808_bus" => "Play an open TR-808 hi-hat.",
         _ => match presets::lookup(name).map(|patch| patch.params.voice_kind) {
             Some(VoiceKindTag::Fm) => "Shape the voice with six frequency-modulated operators.",
             Some(VoiceKindTag::Wavetable) => {
@@ -36,6 +46,7 @@ struct Note {
     channel: u8,
     pitch: u8,
     velocity: u8,
+    drum: Option<DrumKind>,
 }
 
 pub(crate) fn render(
@@ -174,12 +185,14 @@ pub(crate) fn render(
                 channel,
                 pitch,
                 velocity: event.velocity(),
+                drum: bus.and_then(|bus| bus.drum_kit.get(&pitch).copied()),
             });
             notes.push(Note {
                 frame: end,
                 channel,
                 pitch,
                 velocity: 0,
+                drum: None,
             });
         }
     }
@@ -202,6 +215,14 @@ pub(crate) fn render(
             let offset = (note.frame - start) as u32;
             if note.velocity == 0 {
                 instrument.note_off(note.channel, note.pitch, offset);
+            } else if let Some(kind) = note.drum {
+                instrument.note_on_drum_kind(
+                    note.channel,
+                    kind,
+                    note.velocity,
+                    DrumModifiers::IDENTITY,
+                    offset,
+                );
             } else {
                 instrument.note_on(note.channel, note.pitch, note.velocity, offset);
             }

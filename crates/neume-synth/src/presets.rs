@@ -79,6 +79,14 @@ pub fn lookup(name: &str) -> Option<Patch> {
     Some(patch)
 }
 
+/// Resolve an individual drum preset to its one-shot sound.
+#[must_use]
+pub fn drum_kind(name: &str) -> Option<crate::DrumKind> {
+    lookup(name)
+        .filter(|patch| patch.params.voice_kind == VoiceKindTag::Drum)
+        .map(|patch| patch.params.drum_kind)
+}
+
 /// List every preset name shipped in this build.
 #[must_use]
 pub fn names() -> &'static [&'static str] {

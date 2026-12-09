@@ -3504,6 +3504,22 @@
     }
   },
   {
+    "type": "configured_kit_target",
+    "named": true,
+    "fields": {
+      "stroke": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "kit_stroke",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "constraint_decl",
     "named": true,
     "fields": {
@@ -10319,6 +10335,10 @@
       "required": true,
       "types": [
         {
+          "type": "configured_kit_target",
+          "named": true
+        },
+        {
           "type": "kit_target",
           "named": true
         },
@@ -10589,6 +10609,32 @@
           },
           {
             "type": "paren_expr",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "kit_stroke",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "preset": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "registry_name",
             "named": true
           }
         ]

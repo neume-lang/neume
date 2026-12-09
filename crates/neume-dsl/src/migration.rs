@@ -343,6 +343,16 @@ mod tests {
     }
 
     #[test]
+    fn default_kit_sources_migrate_without_changing_rhythm_or_routing() {
+        let source = "percussion house = kit :default\nvoice groove on house = \"bd [hh hh] sd ~\"\nvoice click with kit = \"hh ~ hh ~\"\n";
+        let migrated = migrate(source, Revision::V0_2_0, Revision::Head).unwrap();
+        assert_eq!(source, migrated);
+        let before = parse_at(source, Revision::V0_2_0).unwrap().unwrap();
+        let after = parse_at(&migrated, Revision::Head).unwrap().unwrap();
+        assert_eq!(before.root_node().to_sexp(), after.root_node().to_sexp());
+    }
+
+    #[test]
     fn macro_still_names_a_bus_or_parameter_host_in_released_routes() {
         let source =
             "input knobs : midi 'Virtual'\nroute knobs -> macro\nroute knobs -> macro.'gain'\n";

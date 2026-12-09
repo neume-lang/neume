@@ -39,6 +39,27 @@ a named preset and defaults to `:default`.
 Pitch-frame quantization applies to `instrument` voices. The lowering pass
 assigns runtime channels for both target types.
 
+### Configure a kit
+
+Name the kit, then map the strokes you want to change to individual drum
+presets. Use the kit's name in any voice that plays it.
+
+```neume
+percussion hybrid = kit { bd: :kick808_bus, sd: :snare909_bus }
+voice groove on hybrid = "bd [hh hh] sd hh"
+```
+
+Listen for the TR-808 kick on `bd` and the TR-909 snare on `sd`. The `hh`
+strokes use the default kit's closed hi-hat. You can change the snare in
+the kit declaration while keeping the groove intact. Aliases for the same
+stroke share one key, so each key can appear once in the map.
+[Individual drum presets](./synth-presets.md#drum-on-tonal-channel-presets)
+
+The native synth and browser workbench apply the kit when they play the
+stroke. Standard MIDI export carries the stroke's original note number.
+Choose the receiving instrument's drum map when playing that MIDI on an
+external device.
+
 ### `vst3`
 
 ```neume

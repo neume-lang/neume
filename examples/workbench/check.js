@@ -41,6 +41,17 @@ async function verifyWorker() {
     expect(audio.samples.length === 2 * audio.frames, "PCM length matches the render report");
     expect(audio.samples.every(Number.isFinite), "PCM samples are finite");
     expect(audio.samples.some(sample => Math.abs(sample) > 0.00001), "PCM includes audible samples");
+    const configured = source.replace('voice drums with kit :default',
+      'percussion hybrid = kit { bd: :kick808_bus, sd: :snare909_bus }\nvoice drums on hybrid');
+    const updated = await exchange({
+      operation: "compile",
+      command: { operation: "replace", expected_document_revision: 1, source: configured },
+    });
+    expect(updated.status === "compiled" && updated.voices === 3, "a customized kit remains one voice");
+    const remapped = await exchange({ operation: "render", sample_rate: 44100 });
+    expect(remapped.status === "rendered" && remapped.frames === audio.frames, "the kit keeps the authored loop length");
+    expect(remapped.samples.some((sample, index) => Math.abs(sample - audio.samples[index]) > 0.01),
+      "the workbench renders the configured drum sounds");
     return audio.frames;
   } finally {
     worker.terminate();
@@ -99,6 +110,20 @@ async function test() {
   await until(() => !get("inline-completions").hidden, () => "typing a kit prefix should show the kit");
   press("Tab");
   expect(score.value === "percussion pulse = kit 'default'", "a kit name can also be quoted");
+
+  typeSource("percussion hybrid = kit { b");
+  await until(() => get("completion-options").textContent.includes("bd") && !get("inline-completions").hidden,
+    () => "a configured kit should suggest drum strokes");
+  typeSource("percussion hybrid = kit { bd: :kick8");
+  await until(() => get("completion-options").textContent.includes("kick808_bus") && !get("inline-completions").hidden,
+    () => "a kit assignment should suggest the matching individual drum sound");
+  press("Tab");
+  expect(score.value.endsWith("bd: :kick808_bus"), "Tab inserts the preset inside the kit");
+  typeSource("percussion hybrid = kit { bd: ");
+  press("Tab");
+  await until(() => !get("inline-completions").hidden, () => "Tab should open the individual drum sound catalog");
+  expect(Array.from(get("completion-options").querySelectorAll("small")).every(kind => kind.textContent === "Drum sound"),
+    "the kit catalog excludes melodic presets");
 
   typeSource("@scale :");
   press("Tab");

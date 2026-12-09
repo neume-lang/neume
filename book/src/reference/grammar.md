@@ -71,6 +71,7 @@ Declare built-in instruments by type and give preset names as symbols.
 ```text
 instrument NAME = synth [:PRESET]
 percussion NAME = kit [:PRESET]
+percussion NAME = kit { STROKE: :DRUM_PRESET, ... }
 ```
 
 Use `bus` for external targets, explicit channel pinning, and route aliases.

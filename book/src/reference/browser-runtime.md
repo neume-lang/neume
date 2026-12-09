@@ -33,6 +33,11 @@ relative degrees. In a type annotation, the list offers familiar shapes
 such as `Pattern`, `Function`, `Lens`, and `Family`. After `perform`, it can
 show the operations declared in the score.
 
+Inside `percussion hybrid = kit { ... }`, the workbench suggests stroke
+names on the left and individual drum presets on the right. The kit plays
+the same pattern with the sounds you assigned to those strokes.
+[Configure a kit](./bus-targets.md#configure-a-kit)
+
 ## Check the standard scores
 
 The portable score fixture uses the standard package assembly in native

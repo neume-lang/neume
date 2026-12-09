@@ -215,6 +215,15 @@ impl RoutingSemanticLens for NeumeRoutingCodec {
                     });
                 }
                 Stmt::BusDecl {
+                    body: BusBody::Kit { .. },
+                    ..
+                } => {
+                    return Err(unsupported_source(
+                        Language::Neume,
+                        "configured percussion kits require per-stroke instrument routing",
+                    ));
+                }
+                Stmt::BusDecl {
                     body: BusBody::Projection(_),
                     ..
                 } => {

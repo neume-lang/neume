@@ -120,6 +120,9 @@ pub struct Track {
     /// tonal tracks ignore the field.
     #[serde(default)]
     pub drum_modifiers: DrumMods,
+    /// Authored drum sounds overriding the General MIDI key map.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub drum_kit: std::collections::BTreeMap<u8, neume_synth::DrumKind>,
 }
 
 /// Per-track drum modifier values. Type alias for the canonical
@@ -152,6 +155,7 @@ impl Track {
             sends: Vec::new(),
             effects: Vec::new(),
             drum_modifiers: DrumMods::IDENTITY,
+            drum_kit: std::collections::BTreeMap::new(),
         }
     }
 
@@ -172,6 +176,7 @@ impl Track {
             sends: Vec::new(),
             effects: Vec::new(),
             drum_modifiers: DrumMods::IDENTITY,
+            drum_kit: std::collections::BTreeMap::new(),
         }
     }
 
@@ -195,6 +200,7 @@ impl Track {
             sends: Vec::new(),
             effects: Vec::new(),
             drum_modifiers: DrumMods::IDENTITY,
+            drum_kit: std::collections::BTreeMap::new(),
         }
     }
 
@@ -217,6 +223,7 @@ impl Track {
             sends: Vec::new(),
             effects: Vec::new(),
             drum_modifiers: DrumMods::IDENTITY,
+            drum_kit: std::collections::BTreeMap::new(),
         }
     }
 

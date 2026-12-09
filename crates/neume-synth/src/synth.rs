@@ -354,7 +354,18 @@ impl DefaultSynth {
         mods: DrumModifiers,
         frame_offset: u32,
     ) {
-        let kind = gm_map(key);
+        self.note_on_drum_kind(channel, gm_map(key), vel, mods, frame_offset);
+    }
+
+    /// Queue a drum note using the sound selected by the prepared kit.
+    pub fn note_on_drum_kind(
+        &mut self,
+        channel: u8,
+        kind: DrumKind,
+        vel: u8,
+        mods: DrumModifiers,
+        frame_offset: u32,
+    ) {
         self.push_event(PendingEvent {
             frame_offset,
             kind: PendingKind::NoteOnDrum {

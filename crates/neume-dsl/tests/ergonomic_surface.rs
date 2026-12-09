@@ -85,3 +85,47 @@ fn role_expansion_lowers_to_existing_bus_binding_and_role_transforms() {
     assert_eq!(schedule.voices["left"].events().len(), 4);
     assert_eq!(schedule.voices["right"].events().len(), 4);
 }
+
+#[test]
+fn configured_percussion_keeps_a_single_groove_and_resolves_its_sounds() {
+    let source = concat!(
+        "@root 'D3'\n",
+        "@scale :yaman\n",
+        "percussion hybrid = kit { bd: :kick808_bus, sd: 'snare909_bus' }\n",
+        "bus stage = hybrid\n",
+        "voice groove on stage = \"bd [hh hh] sd ~\"\n",
+    );
+    let program = parse(source).expect("configured kit parses");
+    assert_eq!(parse(&unparse(&program)).unwrap(), program);
+    neume_dsl::denote::denote(&program).expect("kit can be denoted");
+    let scheduled = schedule(&program).expect("schedule");
+    let kit = &scheduled.buses["stage"];
+    assert_eq!(kit.channel, Some(neume_synth::DRUM_CHANNEL));
+    assert_eq!(kit.drum_kit[&36], neume_synth::DrumKind::Kick808);
+    assert_eq!(kit.drum_kit[&38], neume_synth::DrumKind::Snare909);
+    assert!(!kit.drum_kit.contains_key(&42));
+    assert_eq!(scheduled.voices.len(), 1);
+    let events: Vec<_> = scheduled.voices["groove"]
+        .events()
+        .iter()
+        .map(|event| (event.start_tick(), event.pitch()))
+        .collect();
+    assert_eq!(events, [(0, 36), (480, 42), (720, 42), (960, 38)]);
+}
+
+#[test]
+fn configured_percussion_rejects_unknown_strokes_non_drums_and_repeated_aliases() {
+    for (entries, diagnostic) in [
+        ("unknown: :kick808_bus", "unknown drum stroke"),
+        ("bd: :warm_pad", "needs an individual drum preset"),
+        (
+            "bd: :kick808_bus, kick: :kick909_bus",
+            "mapped more than once",
+        ),
+    ] {
+        let source = format!("percussion hybrid = kit {{ {entries} }}\n");
+        let program = parse(&source).expect("the declaration is syntactically valid");
+        let error = schedule(&program).unwrap_err();
+        assert!(error.to_string().contains(diagnostic), "{error}");
+    }
+}

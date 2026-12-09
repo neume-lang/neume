@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use neume_bus::PortKind;
 use neume_dsp::insert::{EffectKind, InsertEffect};
+use neume_synth::{DRUM_CHANNEL, DrumKind, presets};
 
 use crate::ast::{AttrEntry, AttrValue, BusBody, BusTarget, Expr, KwArg, Program, Span, Stmt};
 
@@ -20,6 +21,8 @@ pub struct ResolvedBus {
     pub target_attrs: Vec<AttrEntry>,
     /// Explicit zero-based MIDI channel, inherited unless overridden.
     pub channel: Option<u8>,
+    /// Authored stroke overrides keyed by General MIDI percussion note.
+    pub drum_kit: BTreeMap<u8, DrumKind>,
     /// Pattern transformations applied to scheduled events, in order.
     pub transforms: Vec<Expr>,
     /// Audio inserts applied by the mixer, in order.
@@ -94,9 +97,48 @@ pub fn resolve_buses(
                 target: target.clone(),
                 target_attrs: attrs.clone(),
                 channel,
+                drum_kit: BTreeMap::new(),
                 transforms: Vec::new(),
                 inserts: Vec::new(),
             },
+            BusBody::Kit { strokes } => {
+                let mut drum_kit = BTreeMap::new();
+                for stroke in strokes {
+                    let key = crate::drum_pitch(&stroke.name).ok_or_else(|| {
+                        error(format!("unknown drum stroke '{}'", stroke.name), None)
+                    })?;
+                    let kind = presets::drum_kind(&stroke.preset).ok_or_else(|| {
+                        error(
+                            format!(
+                                "stroke '{}' needs an individual drum preset, got '{}'",
+                                stroke.name, stroke.preset
+                            ),
+                            None,
+                        )
+                    })?;
+                    if drum_kit.insert(key, kind).is_some() {
+                        return Err(error(
+                            format!("drum stroke '{}' is mapped more than once", stroke.name),
+                            None,
+                        ));
+                    }
+                }
+                ResolvedBus {
+                    source: name.clone(),
+                    owner: name.clone(),
+                    target: BusTarget {
+                        kind: PortKind::Synth,
+                        value: "default".into(),
+                        plugin: None,
+                        preset: None,
+                    },
+                    target_attrs: attrs.clone(),
+                    channel: Some(DRUM_CHANNEL),
+                    drum_kit,
+                    transforms: Vec::new(),
+                    inserts: Vec::new(),
+                }
+            }
             BusBody::Projection(expr) => {
                 let (source, stages) =
                     pipe_stages(expr).map_err(|detail| error(detail, expr.span()))?;
@@ -159,6 +201,12 @@ pub fn resolve_buses(
                 bus
             }
         };
+        if !resolved.drum_kit.is_empty() && channel.is_some_and(|ch| ch != DRUM_CHANNEL) {
+            return Err(error(
+                "a configured drum kit uses MIDI channel 10".into(),
+                None,
+            ));
+        }
         resolved.channel = channel.or(resolved.channel);
         buses.insert(name.clone(), resolved);
     }

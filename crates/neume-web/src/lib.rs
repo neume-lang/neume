@@ -54,6 +54,8 @@ enum CompletionKind {
     Package,
     Preset,
     Kit,
+    KitStroke,
+    KitPreset,
     Scale,
     Cycle,
     Tuning,
@@ -347,6 +349,21 @@ impl Workbench {
                         )
                     })
                     .into_iter()
+                    .collect(),
+            ),
+            CompletionKind::KitStroke => Some(
+                neume_dsl::mini::tidal_drum_names()
+                    .into_iter()
+                    .filter(|name| name.starts_with(prefix))
+                    .map(|name| Suggestion::named(name, "Drum stroke", "Remap this stroke in the kit."))
+                    .collect(),
+            ),
+            CompletionKind::KitPreset => Some(
+                neume_synth::presets::names()
+                    .iter()
+                    .filter(|name| name.starts_with(prefix))
+                    .filter(|name| neume_synth::presets::drum_kind(name).is_some())
+                    .map(|name| Suggestion::named(name, "Drum sound", preview::preset_summary(name)))
                     .collect(),
             ),
             CompletionKind::Scale => {
