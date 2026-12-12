@@ -1,4 +1,4 @@
-import { nextLaunch } from "/workbench/launch.js";
+import { barAtTime, formatPosition, nextLaunch } from "/workbench/launch.js";
 
 const frame = document.getElementById("workbench");
 
@@ -38,6 +38,16 @@ function verifyLaunchGrid() {
   expect(nextLaunch(loop, "1/4-beat", 2.1).at === 2.125, "the beat can be split into quarters");
   expect(nextLaunch(loop, "1/6-beat", 2.05).at === 2 + 4000 / 48000, "the beat can be split into sextuplets");
   expect(nextLaunch(loop, "1/8-beat", 2.01).at === 2.03125, "the beat can be split into eighths");
+  const positionAt = time => formatPosition(loop.grid, barAtTime(loop, time));
+  expect(positionAt(2.25) === "Bar 1 · beat 2", "the playhead follows the meter's beat unit");
+  expect(positionAt(3.25) === "Bar 2 · beat 2", "the playhead follows the new tempo");
+  expect(positionAt(4.5) === "Bar 3 · beat 2", "the bar counter advances across loop repeats");
+  const triplet = nextLaunch(loop, "1/3-beat", 2.8);
+  expect(formatPosition(loop.grid, triplet.bar, "1/3-beat") === "Bar 2 · beat 1 + 1/3",
+    "the launch readout keeps the exact triplet position");
+  const halfBar = nextLaunch(loop, "half-bar", 2.1);
+  expect(formatPosition(loop.grid, halfBar.bar, "half-bar") === "Bar 1 · beat 2 + 1/2",
+    "the half-bar in an odd meter is displayed within the beat");
 
   const oneBar = { ...loop, frames: 36000, grid: { ...loop.grid, end_tick: 720, tempo: loop.grid.tempo.slice(0, 1) } };
   for (const bars of [2, 4, 8]) {
@@ -267,11 +277,13 @@ async function test() {
     () => get("transport").textContent === "Looping revision 1",
     () => `Playback failed. ${get("status").textContent} ${get("diagnostic").textContent}`,
   );
+  expect(get("transport-position").textContent === "Bar 1 · beat 1", "the first launch shows the running position");
   typeSource(`${source}\n# A new revision\n`);
   score.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }));
   await until(() => !get("queued-launch").hidden, () => "Play while looping should queue the revision");
   expect(get("transport").textContent === "Looping revision 1", "the previous revision keeps playing while the change waits");
-  expect(get("queued-launch").textContent.endsWith("· 1 bar"), "the transport identifies the chosen launch boundary");
+  expect(get("launch-revision").textContent.endsWith("· 1 bar"), "the transport identifies the chosen launch boundary");
+  expect(get("launch-position").textContent === "Bar 2 · beat 1", "the queued revision names its downbeat");
   expect(starts[1].at === starts[0].at + starts[0].node.buffer.duration,
     "replacement audio is scheduled at the sounding loop's next bar");
   expect(stops[0].at === starts[1].at, "the older buffer stops at the exact new start time");
@@ -288,11 +300,14 @@ async function test() {
   expect(get("score").selectionStart >= badDraft.indexOf("voice broken"), "the cursor reaches the broken line after Unicode text");
   await until(() => get("transport").textContent === "Looping revision 2", () => "a later Check cannot displace the queued playback");
   expect(get("queued-launch").hidden, "the queued notice clears after the audio handoff");
+  expect(get("launch-countdown").hidden, "the countdown clears after the audio handoff");
+  expect(get("transport-position").textContent.startsWith("Bar 2 ·"), "the live position carries through an edit");
   get("launch").value = "half-bar";
   get("launch").dispatchEvent(new Event("change"));
   typeSource(`${source}\n# A revision to cancel\n`);
   get("play").click();
-  await until(() => get("queued-launch").textContent.endsWith("· half bar"), () => "the boundary selector applies to subsequent launches");
+  await until(() => get("launch-revision").textContent.endsWith("· half bar"), () => "the boundary selector applies to subsequent launches");
+  expect(get("launch-position").textContent === "Bar 2 · beat 3", "the half-bar launch reports its beat");
   expect(starts[2].at === starts[1].at + starts[1].node.buffer.duration / 2,
     "the new setting schedules the half-bar instead of the bar");
   get("launch").value = "immediate";
@@ -305,13 +320,22 @@ async function test() {
   get("launch").dispatchEvent(new Event("change"));
   typeSource(`${source}\n# Stop before this change starts\n`);
   get("play").click();
-  await until(() => get("queued-launch").textContent.endsWith("· 8 bars"), () => "the transport shows the eight-bar grid");
+  await until(() => get("launch-revision").textContent.endsWith("· 8 bars"), () => "the transport shows the eight-bar grid");
   expect(Math.abs(starts[4].at - starts[0].at - 8 * starts[0].node.buffer.duration) < 1 / 44100,
     "a one-bar score queues eight bars from the transport origin, across earlier launches");
+  expect(get("launch-position").textContent === "Bar 9 · beat 1", "the transport shows the exact eight-bar launch position");
+  const secondsLeft = () => Number.parseFloat(get("launch-countdown").textContent);
+  const initialCountdown = secondsLeft();
+  expect(initialCountdown > 0 && Math.abs(initialCountdown - (starts[4].at - starts[4].node.context.currentTime)) < 0.2,
+    "the countdown reflects the scheduled Web Audio timestamp");
+  const initialPosition = get("transport-position").textContent;
+  await until(() => get("transport-position").textContent !== initialPosition && secondsLeft() < initialCountdown,
+    () => "the live beat and countdown advance while the launch is queued");
   typeSource(badDraft);
   get("stop").click();
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
   expect(get("queued-launch").hidden, "Stop clears the queued notice");
+  expect(get("transport-position").hidden && get("launch-countdown").hidden, "Stop clears both clocks");
   expect(stops.some(stop => stop.node === starts[4].node && stop.at === undefined), "Stop cancels the future audio source");
 
   await until(() => get("storage").textContent === "Draft saved", () => get("storage").textContent);
@@ -332,7 +356,7 @@ async function test() {
   expect(get("launch").value === "8-bars", "the launch boundary choice survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
-  return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, offlineDraft: true,
+  return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, transportReadout: true, offlineDraft: true,
     walkthrough: true, inlineCompletion: true, shortcutMenu: true };
 }
 

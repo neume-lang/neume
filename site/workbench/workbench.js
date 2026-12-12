@@ -1,14 +1,18 @@
 import { openRepository } from "./repository.js";
 import { installCompletions } from "./completions.js";
-import { launchLead, nextLaunch } from "./launch.js";
+import { barAtTime, formatPosition, launchLead, nextLaunch } from "./launch.js";
 
 const byId = id => document.getElementById(id);
 const score = byId("score");
 const status = byId("status");
 const diagnostic = byId("diagnostic");
 const transport = byId("transport");
+const transportPosition = byId("transport-position");
 const launch = byId("launch");
 const queuedLaunch = byId("queued-launch");
+const launchRevision = byId("launch-revision");
+const launchPosition = byId("launch-position");
+const launchCountdown = byId("launch-countdown");
 const guide = byId("guide");
 const shortcutMenu = byId("shortcut-menu");
 const skipGuide = byId("skip-guide");
@@ -36,6 +40,7 @@ let audio;
 let playing;
 let queued;
 let generation = 0;
+let transportFrame;
 
 function compiler() {
   if (client) return client;
@@ -247,11 +252,44 @@ function focusDiagnostic() {
   position();
 }
 
+function paintTransportClock() {
+  const now = audio.currentTime;
+  const position = formatPosition(playing.grid, barAtTime(playing, now));
+  if (transportPosition.textContent !== position) transportPosition.textContent = position;
+  if (queued) {
+    const tenths = Math.ceil(Math.max(0, queued.at - now) * 10);
+    const countdown = `${(tenths / 10).toFixed(1)} s left`;
+    if (launchCountdown.textContent !== countdown) launchCountdown.textContent = countdown;
+  }
+}
+
+function animateTransport() {
+  paintTransportClock();
+  transportFrame = requestAnimationFrame(animateTransport);
+}
+
 function updateTransport() {
   transport.textContent = playing ? `Looping revision ${playing.revision}` : "Stopped";
   transport.toggleAttribute("data-playing", Boolean(playing));
+  transportPosition.hidden = !playing;
   queuedLaunch.hidden = !queued;
-  queuedLaunch.textContent = queued ? `Revision ${queued.revision} queued · ${queued.boundary}` : "";
+  launchCountdown.hidden = !queued;
+  if (queued) {
+    launchRevision.textContent = `Revision ${queued.revision} queued · ${queued.boundary}`;
+    launchPosition.textContent = formatPosition(playing.grid, queued.bar, queued.mode);
+  } else {
+    launchRevision.textContent = "";
+    launchPosition.textContent = "";
+    launchCountdown.textContent = "";
+  }
+  if (playing) {
+    paintTransportClock();
+    transportFrame ??= requestAnimationFrame(animateTransport);
+  } else {
+    cancelAnimationFrame(transportFrame);
+    transportFrame = undefined;
+    transportPosition.textContent = "";
+  }
 }
 
 function playbackReceipt(operation, revision, send = client) {
@@ -322,7 +360,7 @@ function play() {
     queued?.node.stop();
     playing?.node.stop(at);
     const { revision, frames, sample_rate, grid } = pcm;
-    queued = { node, at, bar, revision, frames, sample_rate, grid, boundary, compiler: client };
+    queued = { node, at, bar, revision, frames, sample_rate, grid, mode, boundary, compiler: client };
     playbackReceipt("queue_playback", revision);
     if (at === now) startQueued();
     else updateTransport();

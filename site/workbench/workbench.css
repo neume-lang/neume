@@ -114,7 +114,10 @@ textarea:focus-visible { outline-offset: -3px; }
 #transport::before { content: ""; border: 1px solid currentColor; width: .52rem; height: .52rem; border-radius: 50%; }
 #transport[data-playing] { color: var(--good); }
 #transport[data-playing]::before { background: currentColor; }
-#queued-launch { color: var(--accent); font-size: .875rem; }
+#transport-position, #launch-position, #launch-countdown { font-variant-numeric: tabular-nums; }
+#queued-launch { border-top: 1px solid var(--border); padding-top: .65rem; color: var(--accent); font-size: .875rem; }
+#launch-position { display: block; margin-top: .22rem; font-size: 1rem; }
+#launch-countdown { color: var(--muted); font-size: .875rem; }
 .storage { font-size: .875rem; color: var(--muted); }
 #phrase-notes { display: grid; gap: .65rem; padding: .75rem 1rem; }
 .voice-name { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }

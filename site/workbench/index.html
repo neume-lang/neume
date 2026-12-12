@@ -79,7 +79,14 @@
         <section class="output" aria-label="Score status">
           <div class="pane-title">Transport</div>
           <p id="transport" role="status">Stopped</p>
-          <p id="queued-launch" role="status" hidden></p>
+          <p id="transport-position" hidden></p>
+          <div role="status">
+            <p id="queued-launch" hidden>
+              <span id="launch-revision"></span>
+              <strong id="launch-position"></strong>
+            </p>
+          </div>
+          <p id="launch-countdown" role="timer" hidden></p>
           <div id="phrase-view" hidden>
             <div class="pane-title">Phrase <span id="phrase-context"></span></div>
             <div id="phrase-notes"></div>

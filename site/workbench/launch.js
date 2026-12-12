@@ -3,17 +3,33 @@ export const launchLead = 0.02;
 const barIntervals = { "8-bars": 8, "4-bars": 4, "2-bars": 2, bar: 1, "half-bar": 0.5 };
 const beatDivisions = { beat: 1, "1/2-beat": 2, "1/3-beat": 3, "1/4-beat": 4, "1/6-beat": 6, "1/8-beat": 8 };
 
+export function barAtTime(loop, time) {
+  const { at, bar, frames, sample_rate: rate, grid } = loop;
+  const elapsed = Math.max(0, (time - at) * rate);
+  const pass = Math.floor(elapsed / frames);
+  const offset = elapsed - pass * frames;
+  const point = grid.tempo.findLast(point => point.frame <= offset);
+  const tick = point.tick + (offset - point.frame) / point.frames_per_tick;
+  return bar + (pass * grid.end_tick + tick) / grid.bar_ticks;
+}
+
+export function formatPosition(grid, bar, mode) {
+  const divisions = mode === "half-bar" ? 2 : (beatDivisions[mode] ?? 1);
+  const divisionsPerBar = grid.bar_ticks / grid.beat_ticks * divisions;
+  const position = bar * divisionsPerBar;
+  const unit = mode ? Math.round(position) : Math.floor(position + 1e-9);
+  const barNumber = Math.floor(unit / divisionsPerBar) + 1;
+  const beat = Math.floor(unit % divisionsPerBar / divisions) + 1;
+  const remainder = unit % divisions;
+  const offset = remainder ? ` + ${remainder}/${divisions}` : "";
+  return `Bar ${barNumber} · beat ${beat}${offset}`;
+}
+
 export function nextLaunch(loop, mode, now) {
   if (!loop) return { at: now, bar: 0 };
+  if (mode === "immediate") return { at: now, bar: barAtTime(loop, now) };
   const { at, bar, frames, sample_rate: rate, grid } = loop;
   const elapsed = Math.max(0, (now - at) * rate);
-  if (mode === "immediate") {
-    const pass = Math.floor(elapsed / frames);
-    const offset = elapsed - pass * frames;
-    const point = grid.tempo.findLast(point => point.frame <= offset);
-    const tick = point.tick + (offset - point.frame) / point.frames_per_tick;
-    return { at: now, bar: bar + (pass * grid.end_tick + tick) / grid.bar_ticks };
-  }
 
   const ready = Math.ceil(elapsed + launchLead * rate);
   const pass = Math.floor(ready / frames);
