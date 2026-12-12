@@ -1,11 +1,14 @@
 import { openRepository } from "./repository.js";
 import { installCompletions } from "./completions.js";
+import { launchLead, nextLaunchTime } from "./launch.js";
 
 const byId = id => document.getElementById(id);
 const score = byId("score");
 const status = byId("status");
 const diagnostic = byId("diagnostic");
 const transport = byId("transport");
+const launch = byId("launch");
+const queuedLaunch = byId("queued-launch");
 const guide = byId("guide");
 const shortcutMenu = byId("shortcut-menu");
 const skipGuide = byId("skip-guide");
@@ -31,6 +34,7 @@ let requestId = 0;
 let work = Promise.resolve();
 let audio;
 let playing;
+let queued;
 let generation = 0;
 
 function compiler() {
@@ -243,9 +247,33 @@ function focusDiagnostic() {
   position();
 }
 
+function updateTransport() {
+  transport.textContent = playing ? `Looping revision ${playing.revision}` : "Stopped";
+  transport.toggleAttribute("data-playing", Boolean(playing));
+  queuedLaunch.hidden = !queued;
+  queuedLaunch.textContent = queued ? `Revision ${queued.revision} queued · next ${queued.boundary}` : "";
+}
+
+function playbackReceipt(operation, revision, send = client) {
+  if (!send || client !== send) return;
+  send({ operation, revision }).catch(error => {
+    if (client === send) show("Couldn't record playback state", error.message);
+  });
+}
+
+function startQueued() {
+  playing = queued;
+  queued = undefined;
+  playing.settled?.();
+  updateTransport();
+  playbackReceipt("sounding", playing.revision, playing.compiler);
+}
+
 function play() {
   const source = score.value;
   const issued = ++generation;
+  const mode = launch.value;
+  const boundary = launch.selectedOptions[0].textContent.toLowerCase();
   let unlocked;
   try {
     audio ??= new AudioContext();
@@ -270,6 +298,13 @@ function play() {
       left[frame] = pcm.samples[2 * frame];
       right[frame] = pcm.samples[2 * frame + 1];
     }
+    if (queued && queued.at <= audio.currentTime) startQueued();
+    if (queued && queued.at <= audio.currentTime + launchLead) {
+      // The audio thread may already have committed this handoff.
+      // Let it finish, then schedule from the newly sounding loop.
+      await new Promise(resolve => { queued.settled = resolve; });
+      if (issued !== generation) return;
+    }
     const node = audio.createBufferSource();
     node.buffer = buffer;
     node.loop = true;
@@ -279,25 +314,32 @@ function play() {
     node.addEventListener("ended", () => {
       node.disconnect();
       gain.disconnect();
+      if (playing?.node === node && queued) startQueued();
     }, { once: true });
-    const old = playing;
-    node.start();
-    playing = node;
-    old?.stop();
-    transport.textContent = `Looping revision ${pcm.revision}`;
-    transport.dataset.playing = "true";
+    const now = audio.currentTime;
+    const at = nextLaunchTime(playing, mode, now);
+    node.start(at);
+    queued?.node.stop();
+    playing?.node.stop(at);
+    const { revision, frames, sample_rate, grid } = pcm;
+    queued = { node, at, revision, frames, sample_rate, grid, boundary, compiler: client };
+    playbackReceipt("queue_playback", revision);
+    if (at === now) startQueued();
+    else updateTransport();
     if (source === score.value) show(`Draft ${pcm.revision} checks`);
     else show("Draft edited since the last check");
-    await compiler()({ operation: "sounding", revision: pcm.revision });
   });
 }
 
 function stop() {
   generation += 1;
-  playing?.stop();
+  if (playing || queued) playbackReceipt("stop_playback");
+  playing?.node.stop();
+  queued?.node.stop();
+  queued?.settled?.();
   playing = undefined;
-  transport.textContent = "Stopped";
-  delete transport.dataset.playing;
+  queued = undefined;
+  updateTransport();
 }
 
 function download() {
@@ -349,6 +391,14 @@ function guidePreference() {
 
 byId("play").addEventListener("click", play);
 byId("stop").addEventListener("click", stop);
+try {
+  const savedLaunch = localStorage.getItem("neume.launch");
+  if (Array.from(launch.options).some(option => option.value === savedLaunch)) launch.value = savedLaunch;
+} catch { /* Launch preferences are optional. */ }
+launch.addEventListener("change", () => {
+  try { localStorage.setItem("neume.launch", launch.value); }
+  catch { /* Playback still uses the selected launch boundary. */ }
+});
 byId("check").addEventListener("click", () => {
   const source = score.value;
   enqueue(() => checkDraft(source));

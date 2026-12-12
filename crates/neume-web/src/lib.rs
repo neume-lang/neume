@@ -32,9 +32,13 @@ enum Request {
     Render {
         sample_rate: u32,
     },
+    QueuePlayback {
+        revision: u64,
+    },
     Sounding {
         revision: u64,
     },
+    StopPlayback,
     Complete {
         prefix: String,
         source: String,
@@ -78,8 +82,11 @@ enum Response {
         revision: u64,
         sample_rate: u32,
         frames: usize,
+        grid: preview::LaunchGrid,
     },
+    Queued,
     Sounding,
+    Stopped,
     Completions {
         items: Vec<Suggestion>,
     },
@@ -212,7 +219,12 @@ impl Workbench {
         match command {
             Request::Compile { command } => self.compile(command),
             Request::Render { sample_rate } => self.render(sample_rate),
+            Request::QueuePlayback { revision } => self.queue_playback(revision),
             Request::Sounding { revision } => self.sounding(revision),
+            Request::StopPlayback => {
+                self.document.stop_playback();
+                Response::Stopped
+            }
             Request::Complete {
                 prefix,
                 source,
@@ -291,19 +303,20 @@ impl Workbench {
             return Response::error("Check a score before pressing Play.");
         };
         match preview::render(&prepared.program, &prepared.schedule, sample_rate) {
-            Ok(audio) => {
-                self.audio = audio;
+            Ok(rendered) => {
+                self.audio = rendered.samples;
                 Response::Rendered {
                     revision: prepared.revision.document().get(),
                     sample_rate,
                     frames: self.audio.len() / 2,
+                    grid: rendered.grid,
                 }
             }
             Err(error) => Response::error(error),
         }
     }
 
-    fn sounding(&mut self, revision: u64) -> Response {
+    fn queue_playback(&mut self, revision: u64) -> Response {
         let Some(prepared) = self
             .prepared
             .as_ref()
@@ -311,7 +324,14 @@ impl Workbench {
         else {
             return Response::error("That source revision is no longer ready to start.");
         };
-        match self.document.mark_sounding(prepared.revision, revision) {
+        match self.document.queue_playback(prepared.revision) {
+            Ok(()) => Response::Queued,
+            Err(error) => Response::error(error.to_string()),
+        }
+    }
+
+    fn sounding(&mut self, revision: u64) -> Response {
+        match self.document.confirm_playback(revision) {
             Ok(()) => Response::Sounding,
             Err(error) => Response::error(error.to_string()),
         }

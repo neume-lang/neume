@@ -1,3 +1,5 @@
+import { nextLaunchTime } from "/workbench/launch.js";
+
 const frame = document.getElementById("workbench");
 
 function expect(condition, detail) {
@@ -15,6 +17,23 @@ async function until(condition, failure) {
 function read() {
   const document = frame.contentDocument;
   return id => document?.getElementById(id);
+}
+
+function verifyLaunchGrid() {
+  const loop = {
+    at: 2, frames: 108000, sample_rate: 48000,
+    grid: { beat_ticks: 240, bar_ticks: 720, end_tick: 1440, tempo: [
+      { tick: 0, frame: 0, frames_per_tick: 50 },
+      { tick: 720, frame: 36000, frames_per_tick: 100 },
+    ] },
+  };
+  expect(nextLaunchTime(loop, "bar", 2.1) === 2.75, "the first bar uses the original tempo");
+  expect(nextLaunchTime(loop, "half-bar", 2.81) === 3.5, "the half-bar follows the tempo change");
+  expect(nextLaunchTime(loop, "beat", 2.81) === 3.25, "each beat follows the odd meter and new tempo");
+  expect(nextLaunchTime(loop, "beat", 4.15) === 4.25, "a late edit can launch on the loop wrap");
+  expect(nextLaunchTime(loop, "beat", 4.28) === 4.5, "the beat grid repeats with the PCM loop");
+  expect(nextLaunchTime(loop, "beat", 2.24) === 2.5, "a beat too close to schedule advances to the next one");
+  expect(nextLaunchTime(loop, "immediate", 2.1) === 2.1, "Immediate bypasses the grid");
 }
 
 async function verifyWorker() {
@@ -203,12 +222,37 @@ async function test() {
   get("score").dispatchEvent(new Event("input", { bubbles: true }));
 
   const frames = await verifyWorker();
+  verifyLaunchGrid();
+  const starts = [];
+  const stops = [];
+  const audioNode = frame.contentWindow.AudioBufferSourceNode.prototype;
+  const nativeStart = audioNode.start;
+  const nativeStop = audioNode.stop;
+  audioNode.start = function (at) {
+    starts.push({ node: this, at });
+    nativeStart.call(this, at);
+  };
+  audioNode.stop = function (at) {
+    stops.push({ node: this, at });
+    nativeStop.call(this, at);
+  };
+  expect(get("launch").value === "bar", "launch quantization defaults to one bar");
+  const source = original.replace("@bpm 100", "@bpm 60");
+  typeSource(source);
   get("play").click();
   await until(
     () => get("transport").textContent === "Looping revision 1",
     () => `Playback failed. ${get("status").textContent} ${get("diagnostic").textContent}`,
   );
-  const source = get("score").value;
+  typeSource(`${source}\n# A new revision\n`);
+  score.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }));
+  await until(() => !get("queued-launch").hidden, () => "Play while looping should queue the revision");
+  expect(get("transport").textContent === "Looping revision 1", "the previous revision keeps playing while the change waits");
+  expect(get("queued-launch").textContent.includes("next bar"), "the transport identifies the chosen launch boundary");
+  expect(starts[1].at === starts[0].at + starts[0].node.buffer.duration,
+    "replacement audio is scheduled at the sounding loop's next bar");
+  expect(stops[0].at === starts[1].at, "the older buffer stops at the exact new start time");
+
   const badDraft = `${source}\n# Tāla\nvoice broken on synth = "unclosed\n`;
   get("score").value = badDraft;
   get("score").dispatchEvent(new Event("input"));
@@ -219,8 +263,31 @@ async function test() {
   get("show-error").click();
   expect(frame.contentDocument.activeElement === get("score"), "the diagnostic returns focus to the score");
   expect(get("score").selectionStart >= badDraft.indexOf("voice broken"), "the cursor reaches the broken line after Unicode text");
+  await until(() => get("transport").textContent === "Looping revision 2", () => "a later Check cannot displace the queued playback");
+  expect(get("queued-launch").hidden, "the queued notice clears after the audio handoff");
+  get("launch").value = "half-bar";
+  get("launch").dispatchEvent(new Event("change"));
+  typeSource(`${source}\n# A revision to cancel\n`);
+  get("play").click();
+  await until(() => get("queued-launch").textContent.includes("next half bar"), () => "the boundary selector applies to subsequent launches");
+  expect(starts[2].at === starts[1].at + starts[1].node.buffer.duration / 2,
+    "the new setting schedules the half-bar instead of the bar");
+  get("launch").value = "immediate";
+  typeSource(`${source}\n# Replace the queued change now\n`);
+  get("play").click();
+  await until(() => get("transport").textContent === "Looping revision 5", () => "Immediate starts the newest revision without waiting for a boundary");
+  expect(starts[3].at < starts[2].at, "the immediate submission replaces the launch that was still waiting");
+  expect(stops.some(stop => stop.node === starts[2].node && stop.at === undefined), "superseding a launch cancels its future source");
+  get("launch").value = "half-bar";
+  get("launch").dispatchEvent(new Event("change"));
+  typeSource(`${source}\n# Stop before this change starts\n`);
+  get("play").click();
+  await until(() => !get("queued-launch").hidden, () => "a new change can be queued after an immediate launch");
+  typeSource(badDraft);
   get("stop").click();
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
+  expect(get("queued-launch").hidden, "Stop clears the queued notice");
+  expect(stops.some(stop => stop.node === starts[4].node && stop.at === undefined), "Stop cancels the future audio source");
 
   await until(() => get("storage").textContent === "Draft saved", () => get("storage").textContent);
   await frame.contentWindow.navigator.serviceWorker.ready;
@@ -237,9 +304,10 @@ async function test() {
   get = read();
   expect(get("score").value === badDraft, "offline reload retains exact draft text");
   expect(!get("guide").open, "the walkthrough preference survives the reload");
+  expect(get("launch").value === "half-bar", "the launch boundary choice survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
-  return { ok: true, framesAt44100: frames, retainedPlayback: true, offlineDraft: true,
+  return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, offlineDraft: true,
     walkthrough: true, inlineCompletion: true, shortcutMenu: true };
 }
 

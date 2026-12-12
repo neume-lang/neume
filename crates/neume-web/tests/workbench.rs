@@ -29,6 +29,13 @@ fn an_invalid_edit_preserves_the_playing_score_and_its_render() {
     assert_eq!(pcm.len(), 2 * rendered["frames"].as_u64().unwrap() as usize);
     assert!(pcm.iter().all(|sample| sample.is_finite()));
     assert!(pcm.iter().any(|sample| sample.abs() > 1.0e-5));
+    assert_eq!(
+        request(
+            &mut engine,
+            &json!({ "operation": "queue_playback", "revision": 1 })
+        )["status"],
+        "queued",
+    );
     let receipt = request(
         &mut engine,
         &json!({ "operation": "sounding", "revision": 1 }),
@@ -53,6 +60,87 @@ fn an_invalid_edit_preserves_the_playing_score_and_its_render() {
     );
     assert_eq!(rerendered, rendered);
     assert_eq!(engine.audio(), pcm);
+}
+
+#[test]
+fn queued_launch_retains_its_source_after_a_newer_check() {
+    let mut engine = Workbench::default();
+    let score = concat!(
+        "@bpm 120\n@meter 3/8\ntempo at bar 1 = 60\n",
+        "voice drums with kit = pattern [\n    \"bd ~ ~\"\n    \"sd ~ ~\"\n]\n",
+    );
+    let opened = request(
+        &mut engine,
+        &json!({
+            "operation": "compile",
+            "command": { "operation": "open", "label": "meter.neu", "source": score },
+        }),
+    );
+    assert_eq!(opened["status"], "compiled", "{opened}");
+    let rendered = request(
+        &mut engine,
+        &json!({ "operation": "render", "sample_rate": 48000 }),
+    );
+    assert_eq!(rendered["frames"], 108_000, "{rendered}");
+    let grid = &rendered["grid"];
+    assert_eq!(grid["beat_ticks"], 240);
+    assert_eq!(grid["bar_ticks"], 720);
+    assert_eq!(grid["end_tick"], 1440);
+    assert_eq!(
+        grid["tempo"],
+        json!([
+            { "tick": 0, "frame": 0.0, "frames_per_tick": 50.0 },
+            { "tick": 720, "frame": 36_000.0, "frames_per_tick": 100.0 },
+        ])
+    );
+    assert_eq!(
+        request(
+            &mut engine,
+            &json!({ "operation": "queue_playback", "revision": 1 })
+        )["status"],
+        "queued"
+    );
+    let updated = request(
+        &mut engine,
+        &json!({
+            "operation": "compile",
+            "command": { "operation": "replace", "expected_document_revision": 1, "source": FIRST_LOOP },
+        }),
+    );
+    assert_eq!(updated["status"], "compiled", "{updated}");
+    assert!(updated["document"]["sounding"].is_null());
+    assert_eq!(
+        request(
+            &mut engine,
+            &json!({ "operation": "sounding", "revision": 1 })
+        )["status"],
+        "sounding"
+    );
+    let snapshot = json!({ "operation": "compile", "command": {
+        "operation": "apply_edits", "expected_document_revision": 2, "edits": [],
+    }});
+    let document = request(&mut engine, &snapshot)["document"].clone();
+    assert_eq!(document["compiled"]["document_revision"], 2);
+    assert_eq!(document["sounding"]["document_revision"], 1);
+    assert_eq!(
+        request(
+            &mut engine,
+            &json!({ "operation": "queue_playback", "revision": 2 })
+        )["status"],
+        "queued"
+    );
+    assert_eq!(
+        request(&mut engine, &json!({ "operation": "stop_playback" }))["status"],
+        "stopped"
+    );
+    assert_eq!(
+        request(
+            &mut engine,
+            &json!({ "operation": "sounding", "revision": 2 })
+        )["status"],
+        "error"
+    );
+    assert!(request(&mut engine, &snapshot)["document"]["sounding"].is_null());
 }
 
 #[test]

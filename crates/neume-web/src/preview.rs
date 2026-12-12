@@ -3,13 +3,14 @@
 use std::collections::BTreeMap;
 
 use neume_bus::PortKind;
-use neume_core::Event;
+use neume_core::{Event, Ticks};
 use neume_dsl::{Program, Schedule, Stmt, desugar_program};
 use neume_engine::synth::{SynthProgramAssignment, prepare_default_synth};
 use neume_engine::tempo_map::{TempoMap, TempoPoint};
 use neume_synth::{
     DRUM_CHANNEL, DrumKind, DrumModifiers, TuningTable, patch::VoiceKindTag, presets,
 };
+use serde::Serialize;
 
 const BLOCK_FRAMES: usize = 128;
 const MAX_SECONDS: f64 = 24.0;
@@ -49,11 +50,31 @@ struct Note {
     drum: Option<DrumKind>,
 }
 
+pub(crate) struct RenderedLoop {
+    pub samples: Vec<f32>,
+    pub grid: LaunchGrid,
+}
+
+#[derive(Serialize)]
+pub(crate) struct LaunchGrid {
+    beat_ticks: Ticks,
+    bar_ticks: Ticks,
+    end_tick: Ticks,
+    tempo: Vec<LaunchTempo>,
+}
+
+#[derive(Serialize)]
+struct LaunchTempo {
+    tick: Ticks,
+    frame: f64,
+    frames_per_tick: f64,
+}
+
 pub(crate) fn render(
     program: &Program,
     score: &Schedule,
     sample_rate: u32,
-) -> Result<Vec<f32>, String> {
+) -> Result<RenderedLoop, String> {
     if !(8000..=96000).contains(&sample_rate) {
         return Err(
             "The audio device needs a sample rate from 8 to 96 kHz for this preview.".into(),
@@ -109,7 +130,8 @@ pub(crate) fn render(
             .map(|point| TempoPoint::constant(point.at_tick, point.bpm))
             .collect(),
     );
-    let frame = |tick| (tempo.seconds_for_ticks(0, tick) * f64::from(sample_rate)).round() as usize;
+    let exact_frame = |tick| tempo.seconds_for_ticks(0, tick) * f64::from(sample_rate);
+    let frame = |tick| exact_frame(tick).round() as usize;
     let last_tick = score
         .voices
         .values()
@@ -229,5 +251,25 @@ pub(crate) fn render(
         }
         instrument.render_block(block, (block.len() / 2) as u32);
     }
-    Ok(audio)
+    // The browser schedules launches in the rendered loop's sample grid,
+    // including the tempo changes and sample rounding used for its notes.
+    let grid = LaunchGrid {
+        beat_ticks: score.cycle.pulse_ticks(),
+        bar_ticks: cycle,
+        end_tick,
+        tempo: tempo
+            .points()
+            .take_while(|point| point.tick < end_tick)
+            .map(|point| LaunchTempo {
+                tick: point.tick,
+                frame: exact_frame(point.tick),
+                frames_per_tick: f64::from(sample_rate) * 60.0
+                    / (point.bpm * f64::from(tempo.ppq())),
+            })
+            .collect(),
+    };
+    Ok(RenderedLoop {
+        samples: audio,
+        grid,
+    })
 }

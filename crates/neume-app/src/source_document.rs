@@ -124,6 +124,7 @@ pub struct ApplicationDocument {
     session: DocumentSession,
     draft: Option<Arc<RetainedSource>>,
     compiled: Option<Arc<RetainedSource>>,
+    queued_playback: Option<(CompiledRevision, Arc<RetainedSource>)>,
     sounding: Option<(Arc<RetainedSource>, u64)>,
 }
 
@@ -299,15 +300,60 @@ impl ApplicationDocument {
         compiled: CompiledRevision,
         runtime_revision: u64,
     ) -> Result<(), ApplicationDocumentError> {
-        let source = self
-            .compiled
+        let source = self.compiled_source(compiled)?;
+        self.record_sounding(compiled, source, runtime_revision)
+    }
+
+    /// Retain the checked source scheduled for a future launch, even if a
+    /// different draft is checked before that launch.
+    pub fn queue_playback(
+        &mut self,
+        compiled: CompiledRevision,
+    ) -> Result<(), ApplicationDocumentError> {
+        self.queued_playback = Some((compiled, self.compiled_source(compiled)?));
+        Ok(())
+    }
+
+    /// Confirm the queued source only when its scheduled audio starts.
+    pub fn confirm_playback(&mut self, revision: u64) -> Result<(), ApplicationDocumentError> {
+        let (compiled, source) = self
+            .queued_playback
+            .as_ref()
+            .filter(|(compiled, _)| compiled.document().get() == revision)
+            .ok_or(ApplicationDocumentError::StateUnavailable)?;
+        self.record_sounding(*compiled, Arc::clone(source), revision)?;
+        self.queued_playback = None;
+        Ok(())
+    }
+
+    /// Clear both the scheduled launch and the currently sounding source.
+    pub fn stop_playback(&mut self) {
+        self.queued_playback = None;
+        self.sounding = None;
+        self.session.clear_sounding();
+    }
+
+    fn compiled_source(
+        &self,
+        compiled: CompiledRevision,
+    ) -> Result<Arc<RetainedSource>, ApplicationDocumentError> {
+        self.compiled
             .as_ref()
             .filter(|source| source.revision == compiled.document())
-            .ok_or(ApplicationDocumentError::StateUnavailable)?;
+            .cloned()
+            .ok_or(ApplicationDocumentError::StateUnavailable)
+    }
+
+    fn record_sounding(
+        &mut self,
+        compiled: CompiledRevision,
+        source: Arc<RetainedSource>,
+        runtime_revision: u64,
+    ) -> Result<(), ApplicationDocumentError> {
         if !self.session.mark_sounding(compiled) {
             return Err(ApplicationDocumentError::StateUnavailable);
         }
-        self.sounding = Some((Arc::clone(source), runtime_revision));
+        self.sounding = Some((source, runtime_revision));
         Ok(())
     }
 

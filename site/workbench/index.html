@@ -28,6 +28,14 @@
         <div class="transport" role="group" aria-label="Playback">
           <button id="play" class="primary" type="button" aria-keyshortcuts="Control+Enter Meta+Enter" title="Control or Command + Enter">Play</button>
           <button id="stop" type="button" aria-keyshortcuts="Escape" title="Escape">Stop</button>
+          <label class="launch" for="launch">Launch
+            <select id="launch" title="When a submitted change starts during playback">
+              <option value="bar" selected>Bar</option>
+              <option value="half-bar">Half bar</option>
+              <option value="beat">Beat</option>
+              <option value="immediate">Immediate</option>
+            </select>
+          </label>
         </div>
         <div class="tools" role="group" aria-label="Score actions">
           <button id="check" type="button">Check</button>
@@ -59,6 +67,7 @@
         <section class="output" aria-label="Score status">
           <div class="pane-title">Transport</div>
           <p id="transport" role="status">Stopped</p>
+          <p id="queued-launch" role="status" hidden></p>
           <div id="phrase-view" hidden>
             <div class="pane-title">Phrase <span id="phrase-context"></span></div>
             <div id="phrase-notes"></div>
@@ -78,7 +87,7 @@
       <h2 id="guide-title">Your first loop</h2>
       <ol>
         <li>Press <strong>Play</strong> to hear the score.</li>
-        <li>Change an interval or pulse in <strong>score.neu</strong>. Press <strong>Check</strong> to see whether it compiles, then <strong>Play</strong> to hear the change.</li>
+        <li>Change an interval or pulse in <strong>score.neu</strong> and press <strong>Play</strong> again. The change starts on the next bar. Choose another boundary in <strong>Launch</strong>.</li>
         <li>Type to see suggestions at the cursor. Type <code>@scale :</code> and press Tab to browse the scales.</li>
       </ol>
       <p>Use <strong>Shortcuts</strong> in the header to look up the keyboard controls.</p>
@@ -93,7 +102,7 @@
         <button value="close" autofocus>Close</button>
       </div>
       <dl class="key-guide">
-        <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Play the current draft</dd>
+        <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Play or queue the current draft</dd>
         <dt><kbd>Esc</kbd></dt><dd>Dismiss the menu or stop playback</dd>
         <dt><kbd>Alt</kbd> + <kbd>/</kbd></dt><dd>Show suggestions at the cursor</dd>
         <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Read another suggestion</dd>

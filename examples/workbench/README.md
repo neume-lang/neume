@@ -2,8 +2,12 @@
 
 Open the workbench and press **Play**. The first line of notes asks a
 question. The second answers after two rests. The pitches use degrees and the
-score declares its tuning near the top. Edit the last degree of the answer,
-then press **Check** and **Play** to hear where it lands.
+score declares its tuning near the top. Edit the last degree of the answer
+and press **Play** again while the loop is running. You can also use
+Ctrl/Command+Enter. The new answer waits for the next bar, as indicated
+in the Transport pane. Change **Launch** to **Beat** and submit another
+edit to hear it enter sooner. **Immediate** plays an edit as soon as its
+audio is ready.
 
 Delete the closing quote from the answer and check again. Read the diagnostic
 and listen for the same loop. **Go to error** takes you back to the place the
@@ -78,8 +82,8 @@ on a new line to see the two continuations allowed by the grammar.
 
 ## Check a build
 
-The browser fixture verifies the walkthrough, package suggestions, playback
-through an invalid draft, and an offline reload. It reports the frames from
+The browser fixture verifies the walkthrough, package suggestions, launch
+timing, playback through an invalid draft, and an offline reload. It reports the frames from
 the same synthesizer at 44.1 kHz. It uses a disposable browser profile and
 mutes the device output.
 

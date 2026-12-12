@@ -7,11 +7,23 @@ restore the project revision that produced those events after a reload.
 ## Try a local workbench
 
 The workbench preview compiles your draft in a worker and can play a short
-built-in synth loop. Delete a quote in the example and check again while it
-plays. The editor shows the syntax error and holds the prior loop until you
-play a valid revision or press Stop. Your draft lives in this browser, and
-you can download a copy as a score file.
+built-in synth loop. Your draft lives in this browser, and you can download
+a copy as a score file.
 [Build and try the first browser loop](https://github.com/neume-lang/neume/tree/main/examples/workbench)
+
+### Launch changes on the beat
+
+Press **Play** to start. While the loop plays, change a few degrees in the
+answer and press **Play** again or use Ctrl/Command+Enter. The Transport
+pane shows which revision is looping and which is queued. Once the new
+audio is ready, it starts from the beginning at the next bar of the sounding
+loop. The launch grid follows that loop's meter or cycle and tempo.
+
+Choose **Beat**, **Half bar**, **Bar**, or **Immediate** in **Launch**.
+The choice applies to your next submission and is saved in this browser.
+Another playable submission can replace the queued revision before the
+handoff. **Check** only validates the draft. A rejected edit leaves the
+playing loop and any prepared launch in place. **Stop** clears both.
 
 ### Complete a score while you type
 

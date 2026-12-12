@@ -24,7 +24,7 @@ import sys
 
 root = Path(sys.argv[1])
 digest = hashlib.sha256()
-for name in ["index.html", "workbench.css", "workbench.js", "compiler.js", "completions.js", "neume.svg",
+for name in ["index.html", "workbench.css", "workbench.js", "compiler.js", "completions.js", "launch.js", "neume.svg",
              "first-loop.neu", "repository.js", "neume_web.wasm", "offline.js"]:
     digest.update((root / name).read_bytes())
 worker = root / "offline.js"
