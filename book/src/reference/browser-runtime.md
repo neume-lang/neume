@@ -61,6 +61,23 @@ names on the left and individual drum presets on the right. The kit plays
 the same pattern with the sounds you assigned to those strokes.
 [Configure a kit](./bus-targets.md#configure-a-kit)
 
+#### Complete arguments and audio effects
+
+Place the cursor inside `color()` and press Tab. The first suggestion
+inserts a pitch collection and a probability. Inside the brackets, the
+menu suggests MIDI keys. After the comma that follows the list, it
+suggests probabilities and explains the active argument. This also works
+inside an unfinished nested call such as `compose(color([60], 0.25), …)`.
+
+Use `fx lead : ` to browse inserts or `send room : ` to browse send-return
+effects. After the name, complete a parameter such as `feedback` for
+audio delay or `decay_s` for reverb. The menu reads the same parameter
+names, ranges, and defaults as the native audio host. In a voice pipeline,
+`delay(1, :beats)` shifts the events. In a bus projection,
+`delay(time_l_s=0.375, feedback=0.4)` adds echoes to the audio.
+The browser can check these declarations. Audio inserts and sends play in
+the native runtime. [DSP effects](./dsp-effects.md)
+
 ## Check the standard scores
 
 The portable score fixture uses the standard package assembly in native

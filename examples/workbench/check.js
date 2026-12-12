@@ -147,6 +147,15 @@ async function test() {
   function press(key) {
     score.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   }
+  function typeAt(marked) {
+    const cursor = marked.indexOf("¦");
+    typeSource(marked.replace("¦", ""));
+    score.setSelectionRange(cursor, cursor);
+  }
+  function offers(text) {
+    return !get("inline-completions").hidden && !get("completion-options").hidden
+      && Array.from(get("completion-options").querySelectorAll("li span")).some(item => item.textContent === text);
+  }
   typeSource('voice drums with kit :');
   press("Tab");
   await until(() => !get("inline-completions").hidden, () => "Tab should open the drum kit catalog");
@@ -224,6 +233,61 @@ async function test() {
   await until(() => get("completion-options").textContent.includes("transpose") && !get("inline-completions").hidden,
     () => "a pattern pipe should suggest the registered transforms");
   expect(get("completion-detail").textContent.includes("semitones"), "the transform has an explanation");
+  const argumentVoice = 'voice mixed with synth :pluck = "60 [64 67] ~ 56" |> ';
+  typeAt(`${argumentVoice}color(¦)`);
+  press("Tab");
+  await until(() => offers("Pitch list and chance"), () => "color should offer a usable call without unrelated operations");
+  expect(!offers("index") && get("completion-detail").textContent.includes("Editing notes"), "the first slot describes the list of MIDI keys");
+  press("Tab");
+  expect(score.value.endsWith("color([60, 64, 67], 0.25)"), "Tab fills both required color arguments");
+  typeAt(`${argumentVoice}color([60, 6¦9], 0.25)`);
+  await until(() => offers("64"), () => "a list element gets MIDI keys even in the middle of a token");
+  press("ArrowDown");
+  press("Tab");
+  expect(score.value.endsWith("color([60, 64], 0.25)"), "completion replaces the whole number and keeps both closing delimiters");
+  typeAt(`${argumentVoice}color([60], 0.¦)`);
+  await until(() => offers("0.25"), () => "the second argument suggests probabilities while typing");
+  expect(get("completion-detail").textContent.includes("Editing chance"), "the details track the active argument");
+  typeSource(`${argumentVoice}compose(color([60], 0.25), trans`);
+  await until(() => offers("transpose"), () => "an unfinished transform argument gets transform names");
+  typeAt(`${argumentVoice}transpose(-¦)`);
+  await until(() => offers("-12"), () => "the signed integer menu updates inside transpose");
+  press("Tab");
+  expect(score.value.endsWith("transpose(-12)"), "Tab replaces the partial negative number");
+  typeAt(`${argumentVoice}noise(:pi¦)`);
+  await until(() => offers(":pitch"), () => "enum arguments suggest accepted symbols");
+  press("Tab");
+  expect(score.value.endsWith("noise(:pitch)"), "symbol completion keeps one colon");
+  typeAt(`${argumentVoice}color([60], 0.25, se¦)`);
+  await until(() => offers("seed"), () => "the recognized named argument is suggested");
+  press("Tab");
+  expect(score.value.endsWith("seed = )"), "choosing a named argument leaves room for the value");
+  await until(() => offers("0"), () => "the editor opens value hints at the new argument");
+  typeAt(`${argumentVoice}transpose(13¦)`);
+  press("Tab");
+  await until(() => !get("inline-completions").hidden && get("completion-options").hidden,
+    () => "custom values with no canned matches still show the call's signature");
+  expect(get("completion-detail").textContent.includes("Editing pitch_steps"), "a hint-only menu identifies the current argument");
+
+  typeSource("fx mixed : dela");
+  await until(() => offers("delay"), () => "an insert suggests the audio effect name");
+  press("Tab");
+  expect(score.value === "fx mixed : delay", "a track effect is inserted without parentheses");
+  typeSource("fx mixed : delay fee");
+  await until(() => offers("feedback"), () => "delay suggests its DSP parameter names");
+  press("Tab");
+  expect(score.value === "fx mixed : delay feedback = 0.4", "the parameter example uses the DSP default");
+  typeSource("send space : reverb decay=");
+  await until(() => offers("1.8"), () => "reverb accepts the decay alias and suggests values");
+  expect(get("completion-detail").textContent.includes("seconds"), "DSP value help includes units");
+  typeAt("instrument lead = synth :pluck\nbus wet = lead |> delay(¦)");
+  press("Tab");
+  await until(() => offers("feedback"), () => "a bus pipeline uses the audio-delay parameters");
+  expect(!offers(":beats") && get("completion-detail").textContent.includes("Repeat the audio"),
+    "the bus insert has audio-specific help");
+  typeAt(`${argumentVoice}delay(1, :be¦)`);
+  await until(() => offers(":beats"), () => "a voice pipeline uses the pattern-delay units");
+  expect(!offers("feedback"), "the pattern delay menu omits audio-specific fields");
   typeSource("use org.neume.structure.cyclic_interlocking exposing [point");
   await until(() => get("completion-options").textContent.includes("pointed_cycle") && !get("inline-completions").hidden,
     () => "the exposing list should suggest public members from the selected package");
@@ -357,7 +421,7 @@ async function test() {
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
   return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, transportReadout: true, offlineDraft: true,
-    walkthrough: true, inlineCompletion: true, shortcutMenu: true };
+    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, shortcutMenu: true };
 }
 
 let result;

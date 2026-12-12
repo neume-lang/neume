@@ -33,6 +33,50 @@ pub struct AutomatableField {
     pub default: f32,
 }
 
+/// Canonical built-in return and insert effect names accepted by scores.
+pub const EFFECT_NAMES: &[&str] = &[
+    "bit_crush",
+    "coarse_pitch",
+    "compressor",
+    "delay",
+    "eq",
+    "formant",
+    "limiter",
+    "reverb",
+    "saturator",
+];
+
+type FieldAliases = fn(&str) -> Option<&'static str>;
+
+fn effect_fields(kind: &str) -> Option<(&'static [AutomatableField], FieldAliases)> {
+    Some(match kind {
+        "reverb" => (REVERB_FIELDS, reverb_canonical),
+        "delay" => (DELAY_FIELDS, delay_canonical),
+        "compressor" => (COMPRESSOR_FIELDS, compressor_canonical),
+        "limiter" => (LIMITER_FIELDS, limiter_canonical),
+        "saturator" => (SATURATOR_FIELDS, saturator_canonical),
+        "eq" | "eq_eight" | "eqeight" => (EQ_EIGHT_FIELDS, eq_canonical),
+        "bit_crush" | "bitcrush" => (BIT_CRUSH_FIELDS, bit_crush_canonical),
+        "coarse_pitch" | "pitch" => (COARSE_PITCH_FIELDS, coarse_pitch_canonical),
+        "formant" => (FORMANT_FIELDS, formant_canonical),
+        _ => return None,
+    })
+}
+
+/// Available automation fields without instantiating the audio effect.
+#[must_use]
+pub fn effect_field_descriptors(kind: &str) -> Option<&'static [AutomatableField]> {
+    effect_fields(kind).map(|(fields, _)| fields)
+}
+
+/// Look up a parameter using the same aliases as the audio host.
+#[must_use]
+pub fn effect_field_descriptor(kind: &str, name: &str) -> Option<&'static AutomatableField> {
+    let (fields, canonical) = effect_fields(kind)?;
+    let name = canonical(name)?;
+    fields.iter().find(|field| field.name == name)
+}
+
 /// Every built-in DSP effect implements this trait so the engine
 /// can drive it uniformly through the plugin pipeline.
 pub trait Automatable: Send {
@@ -1269,5 +1313,24 @@ mod tests {
             }
             Err(other) => panic!("unexpected error: {other:?}"),
         }
+    }
+
+    #[test]
+    fn editor_descriptors_match_the_audio_host() {
+        for &kind in EFFECT_NAMES {
+            let host = build_automatable(kind, 48_000.0, &[]).unwrap();
+            assert_eq!(
+                effect_field_descriptors(kind).unwrap(),
+                host.field_descriptors()
+            );
+        }
+        assert_eq!(
+            effect_field_descriptor("reverb", "decay").unwrap().name,
+            "decay_s"
+        );
+        assert_eq!(
+            effect_field_descriptor("delay", "time").unwrap().name,
+            "time_l_s"
+        );
     }
 }

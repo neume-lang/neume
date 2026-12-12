@@ -18,6 +18,7 @@ pub(super) enum Reference {
     Value,
     Expose,
     Destination,
+    SendReturn,
 }
 
 pub(super) fn suggestions(program: &Program, context: Reference, prefix: &str) -> Vec<Suggestion> {
@@ -122,6 +123,11 @@ pub(super) fn suggestions(program: &Program, context: Reference, prefix: &str) -
                 "Voice",
                 "Send these controller events to the named voice.",
             )),
+            (Reference::SendReturn, Stmt::SendDecl { name, .. }) => Some(Suggestion::named(
+                name,
+                "Send return",
+                "Route a copy of the signal to this declared effect.",
+            )),
             (Reference::Value, Stmt::LetDecl { name, .. })
             | (Reference::Value, Stmt::ValueDecl { name, .. }) => Some(Suggestion::named(
                 name,
@@ -137,7 +143,12 @@ pub(super) fn suggestions(program: &Program, context: Reference, prefix: &str) -
     result
 }
 
-pub(super) fn parameters(program: &Program, cursor: usize, prefix: &str) -> Vec<Suggestion> {
+pub(super) fn parameters(
+    program: &Program,
+    cursor: usize,
+    prefix: &str,
+    accepts: impl Fn(&TypeExpr) -> bool,
+) -> Vec<Suggestion> {
     program
         .statements
         .iter()
@@ -154,7 +165,10 @@ pub(super) fn parameters(program: &Program, cursor: usize, prefix: &str) -> Vec<
                 };
                 callable
                     .iter()
-                    .filter(|param| param.name.starts_with(prefix))
+                    .filter(|param| {
+                        param.name.starts_with(prefix)
+                            && param.annotation.as_ref().is_none_or(&accepts)
+                    })
                     .map(|param| {
                         Suggestion::named(
                             &param.name,
@@ -190,7 +204,8 @@ pub(super) fn reference(line: &str) -> Option<Reference> {
             Some(Reference::Value)
         }
         ["route"] => Some(Reference::Input),
-        ["route", .., "->"] => Some(Reference::Destination),
+        ["route", .., "->"] | ["send"] => Some(Reference::Destination),
+        ["send", .., "->"] => Some(Reference::SendReturn),
         ["use", ..]
             if line.rsplit_once("exposing").is_some_and(|(_, list)| {
                 list.trim_start().starts_with('[') && !list.contains(']')
@@ -201,7 +216,7 @@ pub(super) fn reference(line: &str) -> Option<Reference> {
         ["module", _, "="] => Some(Reference::Functor),
         ["module", .., "extends"] => Some(Reference::Module),
         [.., "perform"] => Some(Reference::Operation),
-        [.., "voices"] | [.., "zoom", "voice"] => Some(Reference::Voice),
+        ["fx"] | [.., "voices"] | [.., "zoom", "voice"] => Some(Reference::Voice),
         [.., "->", "macro"] => Some(Reference::Macro),
         _ => None,
     }

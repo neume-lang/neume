@@ -150,6 +150,9 @@ textarea:focus-visible { outline-offset: -3px; }
 #completion-detail { border-left: 1px solid var(--border); padding: .65rem .7rem; overflow-wrap: anywhere; max-height: 13.5rem; overflow: auto; }
 #completion-detail p { margin: .3rem 0; }
 .completion-note { color: var(--muted); }
+.argument-hint { color: var(--muted); white-space: pre-line; }
+.completion-popup.hint-only { grid-template-columns: minmax(0, 1fr); }
+.completion-popup.hint-only #completion-detail { border: 0; }
 dialog {
   border: 1px solid #8a6b49;
   border-radius: .5rem;

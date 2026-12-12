@@ -4,6 +4,7 @@ function literalAtCursor(text) {
     const character = text[index];
     if (open) {
       if (open.character === character || character === "\n") open = null;
+      else if (character === "\\" && open.character !== "#") index += 1;
       continue;
     }
     if (character === "'" || character === '"') open = { character, index };
@@ -49,10 +50,10 @@ function cursorContext(source, cursor, end) {
     const suffix = source.slice(end).match(/^[\w-]*/)[0];
     return { kind, marker, prefix, source, cursor, start: cursor - prefix.length, end: end + suffix.length };
   }
-  const prefix = line.match(/@[\w-]*$|[a-zA-Z0-9_][\w.-]*$/)?.[0] ?? "";
+  const prefix = line.match(/@[\w-]*$|[a-zA-Z0-9_][\w.-]*$|-\d[\d.]*$|(?<=[(,=\[]\s*)-$/)?.[0] ?? "";
   const lead = line.slice(0, line.length - prefix.length);
   const start = cursor - prefix.length;
-  const suffix = prefix ? source.slice(end).match(/^[\w.-]*/)[0] : "";
+  const suffix = source.slice(end).match(/^[\w.-]*/)[0];
 
   const instrument = lead.match(/\b(synth|kit)\s+([:']?)$/);
   let kind;
@@ -68,7 +69,9 @@ function cursorContext(source, cursor, end) {
   else if (/\|>\s*$/.test(lead)) kind = "transform";
   else if (/[=(,\[]\s*$/.test(lead) && !/^\s*(?:effect|signature)\b/.test(lead)) kind = "expression";
   else kind = "syntax";
-  return { kind, prefix, source, cursor, start, end: end + suffix.length, marker };
+  const automatic = /[(,=\[:]$|\|>$/.test(lead.trimEnd())
+    || /^\s*(?:fx|send)\s+\w+\s*:\s*\w+\s+$/.test(lead);
+  return { kind, prefix, source, cursor, start, end: end + suffix.length, marker, automatic };
 }
 
 function miniItems({ prefix, depth, afterAtom }) {
@@ -109,6 +112,7 @@ export function installCompletions(editor, query, onEdit) {
   let active = 0;
   let entries = [];
   let position;
+  let hint;
   let sequence = 0;
   let escapePosition;
   let timer;
@@ -122,7 +126,14 @@ export function installCompletions(editor, query, onEdit) {
   }
 
   function valid(context) {
-    return editor.value === context.source && editor.selectionStart === context.cursor;
+    return editor.value === context.source && editor.selectionStart === context.cursor
+      && editor.selectionEnd === context.selectionEnd;
+  }
+
+  function currentContext() {
+    const end = editor.selectionEnd;
+    const context = cursorContext(editor.value, editor.selectionStart, end);
+    return context && { ...context, selectionEnd: end };
   }
 
   function place() {
@@ -170,8 +181,17 @@ export function installCompletions(editor, query, onEdit) {
       detail.textContent = [chosen.detail, chosen.import && `Adds ${chosen.import}.`].filter(Boolean).join(" ");
       details.append(detail);
     }
+    appendHint();
     announcement.textContent = `${index + 1} of ${entries.length}. ${name.textContent}. ${chosen.summary}`;
     place();
+  }
+
+  function appendHint() {
+    if (!hint) return;
+    const paragraph = document.createElement("p");
+    paragraph.className = "argument-hint";
+    paragraph.textContent = hint;
+    details.append(paragraph);
   }
 
   function accept(index = active) {
@@ -184,7 +204,10 @@ export function installCompletions(editor, query, onEdit) {
     const following = before.slice(context.end);
     if ((entry.kind === "Syntax" || entry.kind === "Directive") && /^[a-zA-Z@][\w@-]*$/.test(inserted)
         && !/^[\s(),;\[\]{}]/.test(following)) inserted += " ";
-    if ((context.marker === ":" || context.marker === "") && /^\d/.test(inserted)) {
+    if (entry.kind === "Argument value" && before[context.start - 1] === ":") {
+      if (inserted.startsWith(":")) inserted = inserted.slice(1);
+      else if (inserted.startsWith("'")) replacementStart -= 1;
+    } else if ((context.marker === ":" || context.marker === "") && /^\d/.test(inserted)) {
       replacementStart -= Number(context.marker === ":");
       inserted = "'" + inserted + "'";
     } else if (context.marker === "") inserted = ":" + inserted;
@@ -202,24 +225,36 @@ export function installCompletions(editor, query, onEdit) {
     editor.setSelectionRange(caret, caret);
     dismiss();
     onEdit(before, Boolean(entry.import));
+    if (entry.kind === "Named argument" || (entry.caretBack === 1 && inserted.endsWith("()"))) {
+      timer = setTimeout(() => request(true), 120);
+    }
   }
 
-  function render(context, options, force) {
+  function render(context, options, force, argumentHint) {
     if (!valid(context)) return;
     const previouslySelected = position?.source === context.source && position.cursor === context.cursor
       ? entries[active]?.insert : undefined;
     position = context;
+    hint = argumentHint;
     const seen = new Set();
     entries = options.filter(entry => {
       const spelling = entry.name ?? entry.insert;
-      if (seen.has(spelling) || (!force && spelling === context.prefix)) return false;
+      if (seen.has(spelling) || (!force && entry.insert === context.prefix)) return false;
       seen.add(spelling);
       return true;
     });
-    if (!entries.length) {
-      menu.hidden = true;
+    const hintOnly = entries.length === 0;
+    list.hidden = hintOnly;
+    menu.classList.toggle("hint-only", hintOnly);
+    if (hintOnly) {
+      menu.hidden = !hint;
       editor.removeAttribute("aria-activedescendant");
-      if (force) announcement.textContent = "No suggestions at this position.";
+      details.replaceChildren();
+      appendHint();
+      if (hint) {
+        if (force) announcement.textContent = hint;
+        place();
+      } else if (force) announcement.textContent = "No suggestions at this position.";
       return;
     }
     list.replaceChildren();
@@ -243,8 +278,8 @@ export function installCompletions(editor, query, onEdit) {
 
   async function request(force = false) {
     const id = ++sequence;
-    const context = cursorContext(editor.value, editor.selectionStart, editor.selectionEnd);
-    if (!context || (!force && !context.prefix)) {
+    const context = currentContext();
+    if (!context || (!force && !context.prefix && !context.automatic)) {
       dismiss();
       if (force) announcement.textContent = "No suggestions at this position.";
       return;
@@ -261,9 +296,10 @@ export function installCompletions(editor, query, onEdit) {
         prefix: context.prefix,
         cursor: utf8.encode(context.source.slice(0, context.cursor)).length,
         start: utf8.encode(context.source.slice(0, context.start)).length,
+        end: utf8.encode(context.source.slice(0, context.end)).length,
         context: context.kind,
       });
-      if (id === sequence && document.activeElement === editor) render(context, reply.items, force);
+      if (id === sequence && document.activeElement === editor) render(context, reply.items, force, reply.hint);
     } catch {
       if (id === sequence && force) announcement.textContent = "Suggestions are unavailable.";
     }
@@ -278,7 +314,7 @@ export function installCompletions(editor, query, onEdit) {
     if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (menu.hidden) {
       if (event.key !== "Tab" || event.shiftKey || escapePosition && valid(escapePosition)) return;
-      const context = cursorContext(editor.value, editor.selectionStart, editor.selectionEnd);
+      const context = currentContext();
       if (!context) return;
       event.preventDefault();
       escapePosition = context;
@@ -286,10 +322,10 @@ export function installCompletions(editor, query, onEdit) {
       request(true);
       return;
     }
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (entries.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       select(Math.max(0, Math.min(entries.length - 1, active + (event.key === "ArrowDown" ? 1 : -1))));
-    } else if ((event.key === "Tab" && !event.shiftKey) || event.key === "Enter") {
+    } else if (entries.length && ((event.key === "Tab" && !event.shiftKey) || event.key === "Enter")) {
       event.preventDefault();
       event.stopPropagation();
       accept();

@@ -3705,6 +3705,19 @@ fn walk_program(tree: &Tree, source: &[u8]) -> Result<Program, WalkError> {
     Ok(Program { statements })
 }
 
+pub(crate) fn walk_complete_statements(tree: &Tree, source: &[u8]) -> Program {
+    let statements = named_children(tree.root_node())
+        .into_iter()
+        .filter(|node| !node.has_error())
+        .filter_map(|node| {
+            #[cfg(all(target_family = "wasm", target_os = "unknown"))]
+            check_tree_depth(node, WASM_DEPTH_LIMIT).ok()?;
+            walk_stmt(node, source).ok()
+        })
+        .collect();
+    Program { statements }
+}
+
 /// Convenience: parse `source` with the bundled neume grammar and walk
 /// the resulting tree.
 ///

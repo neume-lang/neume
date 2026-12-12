@@ -82,6 +82,27 @@ Inside a pattern, type `^` for relative degrees or use Tab on an empty
 step to browse rests, subdivisions, and holes. Type `module Contour ex`
 on a new line to see the two continuations allowed by the grammar.
 
+## Try argument and effect completion
+
+For a worked argument completion, put the cursor inside
+`color()` after a voice's pipe and press Tab. Accept **Pitch list and
+chance**, then try changing the probability. Put the cursor inside the
+pitch list to browse MIDI keys or type a prefix to narrow the results.
+
+In the same editor, start typing `fx pulse : delay fee` to complete
+`feedback` with its default. Use a return to add some room around the
+echoes.
+
+```neume
+voice pulse with kit :default = "bd ~ hh sd"
+fx pulse : delay feedback=0.4 mix=0.25
+send room : reverb decay_s=2.2 mix=1
+send pulse -> room amount=-18
+```
+
+Press **Check** to validate the score in the browser. Play the inserts and
+send return with the native runtime.
+
 ## Check a build
 
 The browser fixture verifies the walkthrough, package suggestions, launch

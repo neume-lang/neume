@@ -2766,6 +2766,7 @@ dependencies = [
  "neume-bus",
  "neume-core",
  "neume-dsl",
+ "neume-dsp",
  "neume-engine",
  "neume-genres",
  "neume-recipe",

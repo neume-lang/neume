@@ -1,5 +1,7 @@
 //! Shared Neume score compilation and bounded audio previews for the browser.
 
+mod arguments;
+mod effects;
 mod operations;
 mod preview;
 mod score_names;
@@ -15,6 +17,7 @@ use neume_app::source_document::{
     ApplicationDocument, ApplicationDocumentSnapshot, DocumentCommand,
 };
 use neume_core::{Event, Ticks};
+use neume_dsl::syntax_completion::{call_at_cursor, completion_program};
 use neume_dsl::{Program, Schedule, Stmt, diagnostic::Diagnostic, parse};
 use serde::{Deserialize, Serialize};
 
@@ -45,6 +48,8 @@ enum Request {
         cursor: usize,
         #[serde(default)]
         start: Option<usize>,
+        #[serde(default)]
+        end: Option<usize>,
         context: CompletionKind,
     },
 }
@@ -89,6 +94,10 @@ enum Response {
     Stopped,
     Completions {
         items: Vec<Suggestion>,
+    },
+    ArgumentCompletions {
+        items: Vec<Suggestion>,
+        hint: String,
     },
     Error {
         message: String,
@@ -230,8 +239,9 @@ impl Workbench {
                 source,
                 cursor,
                 start,
+                end,
                 context,
-            } => self.complete(&prefix, &source, cursor, start, context),
+            } => self.complete(&prefix, &source, cursor, start, end, context),
         }
     }
 
@@ -343,6 +353,7 @@ impl Workbench {
         source: &str,
         cursor: usize,
         start: Option<usize>,
+        end: Option<usize>,
         context: CompletionKind,
     ) -> Response {
         if source.len() > MAX_SOURCE_BYTES || !source.is_char_boundary(cursor) {
@@ -477,7 +488,7 @@ impl Workbench {
                 syntax::suggestions(source, start, prefix)
             });
         let mut syntax_items = syntax.items;
-        let context = if syntax.expression && matches!(context, CompletionKind::Syntax) {
+        let mut context = if syntax.expression && matches!(context, CompletionKind::Syntax) {
             CompletionKind::Expression
         } else {
             context
@@ -487,7 +498,10 @@ impl Workbench {
             .and_then(|text| text.rsplit('\n').next())
             .unwrap_or_default();
         let reference = score_names::reference(line);
-        if matches!(context, CompletionKind::Syntax) && reference.is_none() {
+        let call = start
+            .filter(|&start| start <= cursor)
+            .and_then(|start| call_at_cursor(source, start, end.unwrap_or(cursor)));
+        if matches!(context, CompletionKind::Syntax) && reference.is_none() && call.is_none() {
             return Response::Completions {
                 items: syntax_items,
             };
@@ -534,16 +548,8 @@ impl Workbench {
                 .collect();
             return Response::Completions { items };
         }
-        // A half-typed expression need not hide package imports on other lines.
-        let program = parse(source).ok().or_else(|| {
-            let line_start = source[..cursor].rfind('\n').map_or(0, |start| start + 1);
-            let line_end = source[cursor..]
-                .find('\n')
-                .map_or(source.len(), |end| cursor + end);
-            let mut remaining = source.to_owned();
-            remaining.replace_range(line_start..line_end, "");
-            parse(&remaining).ok()
-        });
+        // Read intact draft declarations even with several unrelated errors.
+        let program = completion_program(source);
         let program = program
             .as_ref()
             .or_else(|| self.prepared.as_ref().map(|score| &score.program));
@@ -553,6 +559,28 @@ impl Workbench {
             });
             items.append(&mut syntax_items);
             return Response::Completions { items };
+        }
+        let components = contextual_completion_response(
+            root.packages(),
+            program,
+            &SourceCompletionContext::default(),
+        )
+        .items;
+        let mut argument_items = Vec::new();
+        let mut hint = None;
+        if let Some(call) = call
+            && let Some(arguments) = effects::suggestions(&call, prefix)
+                .or_else(|| arguments::suggestions(&call, program, &components, cursor, prefix))
+        {
+            let Some(fallback) = arguments.fallback else {
+                return Response::ArgumentCompletions {
+                    items: arguments.items,
+                    hint: arguments.hint,
+                };
+            };
+            context = fallback;
+            hint = Some(arguments.hint);
+            argument_items = arguments.items;
         }
         let mut local_items: Vec<_> = program
             .into_iter()
@@ -591,7 +619,7 @@ impl Workbench {
         if matches!(context, CompletionKind::Expression)
             && let Some(program) = program
         {
-            let mut parameters = score_names::parameters(program, cursor, prefix);
+            let mut parameters = score_names::parameters(program, cursor, prefix, |_| true);
             parameters.append(&mut local_items);
             local_items = parameters;
         }
@@ -639,56 +667,61 @@ impl Workbench {
                 Some((import.package.join("."), import))
             })
             .collect::<BTreeMap<_, _>>();
-        let components = contextual_completion_response(
-            root.packages(),
-            program,
-            &SourceCompletionContext::default(),
-        )
-        .items
-        .into_iter()
-        .filter(|component| {
-            !matches!(context, CompletionKind::Transform) || component.kind == "transform"
-        })
-        .filter_map(|component| {
-            let name = component.key.rsplit('.').next()?;
-            let (insert, import) = match imports.get(&component.package) {
-                Some(import) if import.exposing.iter().any(|exposed| exposed == name) => {
-                    (name.to_owned(), None)
-                }
-                Some(import) => {
-                    let qualifier = if import.alias.is_empty() {
-                        import.package.last()?.as_str()
-                    } else {
-                        import.alias.as_str()
-                    };
-                    (format!("{qualifier}.{name}"), None)
-                }
-                None => (
-                    name.to_owned(),
-                    Some(format!("use {} exposing [{name}]", component.package)),
-                ),
-            };
-            if !insert.starts_with(prefix) && (prefix.contains('.') || !name.starts_with(prefix)) {
-                return None;
-            }
-            let detail = match component.applicability {
-                ApplicabilityRecord::Applicable => component.applicability_explanation,
-                ApplicabilityRecord::RequiresBridge { from, to } => {
-                    format!("Bridge {from} to {to}. {}", component.remediation)
-                }
-            };
-            Some(Suggestion {
-                insert,
-                name: None,
-                caret_back: None,
-                import,
-                kind: component.kind,
-                summary: component.summary,
-                detail,
+        let components = components
+            .into_iter()
+            .filter(|component| {
+                !matches!(context, CompletionKind::Transform) || component.kind == "transform"
             })
-        });
+            .filter_map(|component| {
+                let name = component.key.rsplit('.').next()?;
+                let (insert, import) = match imports.get(&component.package) {
+                    Some(import) if import.exposing.iter().any(|exposed| exposed == name) => {
+                        (name.to_owned(), None)
+                    }
+                    Some(import) => {
+                        let qualifier = if import.alias.is_empty() {
+                            import.package.last()?.as_str()
+                        } else {
+                            import.alias.as_str()
+                        };
+                        (format!("{qualifier}.{name}"), None)
+                    }
+                    None => (
+                        name.to_owned(),
+                        Some(format!("use {} exposing [{name}]", component.package)),
+                    ),
+                };
+                if !insert.starts_with(prefix)
+                    && (prefix.contains('.') || !name.starts_with(prefix))
+                {
+                    return None;
+                }
+                let detail = match component.applicability {
+                    ApplicabilityRecord::Applicable => component.applicability_explanation,
+                    ApplicabilityRecord::RequiresBridge { from, to } => {
+                        format!("Bridge {from} to {to}. {}", component.remediation)
+                    }
+                };
+                Some(Suggestion {
+                    insert,
+                    name: None,
+                    caret_back: None,
+                    import,
+                    kind: component.kind,
+                    summary: component.summary,
+                    detail,
+                })
+            });
         local_items.extend(components);
         local_items.append(&mut syntax_items);
-        Response::Completions { items: local_items }
+        if let Some(hint) = hint {
+            argument_items.extend(local_items);
+            Response::ArgumentCompletions {
+                items: argument_items,
+                hint,
+            }
+        } else {
+            Response::Completions { items: local_items }
+        }
     }
 }
