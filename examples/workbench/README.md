@@ -5,9 +5,11 @@ question. The second answers after two rests. The pitches use degrees and the
 score declares its tuning near the top. Edit the last degree of the answer
 and press **Play** again while the loop is running. You can also use
 Ctrl/Command+Enter. The new answer waits for the next bar, as indicated
-in the Transport pane. Change **Launch** to **Beat** and submit another
-edit to hear it enter sooner. **Immediate** plays an edit as soon as its
-audio is ready.
+in the Transport pane. Choose **4 bars** to let the one-bar loop repeat
+under a longer phrase. The edit enters on the next four-bar boundary
+of the running transport. Try **1/2 beat** for a quick pickup or
+**1/3 beat** for a triplet entrance. **Immediate** plays an edit as soon
+as its audio is ready.
 
 Delete the closing quote from the answer and check again. Read the diagnostic
 and listen for the same loop. **Go to error** takes you back to the place the

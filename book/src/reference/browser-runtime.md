@@ -16,10 +16,17 @@ a copy as a score file.
 Press **Play** to start. While the loop plays, change a few degrees in the
 answer and press **Play** again or use Ctrl/Command+Enter. The Transport
 pane shows which revision is looping and which is queued. Once the new
-audio is ready, it starts from the beginning at the next bar of the sounding
-loop. The launch grid follows that loop's meter or cycle and tempo.
+audio is ready, it starts from the beginning on the next boundary. The
+default is **1 bar**. The grid follows the sounding loop's meter or cycle
+and tempo.
 
-Choose **Beat**, **Half bar**, **Bar**, or **Immediate** in **Launch**.
+The **Launch** menu offers 2, 4, or 8 bars, a half bar, a beat, and beat
+divisions down to 1/8 beat. Use **1/3 beat** for triplets or **Immediate**
+to start as soon as the audio is ready. With **4 bars** selected, the
+boundaries are at the starts of bars 5, 9, 13, and so on, even if the
+score itself loops every bar. The transport keeps counting through
+repeats and edits until you press **Stop**.
+
 The choice applies to your next submission and is saved in this browser.
 Another playable submission can replace the queued revision before the
 handoff. **Check** only validates the draft. A rejected edit leaves the

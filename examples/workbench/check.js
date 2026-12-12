@@ -1,4 +1,4 @@
-import { nextLaunchTime } from "/workbench/launch.js";
+import { nextLaunch } from "/workbench/launch.js";
 
 const frame = document.getElementById("workbench");
 
@@ -21,19 +21,39 @@ function read() {
 
 function verifyLaunchGrid() {
   const loop = {
-    at: 2, frames: 108000, sample_rate: 48000,
+    at: 2, bar: 0, frames: 108000, sample_rate: 48000,
     grid: { beat_ticks: 240, bar_ticks: 720, end_tick: 1440, tempo: [
       { tick: 0, frame: 0, frames_per_tick: 50 },
       { tick: 720, frame: 36000, frames_per_tick: 100 },
     ] },
   };
-  expect(nextLaunchTime(loop, "bar", 2.1) === 2.75, "the first bar uses the original tempo");
-  expect(nextLaunchTime(loop, "half-bar", 2.81) === 3.5, "the half-bar follows the tempo change");
-  expect(nextLaunchTime(loop, "beat", 2.81) === 3.25, "each beat follows the odd meter and new tempo");
-  expect(nextLaunchTime(loop, "beat", 4.15) === 4.25, "a late edit can launch on the loop wrap");
-  expect(nextLaunchTime(loop, "beat", 4.28) === 4.5, "the beat grid repeats with the PCM loop");
-  expect(nextLaunchTime(loop, "beat", 2.24) === 2.5, "a beat too close to schedule advances to the next one");
-  expect(nextLaunchTime(loop, "immediate", 2.1) === 2.1, "Immediate bypasses the grid");
+  expect(nextLaunch(loop, "bar", 2.1).at === 2.75, "the first bar uses the original tempo");
+  expect(nextLaunch(loop, "half-bar", 2.81).at === 3.5, "the half-bar follows the tempo change");
+  expect(nextLaunch(loop, "beat", 2.81).at === 3.25, "each beat follows the odd meter and new tempo");
+  expect(nextLaunch(loop, "beat", 4.15).at === 4.25, "a late edit can launch on the loop wrap");
+  expect(nextLaunch(loop, "beat", 4.28).at === 4.5, "the beat grid repeats with the PCM loop");
+  expect(nextLaunch(loop, "beat", 2.24).at === 2.5, "a beat too close to schedule advances to the next one");
+  expect(nextLaunch(loop, "1/2-beat", 2.3).at === 2.375, "half-beats divide the active meter's beat");
+  expect(nextLaunch(loop, "1/3-beat", 2.8).at === 2 + 44000 / 48000, "triplets follow the tempo change");
+  expect(nextLaunch(loop, "1/4-beat", 2.1).at === 2.125, "the beat can be split into quarters");
+  expect(nextLaunch(loop, "1/6-beat", 2.05).at === 2 + 4000 / 48000, "the beat can be split into sextuplets");
+  expect(nextLaunch(loop, "1/8-beat", 2.01).at === 2.03125, "the beat can be split into eighths");
+
+  const oneBar = { ...loop, frames: 36000, grid: { ...loop.grid, end_tick: 720, tempo: loop.grid.tempo.slice(0, 1) } };
+  for (const bars of [2, 4, 8]) {
+    const launch = nextLaunch(oneBar, `${bars}-bars`, 2.1);
+    expect(launch.at === 2 + 0.75 * bars && launch.bar === bars, `${bars} bars count across one-bar repeats`);
+  }
+  expect(nextLaunch(oneBar, "4-bars", 5.1).at === 8, "the four-bar grid continues after its first boundary");
+  const threeBars = { ...loop, frames: 180000, grid: { ...loop.grid, end_tick: 2160 } };
+  expect(nextLaunch(threeBars, "4-bars", 2.1).at === 6.5, "a four-bar boundary can fall inside a later repeat");
+
+  const onBeat = { ...oneBar, ...nextLaunch(oneBar, "beat", 2.1) };
+  expect(nextLaunch(onBeat, "2-bars", 2.3).at === 3.5, "a beat launch preserves the longer grid's phase");
+  const immediate = { ...oneBar, ...nextLaunch(oneBar, "immediate", 2.375) };
+  expect(immediate.at === 2.375, "Immediate bypasses the grid");
+  expect(nextLaunch(immediate, "bar", 2.4).at === 2.75, "an immediate launch preserves the running downbeat");
+  expect(nextLaunch(null, "8-bars", 2).at === 2, "a stopped transport starts without waiting");
 }
 
 async function verifyWorker() {
@@ -237,6 +257,9 @@ async function test() {
     nativeStop.call(this, at);
   };
   expect(get("launch").value === "bar", "launch quantization defaults to one bar");
+  for (const value of ["8-bars", "4-bars", "2-bars", "1/2-beat", "1/3-beat", "1/4-beat", "1/6-beat", "1/8-beat"]) {
+    expect(Array.from(get("launch").options).some(option => option.value === value), `the launch menu includes ${value}`);
+  }
   const source = original.replace("@bpm 100", "@bpm 60");
   typeSource(source);
   get("play").click();
@@ -248,7 +271,7 @@ async function test() {
   score.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }));
   await until(() => !get("queued-launch").hidden, () => "Play while looping should queue the revision");
   expect(get("transport").textContent === "Looping revision 1", "the previous revision keeps playing while the change waits");
-  expect(get("queued-launch").textContent.includes("next bar"), "the transport identifies the chosen launch boundary");
+  expect(get("queued-launch").textContent.endsWith("· 1 bar"), "the transport identifies the chosen launch boundary");
   expect(starts[1].at === starts[0].at + starts[0].node.buffer.duration,
     "replacement audio is scheduled at the sounding loop's next bar");
   expect(stops[0].at === starts[1].at, "the older buffer stops at the exact new start time");
@@ -269,7 +292,7 @@ async function test() {
   get("launch").dispatchEvent(new Event("change"));
   typeSource(`${source}\n# A revision to cancel\n`);
   get("play").click();
-  await until(() => get("queued-launch").textContent.includes("next half bar"), () => "the boundary selector applies to subsequent launches");
+  await until(() => get("queued-launch").textContent.endsWith("· half bar"), () => "the boundary selector applies to subsequent launches");
   expect(starts[2].at === starts[1].at + starts[1].node.buffer.duration / 2,
     "the new setting schedules the half-bar instead of the bar");
   get("launch").value = "immediate";
@@ -278,11 +301,13 @@ async function test() {
   await until(() => get("transport").textContent === "Looping revision 5", () => "Immediate starts the newest revision without waiting for a boundary");
   expect(starts[3].at < starts[2].at, "the immediate submission replaces the launch that was still waiting");
   expect(stops.some(stop => stop.node === starts[2].node && stop.at === undefined), "superseding a launch cancels its future source");
-  get("launch").value = "half-bar";
+  get("launch").value = "8-bars";
   get("launch").dispatchEvent(new Event("change"));
   typeSource(`${source}\n# Stop before this change starts\n`);
   get("play").click();
-  await until(() => !get("queued-launch").hidden, () => "a new change can be queued after an immediate launch");
+  await until(() => get("queued-launch").textContent.endsWith("· 8 bars"), () => "the transport shows the eight-bar grid");
+  expect(Math.abs(starts[4].at - starts[0].at - 8 * starts[0].node.buffer.duration) < 1 / 44100,
+    "a one-bar score queues eight bars from the transport origin, across earlier launches");
   typeSource(badDraft);
   get("stop").click();
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
@@ -304,7 +329,7 @@ async function test() {
   get = read();
   expect(get("score").value === badDraft, "offline reload retains exact draft text");
   expect(!get("guide").open, "the walkthrough preference survives the reload");
-  expect(get("launch").value === "half-bar", "the launch boundary choice survives the reload");
+  expect(get("launch").value === "8-bars", "the launch boundary choice survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
   return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, offlineDraft: true,

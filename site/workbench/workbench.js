@@ -1,6 +1,6 @@
 import { openRepository } from "./repository.js";
 import { installCompletions } from "./completions.js";
-import { launchLead, nextLaunchTime } from "./launch.js";
+import { launchLead, nextLaunch } from "./launch.js";
 
 const byId = id => document.getElementById(id);
 const score = byId("score");
@@ -251,7 +251,7 @@ function updateTransport() {
   transport.textContent = playing ? `Looping revision ${playing.revision}` : "Stopped";
   transport.toggleAttribute("data-playing", Boolean(playing));
   queuedLaunch.hidden = !queued;
-  queuedLaunch.textContent = queued ? `Revision ${queued.revision} queued · next ${queued.boundary}` : "";
+  queuedLaunch.textContent = queued ? `Revision ${queued.revision} queued · ${queued.boundary}` : "";
 }
 
 function playbackReceipt(operation, revision, send = client) {
@@ -317,12 +317,12 @@ function play() {
       if (playing?.node === node && queued) startQueued();
     }, { once: true });
     const now = audio.currentTime;
-    const at = nextLaunchTime(playing, mode, now);
+    const { at, bar } = nextLaunch(playing, mode, now);
     node.start(at);
     queued?.node.stop();
     playing?.node.stop(at);
     const { revision, frames, sample_rate, grid } = pcm;
-    queued = { node, at, revision, frames, sample_rate, grid, boundary, compiler: client };
+    queued = { node, at, bar, revision, frames, sample_rate, grid, boundary, compiler: client };
     playbackReceipt("queue_playback", revision);
     if (at === now) startQueued();
     else updateTransport();

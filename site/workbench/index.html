@@ -30,9 +30,21 @@
           <button id="stop" type="button" aria-keyshortcuts="Escape" title="Escape">Stop</button>
           <label class="launch" for="launch">Launch
             <select id="launch" title="When a submitted change starts during playback">
-              <option value="bar" selected>Bar</option>
-              <option value="half-bar">Half bar</option>
-              <option value="beat">Beat</option>
+              <optgroup label="Bars">
+                <option value="8-bars">8 bars</option>
+                <option value="4-bars">4 bars</option>
+                <option value="2-bars">2 bars</option>
+                <option value="bar" selected>1 bar</option>
+                <option value="half-bar">Half bar</option>
+              </optgroup>
+              <optgroup label="Beats">
+                <option value="beat">1 beat</option>
+                <option value="1/2-beat">1/2 beat</option>
+                <option value="1/3-beat">1/3 beat</option>
+                <option value="1/4-beat">1/4 beat</option>
+                <option value="1/6-beat">1/6 beat</option>
+                <option value="1/8-beat">1/8 beat</option>
+              </optgroup>
               <option value="immediate">Immediate</option>
             </select>
           </label>
@@ -87,7 +99,7 @@
       <h2 id="guide-title">Your first loop</h2>
       <ol>
         <li>Press <strong>Play</strong> to hear the score.</li>
-        <li>Change an interval or pulse in <strong>score.neu</strong> and press <strong>Play</strong> again. The change starts on the next bar. Choose another boundary in <strong>Launch</strong>.</li>
+        <li>Change an interval or pulse in <strong>score.neu</strong> and press <strong>Play</strong> again. Changes start on the next bar by default. Choose another boundary in <strong>Launch</strong>.</li>
         <li>Type to see suggestions at the cursor. Type <code>@scale :</code> and press Tab to browse the scales.</li>
       </ol>
       <p>Use <strong>Shortcuts</strong> in the header to look up the keyboard controls.</p>
