@@ -40,11 +40,9 @@ the compiled application for offline reloads on this origin.
 
 The preview renders a bounded stereo loop in the compiler worker using
 Neume's built-in instruments. It reads the score's tuning and tempo
-points, then loops the rendered samples in Web Audio. The current preview
-supports note patterns with built-in synths. For a score with sends,
-arrangement, hardware routes, or live controls, the compiler can still
-check the source and the transport explains which playback feature it
-needs.
+points, processes built-in inserts and sends, then loops the rendered
+samples in Web Audio. Use the native runtime for arrangements, hardware
+routes, and live controls.
 
 Type `with synth :so` on a voice declaration to see the matching presets
 near the cursor. Move through the menu with the arrow keys to read what
@@ -89,25 +87,24 @@ For a worked argument completion, put the cursor inside
 chance**, then try changing the probability. Put the cursor inside the
 pitch list to browse MIDI keys or type a prefix to narrow the results.
 
-In the same editor, start typing `fx pulse : delay fee` to complete
-`feedback` with its default. Use a return to add some room around the
-echoes.
+## Hear echoes and room reflections
 
-```neume
-voice pulse with kit :default = "bd ~ hh sd"
-fx pulse : delay feedback=0.4 mix=0.25
-send room : reverb decay_s=2.2 mix=1
-send pulse -> room amount=-18
-```
+Open [Echoes and room](echoes-and-room.neu) with **Open .neu** and press
+**Play**. The answering hits echo in stereo and feed the room return.
+The kick keeps the downbeat clear. Try raising the room send from `-14`
+to `-6`, then launch the edit and listen over the next loop boundary.
 
-Press **Check** to validate the score in the browser. Play the inserts and
-send return with the native runtime.
+Type `fx answer : delay fee` to complete `feedback`. Raise it to hear
+more repeats. Set `mix=1` on the insert to hear just the echoes on that
+voice. A `send room : reverb ... mix=1` return adds reflections over the
+voice's own signal. Add `send pulse -> room amount=-20` to put both
+voices in the same room.
 
 ## Check a build
 
 The browser fixture verifies the walkthrough, package suggestions, launch
-timing, playback through an invalid draft, and an offline reload. It reports the frames from
-the same synthesizer at 44.1 kHz. It uses a disposable browser profile and
+timing, playback through an invalid draft, and an offline reload. It checks
+stereo delay echoes and the reverb tail in the worker's 44.1 kHz audio. It uses a disposable browser profile and
 mutes the device output.
 
 ```sh

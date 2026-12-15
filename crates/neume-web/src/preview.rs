@@ -5,16 +5,22 @@ use std::collections::BTreeMap;
 use neume_bus::PortKind;
 use neume_core::{Event, Ticks};
 use neume_dsl::{Program, Schedule, Stmt, desugar_program};
+use neume_engine::synth::StereoSynthBuffers;
 use neume_engine::synth::{SynthProgramAssignment, prepare_default_synth};
 use neume_engine::tempo_map::{TempoMap, TempoPoint};
 use neume_synth::{
-    DRUM_CHANNEL, DrumKind, DrumModifiers, TuningTable, patch::VoiceKindTag, presets,
+    DRUM_CHANNEL, DefaultSynth, DrumKind, DrumModifiers, TuningTable, patch::VoiceKindTag, presets,
 };
 use serde::Serialize;
 
-const BLOCK_FRAMES: usize = 128;
+use crate::preview_mix::{LoopMixer, MixInput};
+
+pub(crate) const BLOCK_FRAMES: usize = 128;
 const MAX_SECONDS: f64 = 24.0;
 const MAX_NOTES: usize = 8192;
+const MAX_SYNTH_BANKS: usize = 8;
+const FX_PREROLL_SECONDS: usize = 4;
+const MAX_PREROLL_CYCLES: usize = 16;
 
 pub(crate) fn preset_summary(name: &str) -> &'static str {
     match name {
@@ -80,6 +86,7 @@ pub(crate) fn render(
             "The audio device needs a sample rate from 8 to 96 kHz for this preview.".into(),
         );
     }
+    let expanded = desugar_program(program);
     if !score.sections.is_empty()
         || !score.pitch_bends.is_empty()
         || !score.automations.is_empty()
@@ -88,20 +95,17 @@ pub(crate) fn render(
         || !score.live_solvers.is_empty()
         || !score.performance_macros.is_empty()
         || score.tempo.iter().any(|point| point.ramp.is_some())
-        || program.statements.iter().any(|statement| {
+        || expanded.statements.iter().any(|statement| {
             matches!(
                 statement,
-                Stmt::SendDecl { .. }
-                    | Stmt::SendRoute { .. }
-                    | Stmt::RouteDecl { .. }
+                Stmt::RouteDecl { .. }
                     | Stmt::ParamMapping { .. }
-                    | Stmt::FxDecl { .. }
                     | Stmt::SceneDecl { .. }
                     | Stmt::LoopDecl { .. }
             )
         })
     {
-        return Err("This playback preview supports built-in instruments and note patterns. This score uses an arrangement, effect, or live control route that needs the native runtime.".into());
+        return Err("This playback preview supports built-in instruments and note patterns. This score uses an arrangement or live control route that needs the native runtime.".into());
     }
     if let Some(tuning) = &score.tuning
         && TuningTable::named(tuning).is_none()
@@ -110,7 +114,6 @@ pub(crate) fn render(
             "The playback preview cannot resolve tuning '{tuning}'."
         ));
     }
-    let expanded = desugar_program(program);
     let routes = expanded
         .statements
         .iter()
@@ -160,20 +163,39 @@ pub(crate) fn render(
         ));
     }
 
-    let mut programs = Vec::new();
-    let mut notes = Vec::new();
+    let has_routing = expanded.statements.iter().any(|statement| {
+        matches!(
+            statement,
+            Stmt::FxDecl { .. }
+                | Stmt::SendDecl { .. }
+                | Stmt::SendRoute { .. }
+                | Stmt::GroupDecl { .. }
+        )
+    }) || routes.values().any(|name| {
+        score
+            .buses
+            .get(*name)
+            .is_some_and(|bus| !bus.inserts.is_empty())
+    });
+    let mut banks = vec![SynthBank::default()];
+    let mut inputs = Vec::new();
     let mut melodic = (0..16).filter(|channel| *channel != DRUM_CHANNEL);
     let mut drum = None;
     for (voice, pattern) in &score.voices {
-        if pattern.is_empty() {
-            continue;
-        }
         let bus = routes
             .get(voice.as_str())
             .and_then(|name| score.buses.get(*name));
-        if bus.is_some_and(|bus| bus.target.kind != PortKind::Synth || !bus.inserts.is_empty()) {
+        if pattern.is_empty() {
+            inputs.push(MixInput {
+                name: voice,
+                bus,
+                channel: None,
+            });
+            continue;
+        }
+        if bus.is_some_and(|bus| bus.target.kind != PortKind::Synth) {
             return Err(format!(
-                "Voice '{voice}' needs a built-in synth bus without inserts for this preview."
+                "Voice '{voice}' needs a built-in synth bus for this preview."
             ));
         }
         let preset = bus.map_or("default", |bus| &bus.target.value);
@@ -182,18 +204,38 @@ pub(crate) fn render(
                 .events()
                 .iter()
                 .all(|event| event.channel() == DRUM_CHANNEL);
-        let channel = if percussion {
-            if drum.is_some_and(|previous| previous != preset) {
-                return Err("The playback preview supports one drum kit per score.".into());
-            }
+        let (bank, channel) = if percussion {
+            let bank = match drum {
+                Some(_) if has_routing => {
+                    if banks.len() == MAX_SYNTH_BANKS {
+                        return Err(format!(
+                            "This mixer preview supports up to {MAX_SYNTH_BANKS} percussion voices."
+                        ));
+                    }
+                    banks.push(SynthBank::default());
+                    banks.len() - 1
+                }
+                Some(previous) if previous != preset => {
+                    return Err("The playback preview supports one drum kit per score.".into());
+                }
+                _ => 0,
+            };
             drum = Some(preset);
-            DRUM_CHANNEL
+            (bank, DRUM_CHANNEL)
         } else {
-            melodic
-                .next()
-                .ok_or("The playback preview supports up to 15 melodic voices.")?
+            (
+                0,
+                melodic
+                    .next()
+                    .ok_or("The playback preview supports up to 15 melodic voices.")?,
+            )
         };
-        programs.push(SynthProgramAssignment {
+        inputs.push(MixInput {
+            name: voice,
+            bus,
+            channel: Some((bank, channel)),
+        });
+        banks[bank].programs.push(SynthProgramAssignment {
             track: voice,
             channel,
             preset,
@@ -202,14 +244,14 @@ pub(crate) fn render(
             let start = frame(event.start_tick().max(0));
             let end = frame(event.end_tick()).max(start.saturating_add(1));
             let pitch = event.pitch();
-            notes.push(Note {
+            banks[bank].notes.push(Note {
                 frame: start,
                 channel,
                 pitch,
                 velocity: event.velocity(),
                 drum: bus.and_then(|bus| bus.drum_kit.get(&pitch).copied()),
             });
-            notes.push(Note {
+            banks[bank].notes.push(Note {
                 frame: end,
                 channel,
                 pitch,
@@ -218,38 +260,73 @@ pub(crate) fn render(
             });
         }
     }
-    // End a held note before starting its rearticulation at the same frame.
-    notes.sort_by_key(|note| (note.frame, note.velocity > 0));
-    let mut instrument =
-        prepare_default_synth(sample_rate as f32, score.tuning.as_deref(), programs)
-            .map_err(|error| error.to_string())?;
+    let mut instruments = banks
+        .iter_mut()
+        .map(|bank| {
+            // End a held note before starting its rearticulation at the same frame.
+            bank.notes
+                .sort_by_key(|note| (note.frame, note.velocity > 0));
+            prepare_default_synth(
+                sample_rate as f32,
+                score.tuning.as_deref(),
+                bank.programs.drain(..),
+            )
+            .map_err(|error| error.to_string())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let frames = frame(end_tick);
     if frames == 0 {
         return Err("The pattern is shorter than one audio frame.".into());
     }
     let mut audio = vec![0.0; frames * 2];
-    let mut notes = notes.into_iter().peekable();
-    for (index, block) in audio.chunks_mut(BLOCK_FRAMES * 2).enumerate() {
-        let start = index * BLOCK_FRAMES;
-        let end = start + block.len() / 2;
-        while notes.peek().is_some_and(|note| note.frame < end) {
-            let note = notes.next().expect("note lies in the block");
-            let offset = (note.frame - start) as u32;
-            if note.velocity == 0 {
-                instrument.note_off(note.channel, note.pitch, offset);
-            } else if let Some(kind) = note.drum {
-                instrument.note_on_drum_kind(
-                    note.channel,
-                    kind,
-                    note.velocity,
-                    DrumModifiers::IDENTITY,
-                    offset,
-                );
-            } else {
-                instrument.note_on(note.channel, note.pitch, note.velocity, offset);
+    if has_routing {
+        let mut mixer = LoopMixer::prepare(sample_rate as f32, &expanded, &inputs)?;
+        let mut buffers = banks
+            .iter()
+            .map(|_| StereoSynthBuffers::new(BLOCK_FRAMES))
+            .collect::<Vec<_>>();
+        let mut pending = Vec::with_capacity(banks.len());
+        // A looping AudioBuffer repeats captured samples. Prime processor state
+        // with the preceding cycles so the buffer starts with their tails.
+        let preroll = if mixer.has_effects() {
+            (FX_PREROLL_SECONDS * sample_rate as usize)
+                .div_ceil(frames)
+                .min(MAX_PREROLL_CYCLES)
+        } else {
+            0
+        };
+        let mut scratch = [0.0; BLOCK_FRAMES * 2];
+        for pass in 0..=preroll {
+            pending.clear();
+            pending.extend(banks.iter().map(|bank| bank.notes.as_slice()));
+            for (index, block) in audio.chunks_mut(BLOCK_FRAMES * 2).enumerate() {
+                let start = index * BLOCK_FRAMES;
+                let end = start + block.len() / 2;
+                // Deliver releases exactly at the end of the cycle before its next onset.
+                let limit = end + usize::from(end == frames);
+                for ((instrument, notes), buffer) in
+                    instruments.iter_mut().zip(&mut pending).zip(&mut buffers)
+                {
+                    dispatch_notes(instrument, notes, start, limit);
+                    buffer.render(instrument, (end - start) as u32);
+                }
+                let output = if pass == preroll {
+                    block
+                } else {
+                    &mut scratch[..block.len()]
+                };
+                mixer.process(&buffers, output);
             }
         }
-        instrument.render_block(block, (block.len() / 2) as u32);
+    } else {
+        let instrument = &mut instruments[0];
+        let mut notes = banks[0].notes.as_slice();
+        for (index, block) in audio.chunks_mut(BLOCK_FRAMES * 2).enumerate() {
+            let start = index * BLOCK_FRAMES;
+            let frames = block.len() / 2;
+            dispatch_notes(instrument, &mut notes, start, start + frames);
+            instrument.render_block(block, frames as u32);
+        }
     }
     // The browser schedules launches in the rendered loop's sample grid,
     // including the tempo changes and sample rounding used for its notes.
@@ -272,4 +349,33 @@ pub(crate) fn render(
         samples: audio,
         grid,
     })
+}
+
+#[derive(Default)]
+struct SynthBank<'a> {
+    programs: Vec<SynthProgramAssignment<'a>>,
+    notes: Vec<Note>,
+}
+
+fn dispatch_notes(instrument: &mut DefaultSynth, notes: &mut &[Note], start: usize, limit: usize) {
+    while let Some((note, rest)) = notes.split_first() {
+        if note.frame >= limit {
+            break;
+        }
+        *notes = rest;
+        let offset = (note.frame - start) as u32;
+        if note.velocity == 0 {
+            instrument.note_off(note.channel, note.pitch, offset);
+        } else if let Some(kind) = note.drum {
+            instrument.note_on_drum_kind(
+                note.channel,
+                kind,
+                note.velocity,
+                DrumModifiers::IDENTITY,
+                offset,
+            );
+        } else {
+            instrument.note_on(note.channel, note.pitch, note.velocity, offset);
+        }
+    }
 }

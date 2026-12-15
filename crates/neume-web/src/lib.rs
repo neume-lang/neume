@@ -4,6 +4,7 @@ mod arguments;
 mod effects;
 mod operations;
 mod preview;
+mod preview_mix;
 mod score_names;
 mod syntax;
 

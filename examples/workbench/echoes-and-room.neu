@@ -1,0 +1,8 @@
+@bpm 120
+
+# A close hit sets the pulse. The answering hits leave room for echoes.
+voice pulse with kit :default = "bd ~ ~ ~"
+voice answer with kit :default = "~ sd ~ hh"
+fx answer : delay time_l_s=0.375 time_r_s=0.5 feedback=0.35 mix=0.3
+send room : reverb decay_s=1.8 mix=1
+send answer -> room amount=-14

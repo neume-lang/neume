@@ -78,18 +78,27 @@ fn fields(call: &CallSite, prefix: &str) -> ArgumentHints {
         effect_field_descriptors(name)
             .into_iter()
             .flatten()
-            .filter(|field| {
-                field.name.starts_with(prefix) && !already_supplied.contains(&field.name)
-            })
-            .map(|field| {
-                let template = if call.editing_key {
-                    field.name.into()
+            .filter_map(|field| {
+                // `mix` begins a pattern expression inside parentheses. Use its
+                // DSP alias in bus calls so accepting a suggestion parses.
+                let key = if call.style == CallStyle::BusStage && field.name == "mix" {
+                    "wet"
                 } else {
-                    format!("{} = {}", field.name, field.default)
+                    field.name
+                };
+                if already_supplied.contains(&field.name)
+                    || !(key.starts_with(prefix) || field.name.starts_with(prefix))
+                {
+                    return None;
+                }
+                let template = if call.editing_key {
+                    key.into()
+                } else {
+                    format!("{key} = {}", field.default)
                 };
                 let mut item = Suggestion::named(&template, "Effect parameter", describe(field));
-                item.name = Some(field.name.into());
-                item
+                item.name = Some(key.into());
+                Some(item)
             })
             .collect()
     };

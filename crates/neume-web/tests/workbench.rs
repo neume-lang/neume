@@ -173,6 +173,12 @@ fn dsp_effects_have_their_own_completions() {
             "Repeat the audio",
         ),
         (
+            "instrument source = synth :pluck\nbus fx_bus = source |> delay(mi¦)\n",
+            "mi",
+            "wet = 0.5",
+            "Repeat the audio",
+        ),
+        (
             "voice melody on default = \"60\" |> delay(¦)\n",
             "",
             "1",
@@ -193,6 +199,127 @@ fn dsp_effects_have_their_own_completions() {
         "",
     );
     assert_eq!(inserts(&reply), ["time_r_s = 0.5"], "{reply}");
+}
+
+fn render_audio(source: &str) -> Vec<f32> {
+    let mut engine = Workbench::default();
+    let compiled = request(
+        &mut engine,
+        &json!({
+            "operation": "compile",
+            "command": {"operation": "open", "label": "effects.neu", "source": source},
+        }),
+    );
+    assert_eq!(compiled["status"], "compiled", "{compiled}");
+    let rendered = request(
+        &mut engine,
+        &json!({"operation": "render", "sample_rate": 24000}),
+    );
+    assert_eq!(rendered["status"], "rendered", "{rendered}");
+    assert_eq!(rendered["frames"], 48_000);
+    let pcm = engine.audio();
+    assert_eq!(pcm.len(), 96_000);
+    assert!(pcm.iter().all(|sample| sample.is_finite()));
+    pcm.to_vec()
+}
+
+fn peak_at(pcm: &[f32], first_ms: usize, last_ms: usize, channel: usize) -> f32 {
+    pcm[first_ms * 48 + channel..last_ms * 48]
+        .iter()
+        .step_by(2)
+        .fold(0.0_f32, |peak, sample| peak.max(sample.abs()))
+}
+
+#[test]
+fn dsp_inserts_and_sends_render_stereo_audio() {
+    let pulse = "@bpm 120\nvoice beat with kit :default = \"hh ~ ~ ~\"\n";
+    let delay = "time_l_s=0.375 time_r_s=0.5 feedback=0 cross_feed=0 mix=1";
+    let dry = render_audio(pulse);
+    let insert = render_audio(&format!("{pulse}fx beat : delay {delay}\n"));
+    let send = render_audio(&format!(
+        "{pulse}send echo : delay {delay}\nsend beat -> echo amount=-6\n"
+    ));
+    assert!(peak_at(&dry, 2, 35, 0) > 0.001);
+    assert!(
+        peak_at(&insert, 2, 35, 0) < 1.0e-6,
+        "a fully wet insert removes the dry hit"
+    );
+    assert!(
+        peak_at(&send, 2, 35, 0) > 0.001,
+        "a send leaves the dry hit audible"
+    );
+    for pcm in [&insert, &send] {
+        assert!(
+            peak_at(pcm, 377, 420, 0) > 0.001,
+            "left echo follows its delay time"
+        );
+        assert!(
+            peak_at(pcm, 377, 420, 1) < 1.0e-6,
+            "right echo has not happened yet"
+        );
+        assert!(
+            peak_at(pcm, 502, 545, 1) > 0.001,
+            "right echo follows its delay time"
+        );
+    }
+    let reverb = "decay_s=1.8 mix=1";
+    let insert = render_audio(&format!("{pulse}fx beat : reverb {reverb}\n"));
+    let send = render_audio(&format!(
+        "{pulse}send room : reverb {reverb}\nsend beat -> room amount=-6\n"
+    ));
+    let quieter = render_audio(&format!(
+        "{pulse}send room : reverb {reverb}\nsend beat -> room amount=-18\n"
+    ));
+    let dry_tail = peak_at(&dry, 220, 340, 0);
+    assert!(peak_at(&insert, 220, 340, 0) > dry_tail + 1.0e-5);
+    assert!(peak_at(&send, 220, 340, 0) > 3.8 * peak_at(&quieter, 220, 340, 0));
+}
+
+#[test]
+fn projected_inserts_preserve_tails_without_leaking_between_drum_voices() {
+    let pcm = render_audio(concat!(
+        "@bpm 120\npercussion kit_source = kit :default\n",
+        "bus echo = kit_source |> delay(time_l_s=0.75, time_r_s=0.75, feedback=0, cross_feed=0, wet=1)\n",
+        "voice wet on echo = \"~ ~ ~ hh\"\nvoice dry on kit_source = \"hh ~ ~ ~\"\n",
+    ));
+    assert!(
+        peak_at(&pcm, 2, 35, 0) > 0.001,
+        "the dry voice keeps its attack"
+    );
+    assert!(
+        peak_at(&pcm, 252, 295, 0) > 0.001,
+        "an echo from the preceding cycle crosses the wrap"
+    );
+    assert!(
+        peak_at(&pcm, 752, 795, 0) < 1.0e-6,
+        "the dry voice does not enter the other voice's insert"
+    );
+    assert!(
+        peak_at(&pcm, 1502, 1545, 0) < 1.0e-6,
+        "the wet voice is fully delayed"
+    );
+}
+
+#[test]
+fn submix_sends_respect_pre_and_post_fader_taps() {
+    let source = concat!(
+        "@bpm 120\nvoice beat with kit :default = \"hh ~ ~ ~\"\n",
+        "group drums submix { beat } volume -24\n",
+        "send echo : delay time_l_s=0.375 time_r_s=0.5 feedback=0 cross_feed=0 mix=1\n",
+    );
+    let pre = render_audio(&format!("{source}send drums -> echo mode=pre\n"));
+    let post = render_audio(&format!("{source}send drums -> echo mode=post\n"));
+    assert!(peak_at(&post, 377, 420, 0) > 1.0e-5);
+    assert!(peak_at(&pre, 377, 420, 0) > 15.0 * peak_at(&post, 377, 420, 0));
+}
+
+#[test]
+fn the_workbench_effects_example_renders() {
+    let pcm = render_audio(include_str!(
+        "../../../examples/workbench/echoes-and-room.neu"
+    ));
+    assert!(peak_at(&pcm, 2, 35, 0) > 0.001);
+    assert!(peak_at(&pcm, 1030, 1150, 0) > 0.001);
 }
 
 #[test]

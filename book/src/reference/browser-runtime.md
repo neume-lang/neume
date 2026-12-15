@@ -6,8 +6,8 @@ restore the project revision that produced those events after a reload.
 
 ## Try a local workbench
 
-The workbench preview compiles your draft in a worker and can play a short
-built-in synth loop. Your draft lives in this browser, and you can download
+The workbench preview compiles your draft in a worker and plays a short
+loop with built-in instruments and effects. Your draft lives in this browser, and you can download
 a copy as a score file.
 [Build and try the first browser loop](https://github.com/neume-lang/neume/tree/main/examples/workbench)
 
@@ -79,8 +79,37 @@ audio delay or `decay_s` for reverb. The menu reads the same parameter
 names, ranges, and defaults as the native audio host. In a voice pipeline,
 `delay(1, :beats)` shifts the events. In a bus projection,
 `delay(time_l_s=0.375, feedback=0.4)` adds echoes to the audio.
-The browser can check these declarations. Audio inserts and sends play in
-the native runtime. [DSP effects](./dsp-effects.md)
+
+#### Hear an insert and a send
+
+Open `echoes-and-room.neu` in the Workbench and press **Play**. The kick
+marks the downbeat. The delay insert makes the answering snare and hi-hat
+echo at different times on the left and right. The `room` return takes a
+copy of that voice after its insert. Listen to its tail under the next kick.
+
+```neume
+@bpm 120
+voice pulse with kit :default = "bd ~ ~ ~"
+voice answer with kit :default = "~ sd ~ hh"
+fx answer : delay time_l_s=0.375 time_r_s=0.5 feedback=0.35 mix=0.3
+send room : reverb decay_s=1.8 mix=1
+send answer -> room amount=-14
+```
+
+Raise `amount` toward `-6` to hear more of the room. The return's `mix=1`
+adds only reflections to the dry path. Try `mix=1` on the delay insert to
+hear the answering hits solely as echoes. To share the room, add
+`send pulse -> room amount=-20`. You can put `reverb` on an insert or
+use `delay` on a return with the same parameter names. Inside a bus
+pipeline call, use `wet=0.3` for the mix parameter.
+
+The worker processes static built-in effects on voices and send returns.
+Sends from a `group ... submix` also work, including `mode=pre` and
+`mode=post`. A short preroll carries delay and reverb across loop repeats.
+**Play** renders each edit and launches it at the selected boundary. Use
+the native runtime for live effect automation and external plug-ins.
+[Worked score](https://github.com/neume-lang/neume/blob/main/examples/workbench/echoes-and-room.neu) ·
+[DSP effects](./dsp-effects.md)
 
 ## Check the standard scores
 

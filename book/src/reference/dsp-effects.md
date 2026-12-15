@@ -3,7 +3,9 @@
 An insert processes one track before its fader. A return processes
 the sum of the sends routed to it. Use `fx TRACK : EFFECT KW=VALUE ...`
 for an insert and `send NAME : EFFECT KW=VALUE ...` for a return.
-The tables below give the canonical numeric parameter names.
+The Workbench plays built-in inserts and send returns with static settings.
+Try the stereo echo and room return on a two-voice rhythm.
+[Hear an insert and a send](./browser-runtime.md#hear-an-insert-and-a-send)
 
 Sources live under [`crates/neume-dsp/src/`](https://github.com/neume-lang/neume/tree/main/crates/neume-dsp).
 

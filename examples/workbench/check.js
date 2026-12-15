@@ -101,6 +101,33 @@ async function verifyWorker() {
     expect(remapped.status === "rendered" && remapped.frames === audio.frames, "the kit keeps the authored loop length");
     expect(remapped.samples.some((sample, index) => Math.abs(sample - audio.samples[index]) > 0.01),
       "the workbench renders the configured drum sounds");
+    const echoSource = '@bpm 120\nvoice hits with kit :default = "hh ~ ~ ~"\n'
+      + 'fx hits : delay time_l_s=0.375 time_r_s=0.5 feedback=0 mix=0.5\n';
+    const echoRevision = await exchange({
+      operation: "compile",
+      command: { operation: "replace", expected_document_revision: 2, source: echoSource },
+    });
+    expect(echoRevision.status === "compiled", echoRevision.message);
+    const echo = await exchange({ operation: "render", sample_rate: 44100 });
+    const wetSource = echoSource + 'send room : reverb decay_s=1.8 mix=1\nsend hits -> room amount=-6\n';
+    const wetRevision = await exchange({
+      operation: "compile",
+      command: { operation: "replace", expected_document_revision: 3, source: wetSource },
+    });
+    expect(wetRevision.status === "compiled", wetRevision.message);
+    const wet = await exchange({ operation: "render", sample_rate: 44100 });
+    expect(wet.status === "rendered" && wet.frames === echo.frames, "effect processing preserves the loop length");
+    const peak = (start, end, measure) => {
+      let value = 0;
+      for (let frame = Math.round(start * 44100); frame < end * 44100; frame += 1) {
+        value = Math.max(value, Math.abs(measure(frame * 2)));
+      }
+      return value;
+    };
+    expect(peak(0.379, 0.417, index => echo.samples[index]) > 0.001, "a delay insert makes an audible left echo");
+    expect(peak(0.504, 0.545, index => echo.samples[index + 1]) > 0.001, "a delay insert makes an audible right echo");
+    expect(peak(0.2, 0.32, index => wet.samples[index] - echo.samples[index]) > 0.00001,
+      "the reverb return rings during the rest before the first echo");
     return audio.frames;
   } finally {
     worker.terminate();
@@ -334,7 +361,12 @@ async function test() {
   for (const value of ["8-bars", "4-bars", "2-bars", "1/2-beat", "1/3-beat", "1/4-beat", "1/6-beat", "1/8-beat"]) {
     expect(Array.from(get("launch").options).some(option => option.value === value), `the launch menu includes ${value}`);
   }
-  const source = original.replace("@bpm 100", "@bpm 60");
+  const source = `${original.replace("@bpm 100", "@bpm 60")}
+voice strikes with kit :default = "hh ~ ~ ~"
+fx strikes : delay feedback=0.35 mix=0.3
+send room : reverb decay_s=1.8 mix=1
+send strikes -> room amount=-14
+`;
   typeSource(source);
   get("play").click();
   await until(
@@ -439,7 +471,7 @@ async function test() {
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
   return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, transportReadout: true, offlineDraft: true,
-    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, shortcutMenu: true, offlineUpdate: true };
+    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, dspPlayback: true, shortcutMenu: true, offlineUpdate: true };
 }
 
 let result;
