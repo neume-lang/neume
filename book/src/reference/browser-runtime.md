@@ -11,6 +11,10 @@ built-in synth loop. Your draft lives in this browser, and you can download
 a copy as a score file.
 [Build and try the first browser loop](https://github.com/neume-lang/neume/tree/main/examples/workbench)
 
+When a newer build is ready, **Reload to update** saves your draft and opens
+the update. You can finish a take before selecting it. Offline startup uses
+the last installed build.
+
 ### Launch changes on the beat
 
 Press **Play** to start. While the loop plays, change a few degrees in the

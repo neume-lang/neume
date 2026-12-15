@@ -403,25 +403,43 @@ async function test() {
   expect(stops.some(stop => stop.node === starts[4].node && stop.at === undefined), "Stop cancels the future audio source");
 
   await until(() => get("storage").textContent === "Draft saved", () => get("storage").textContent);
-  await frame.contentWindow.navigator.serviceWorker.ready;
+  const registration = await frame.contentWindow.navigator.serviceWorker.ready;
   await until(
     () => frame.contentWindow.navigator.serviceWorker.controller,
     () => "the offline worker did not take control",
   );
+  expect(get("workbench-update").hidden, "first startup has no update prompt");
+  await fetch("/update-workbench");
+  await registration.update();
+  await until(
+    () => !get("workbench-update").hidden,
+    () => "the existing workbench did not announce an available update",
+  );
+  expect(!frame.contentDocument.body.dataset.fixtureUpdated, "the update waits for an explicit reload");
+  const updatedDraft = badDraft + "# Written just before updating\n";
+  typeSource(updatedDraft);
+  get("workbench-update").click();
+  await until(
+    () => frame.contentDocument?.body?.dataset.fixtureUpdated === "true" && read()("storage")?.textContent === "Draft restored",
+    () => "the workbench did not reload into the newer build",
+  );
+  expect(read()("score").value === updatedDraft, "the update preserves a draft still waiting to be saved");
+
   await fetch("/disable-workbench-network");
+  const beforeOfflineReload = frame.contentDocument;
   frame.contentWindow.location.reload();
   await until(
-    () => read()("storage")?.textContent === "Draft restored",
+    () => frame.contentDocument !== beforeOfflineReload && read()("storage")?.textContent === "Draft restored",
     () => "the draft did not reopen with the network disabled",
   );
   get = read();
-  expect(get("score").value === badDraft, "offline reload retains exact draft text");
+  expect(get("score").value === updatedDraft, "offline reload retains exact draft text");
   expect(!get("guide").open, "the walkthrough preference survives the reload");
   expect(get("launch").value === "8-bars", "the launch boundary choice survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
   return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, transportReadout: true, offlineDraft: true,
-    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, shortcutMenu: true };
+    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, shortcutMenu: true, offlineUpdate: true };
 }
 
 let result;

@@ -470,6 +470,62 @@ function showShortcuts() {
   completions.dismiss();
   if (!shortcutMenu.open && !guide.open) shortcutMenu.showModal();
 }
+
+async function registerOffline(initialized) {
+  const update = byId("workbench-update");
+  const workers = navigator.serviceWorker;
+  const workerUrl = new URL("./offline.js", window.location.href).href;
+  const controlsWorkbench = () => workers.controller?.scriptURL === workerUrl;
+  let controlled = controlsWorkbench();
+  let reloadRequested = false;
+
+  async function saveForReload() {
+    await initialized;
+    saveDraft();
+    await saved;
+    if (editCount === 0 || storedSource === score.value) return true;
+    show("Draft still open", "Download your draft before reloading the workbench.");
+    update.disabled = false;
+    return false;
+  }
+
+  workers.addEventListener("controllerchange", async () => {
+    if (reloadRequested) {
+      reloadRequested = false;
+      if (await saveForReload()) window.location.reload();
+    } else if (controlled && controlsWorkbench()) {
+      update.hidden = false;
+    }
+    controlled = controlsWorkbench();
+  });
+  const registration = await workers.register("./offline.js", { updateViaCache: "none" });
+  const watchInstall = () => {
+    const worker = registration.installing;
+    if (!worker || !controlsWorkbench()) return;
+    worker.addEventListener("statechange", () => {
+      if (worker.state === "installed") update.hidden = false;
+    });
+  };
+  watchInstall();
+  registration.addEventListener("updatefound", watchInstall);
+  if (registration.waiting && controlsWorkbench()) update.hidden = false;
+  window.addEventListener("focus", () => {
+    registration.update().catch(() => {}); // Offline is a normal operating mode.
+  });
+
+  update.addEventListener("click", async () => {
+    update.disabled = true;
+    if (!await saveForReload()) return;
+    const worker = registration.waiting;
+    if (worker) {
+      reloadRequested = true;
+      worker.postMessage("activate-update");
+    } else {
+      window.location.reload();
+    }
+  });
+}
+
 byId("shortcuts").addEventListener("click", showShortcuts);
 document.addEventListener("keydown", event => {
   if (guide.open || shortcutMenu.open || event.repeat || event.isComposing) return;
@@ -490,9 +546,9 @@ document.addEventListener("keydown", event => {
 
 skipGuide.checked = guidePreference();
 if (!skipGuide.checked) guide.showModal();
-initialize();
+const initialized = initialize();
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./offline.js").catch(() => {
+  registerOffline(initialized).catch(() => {
     storage.title = "Offline startup is unavailable for this page.";
   });
 }

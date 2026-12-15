@@ -27,7 +27,7 @@ h1 span { display: inline-block; margin-left: .5rem; color: var(--muted); font: 
 h2 { font-size: 1.14rem; margin: 0 0 .55rem; }
 nav, .transport, .tools, .dialog-header { display: flex; gap: .5rem; align-items: center; }
 .transport { flex-wrap: wrap; }
-nav { font-size: .875rem; }
+nav { font-size: .875rem; flex-wrap: wrap; }
 nav button { background: transparent; }
 a { color: var(--accent); padding: .4rem; text-underline-offset: .2em; }
 button, select {

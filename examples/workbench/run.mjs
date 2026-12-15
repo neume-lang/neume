@@ -32,6 +32,17 @@ pages.set("/workbench/", pages.get("/workbench/index.html"));
 let offline = false;
 const report = await runBrowserFixture(browser, {
   get(path) {
+    if (path === "/update-workbench") {
+      const page = pages.get("/workbench/index.html");
+      const replacement = { ...page, content: page.content.toString().replace("<body>", '<body data-fixture-updated="true">') };
+      pages.set("/workbench/", replacement);
+      pages.set("/workbench/index.html", replacement);
+      const worker = pages.get("/workbench/offline.js");
+      pages.set("/workbench/offline.js", {
+        ...worker, content: worker.content.toString().replace("${cachePrefix}", "${cachePrefix}fixture-update-"),
+      });
+      return { type: "text/plain", content: "updated" };
+    }
     if (path === "/disable-workbench-network") {
       offline = true;
       return { type: "text/plain", content: "offline" };

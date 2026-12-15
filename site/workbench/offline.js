@@ -4,7 +4,12 @@ const assets = ["./", "./index.html", "./workbench.css", "./workbench.js", "./co
 const urls = new Set(assets.map(path => new URL(path, self.location.href).href));
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
+  const freshAssets = assets.map(path => new Request(path, { cache: "reload" }));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(freshAssets)));
+});
+
+self.addEventListener("message", event => {
+  if (event.data === "activate-update") event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener("activate", event => {
