@@ -4,17 +4,17 @@ const decoder = new TextDecoder();
 async function loadEngine() {
   const response = await fetch("./neume_web.wasm");
   if (!response.ok) throw new Error("The Neume compiler could not load.");
-  const { instance } = response.headers.get("Content-Type")?.includes("application/wasm")
+  const { instance, module } = response.headers.get("Content-Type")?.includes("application/wasm")
     ? await WebAssembly.instantiateStreaming(response)
     : await WebAssembly.instantiate(await response.arrayBuffer());
-  return instance.exports;
+  return { wasm: instance.exports, module };
 }
 
 const engine = loadEngine();
 
 self.onmessage = async ({ data: { id, command } }) => {
   try {
-    const wasm = await engine;
+    const { wasm, module } = await engine;
     const input = encoder.encode(JSON.stringify(command));
     const request = wasm.neume_request(input.length);
     if (!request) throw new Error("The source command exceeds the compiler's size limit.");
@@ -24,7 +24,9 @@ self.onmessage = async ({ data: { id, command } }) => {
       new Uint8Array(wasm.memory.buffer, wasm.neume_response(), size),
     ));
     if (result.status === "rendered") {
-      result.samples = new Float32Array(wasm.memory.buffer, wasm.neume_audio(), 2 * result.frames).slice();
+      const stems = result.mix?.tracks.filter(track => track.channel !== null).length ?? 1;
+      if (result.mix) result.module = module;
+      result.samples = new Float32Array(wasm.memory.buffer, wasm.neume_audio(), 2 * result.frames * stems).slice();
       self.postMessage({ id, result }, [result.samples.buffer]);
     } else {
       self.postMessage({ id, result });

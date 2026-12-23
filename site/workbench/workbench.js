@@ -41,6 +41,7 @@ let playing;
 let queued;
 let generation = 0;
 let transportFrame;
+let mixerModule;
 
 function compiler() {
   if (client) return client;
@@ -299,10 +300,98 @@ function playbackReceipt(operation, revision, send = client) {
   });
 }
 
+async function prepareMixer(pcm) {
+  mixerModule ??= audio.audioWorklet.addModule(new URL("./mixer.js", import.meta.url))
+    .catch(error => { mixerModule = undefined; throw error; });
+  await mixerModule;
+  const node = new AudioWorkletNode(audio, "neume-live-mix", {
+    outputChannelCount: [2],
+    processorOptions: {
+      module: pcm.module,
+      plan: new TextEncoder().encode(JSON.stringify(pcm.mix)),
+      frames: pcm.frames,
+      stems: pcm.samples.length / (2 * pcm.frames),
+    },
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      node.onprocessorerror = () => reject(new Error("Could not prepare the live mixer."));
+      node.port.onmessage = ({ data }) => { if (data === "ready") resolve(); };
+      node.port.postMessage({ samples: pcm.samples }, [pcm.samples.buffer]);
+    });
+    node.onprocessorerror = () => {
+      if (playing?.mixer === node || queued?.mixer === node) {
+        stop();
+        show("Live mixer stopped", "Press Play to prepare the loop again.");
+      }
+    };
+    return node;
+  } catch (error) {
+    closeMixer(node);
+    throw error;
+  }
+}
+
+function closeMixer(node) {
+  if (!node) return;
+  node.disconnect();
+  node.port.postMessage({ close: true });
+  node.port.close();
+}
+
+function displayMix(loop) {
+  const notice = byId("mix-notice");
+  notice.hidden = !loop?.mixNotice;
+  notice.textContent = loop?.mixNotice ?? "";
+  const panel = byId("live-mix");
+  const controls = byId("mix-controls");
+  const reset = byId("reset-mix");
+  controls.replaceChildren();
+  panel.hidden = !loop?.mixer;
+  reset.onclick = null;
+  if (panel.hidden) return;
+  const restore = [];
+  const labels = new Map();
+  loop.controls.forEach(({ label, value, target }, index) => {
+    const send = target.kind === "track_send" || target.kind === "group_send";
+    const number = (labels.get(label) ?? 0) + 1;
+    labels.set(label, number);
+    const name = number === 1 ? label : label + " (" + number + ")";
+    const row = document.createElement("label");
+    const slider = document.createElement("input");
+    const readout = document.createElement("span");
+    readout.className = "mix-value";
+    slider.type = "range";
+    slider.min = send ? -90 : 0;
+    slider.max = send ? Math.max(12, value) : 0.97;
+    slider.step = send ? 0.1 : 0.01;
+    slider.setAttribute("aria-label", name);
+    function display(level) {
+      slider.value = level;
+      readout.textContent = send
+        ? (level <= -90 ? "Off" : level.toFixed(1) + " dB")
+        : Math.round(level * 100) + "%";
+      slider.setAttribute("aria-valuetext", readout.textContent);
+    }
+    function adjust(level) {
+      if (playing !== loop) return;
+      display(level);
+      loop.mixer.port.postMessage({ index, value: level });
+    }
+    display(value);
+    slider.addEventListener("input", () => adjust(slider.valueAsNumber));
+    restore.push(() => adjust(value));
+    row.append(name, readout, slider);
+    controls.append(row);
+  });
+  reset.onclick = () => restore.forEach(resetControl => resetControl());
+}
+
 function startQueued() {
   playing = queued;
   queued = undefined;
   playing.settled?.();
+  displayMix(playing);
   updateTransport();
   playbackReceipt("sounding", playing.revision, playing.compiler);
 }
@@ -327,31 +416,41 @@ function play() {
     const result = await checkDraft(source);
     if (result.status !== "compiled" || issued !== generation) return;
     show("Preparing the stereo loop…");
-    const pcm = await compiler()({ operation: "render", sample_rate: audio.sampleRate });
+    const pcm = await compiler()({ operation: "render", sample_rate: audio.sampleRate, live: Boolean(audio.audioWorklet) });
     if (issued !== generation) return;
-    const buffer = audio.createBuffer(2, pcm.frames, pcm.sample_rate);
-    const left = buffer.getChannelData(0);
-    const right = buffer.getChannelData(1);
-    for (let frame = 0; frame < pcm.frames; frame += 1) {
-      left[frame] = pcm.samples[2 * frame];
-      right[frame] = pcm.samples[2 * frame + 1];
+    const buffer = audio.createBuffer(pcm.mix ? 1 : 2, pcm.frames, pcm.sample_rate);
+    const mixer = pcm.mix ? await prepareMixer(pcm) : null;
+    if (issued !== generation) return closeMixer(mixer);
+    if (mixer) {
+      // Use the existing sample-accurate start/stop scheduling as a gate.
+      buffer.getChannelData(0).fill(1);
+    } else {
+      const left = buffer.getChannelData(0);
+      const right = buffer.getChannelData(1);
+      for (let frame = 0; frame < pcm.frames; frame += 1) {
+        left[frame] = pcm.samples[2 * frame];
+        right[frame] = pcm.samples[2 * frame + 1];
+      }
     }
     if (queued && queued.at <= audio.currentTime) startQueued();
     if (queued && queued.at <= audio.currentTime + launchLead) {
       // The audio thread may already have committed this handoff.
       // Let it finish, then schedule from the newly sounding loop.
       await new Promise(resolve => { queued.settled = resolve; });
-      if (issued !== generation) return;
+      if (issued !== generation) return closeMixer(mixer);
     }
     const node = audio.createBufferSource();
     node.buffer = buffer;
     node.loop = true;
     const gain = audio.createGain();
     gain.gain.value = 0.55;
-    node.connect(gain).connect(audio.destination);
+    if (mixer) node.connect(mixer).connect(gain);
+    else node.connect(gain);
+    gain.connect(audio.destination);
     node.addEventListener("ended", () => {
       node.disconnect();
       gain.disconnect();
+      closeMixer(mixer);
       if (playing?.node === node && queued) startQueued();
     }, { once: true });
     const now = audio.currentTime;
@@ -360,7 +459,8 @@ function play() {
     queued?.node.stop();
     playing?.node.stop(at);
     const { revision, frames, sample_rate, grid } = pcm;
-    queued = { node, at, bar, revision, frames, sample_rate, grid, mode, boundary, compiler: client };
+    queued = { node, at, bar, revision, frames, sample_rate, grid, mode, boundary, compiler: client,
+      mixer, controls: pcm.mix?.controls, mixNotice: pcm.mix_notice };
     playbackReceipt("queue_playback", revision);
     if (at === now) startQueued();
     else updateTransport();
@@ -377,6 +477,7 @@ function stop() {
   queued?.settled?.();
   playing = undefined;
   queued = undefined;
+  displayMix(null);
   updateTransport();
 }
 

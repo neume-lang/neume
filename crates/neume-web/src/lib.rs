@@ -35,6 +35,8 @@ enum Request {
     },
     Render {
         sample_rate: u32,
+        #[serde(default)]
+        live: bool,
     },
     QueuePlayback {
         revision: u64,
@@ -89,6 +91,10 @@ enum Response {
         sample_rate: u32,
         frames: usize,
         grid: preview::LaunchGrid,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        mix: Option<preview_mix::MixPlan>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        mix_notice: Option<&'static str>,
     },
     Queued,
     Sounding,
@@ -220,7 +226,7 @@ impl Workbench {
         serde_json::to_vec(&response).expect("workbench responses are serializable")
     }
 
-    /// Read the interleaved stereo samples from the last accepted render.
+    /// Read the last render as interleaved stereo, one loop per active track for a live mix.
     pub fn audio(&self) -> &[f32] {
         &self.audio
     }
@@ -228,7 +234,7 @@ impl Workbench {
     fn handle(&mut self, command: Request) -> Response {
         match command {
             Request::Compile { command } => self.compile(command),
-            Request::Render { sample_rate } => self.render(sample_rate),
+            Request::Render { sample_rate, live } => self.render(sample_rate, live),
             Request::QueuePlayback { revision } => self.queue_playback(revision),
             Request::Sounding { revision } => self.sounding(revision),
             Request::StopPlayback => {
@@ -309,17 +315,19 @@ impl Workbench {
         }
     }
 
-    fn render(&mut self, sample_rate: u32) -> Response {
+    fn render(&mut self, sample_rate: u32, live: bool) -> Response {
         let Some(prepared) = &self.prepared else {
             return Response::error("Check a score before pressing Play.");
         };
-        match preview::render(&prepared.program, &prepared.schedule, sample_rate) {
+        match preview::render(&prepared.program, &prepared.schedule, sample_rate, live) {
             Ok(rendered) => {
                 self.audio = rendered.samples;
                 Response::Rendered {
                     revision: prepared.revision.document().get(),
                     sample_rate,
-                    frames: self.audio.len() / 2,
+                    frames: rendered.frames,
+                    mix: rendered.mix,
+                    mix_notice: rendered.mix_notice,
                     grid: rendered.grid,
                 }
             }

@@ -38,11 +38,11 @@ the compiled application for offline reloads on this origin.
 
 ## Playback in this preview
 
-The preview renders a bounded stereo loop in the compiler worker using
-Neume's built-in instruments. It reads the score's tuning and tempo
-points, processes built-in inserts and sends, then loops the rendered
-samples in Web Audio. Use the native runtime for arrangements, hardware
-routes, and live controls.
+The worker renders the built-in instruments at the score's tuning and
+tempo. When a score has a delay or a send, the browser mixes individual
+voices as they play. Live mixing requires AudioWorklet on localhost or
+HTTPS. The stereo preview runs on browsers without AudioWorklet.
+Use the native runtime for arrangements, hardware routes, and automation.
 
 Type `with synth :so` on a voice declaration to see the matching presets
 near the cursor. Move through the menu with the arrow keys to read what
@@ -91,20 +91,26 @@ pitch list to browse MIDI keys or type a prefix to narrow the results.
 
 Open [Echoes and room](echoes-and-room.neu) with **Open .neu** and press
 **Play**. The answering hits echo in stereo and feed the room return.
-The kick keeps the downbeat clear. Try raising the room send from `-14`
-to `-6`, then launch the edit and listen over the next loop boundary.
+The kick keeps the downbeat clear.
 
-Type `fx answer : delay fee` to complete `feedback`. Raise it to hear
-more repeats. Set `mix=1` on the insert to hear just the echoes on that
-voice. A `send room : reverb ... mix=1` return adds reflections over the
-voice's own signal. Add `send pulse -> room amount=-20` to put both
-voices in the same room.
+While the loop plays, drag **Delay 1 feedback** from 35% toward 70%.
+Each echo feeds more of itself back through the delay. Drag
+**answer → room** down to **Off**. Listen for the room to die away
+while the echoes continue. Raise the send to −6 dB to bring them back
+into the room. **Reset** returns both sliders to the playing score.
+
+Add `send pulse -> room amount=-20` and press **Play**. At the next
+launch a second send slider appears. Move it to put the kick in the room
+independently of the answering voice. Use the arrow keys for small
+adjustments. To keep a setting for future launches, edit `feedback` or
+`amount` in the score.
 
 ## Check a build
 
 The browser fixture verifies the walkthrough, package suggestions, launch
 timing, playback through an invalid draft, and an offline reload. It checks
-stereo delay echoes and the reverb tail in the worker's 44.1 kHz audio. It uses a disposable browser profile and
+the effects at 44.1 kHz and moves the live controls during playback.
+It uses a disposable browser profile and
 mutes the device output.
 
 ```sh

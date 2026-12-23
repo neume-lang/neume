@@ -128,10 +128,57 @@ async function verifyWorker() {
     expect(peak(0.504, 0.545, index => echo.samples[index + 1]) > 0.001, "a delay insert makes an audible right echo");
     expect(peak(0.2, 0.32, index => wet.samples[index] - echo.samples[index]) > 0.00001,
       "the reverb return rings during the rest before the first echo");
+    const live = await exchange({ operation: "render", sample_rate: 44100, live: true });
+    expect(live.mix.controls.length === 2, "the insert and send expose separate controls");
+    await verifyLiveMix(live);
     return audio.frames;
   } finally {
     worker.terminate();
   }
+}
+
+async function verifyLiveMix(pcm) {
+  const context = new OfflineAudioContext(2, pcm.frames * 2, pcm.sample_rate);
+  await context.audioWorklet.addModule("/workbench/mixer.js");
+  const mixer = new AudioWorkletNode(context, "neume-live-mix", {
+    outputChannelCount: [2],
+    processorOptions: {
+      module: pcm.module, plan: new TextEncoder().encode(JSON.stringify(pcm.mix)),
+      frames: pcm.frames, stems: 1,
+    },
+  });
+  const gate = context.createConstantSource();
+  gate.connect(mixer).connect(context.destination);
+  gate.start();
+  const ready = new Promise((resolve, reject) => {
+    mixer.port.onmessage = ({ data }) => { if (data === "ready") resolve(); };
+    mixer.onprocessorerror = () => reject(new Error("live worklet failed"));
+  });
+  mixer.port.postMessage({ samples: pcm.samples }, [pcm.samples.buffer]);
+  await ready;
+  const suspend = context.suspend(0.15);
+  const render = context.startRendering();
+  await suspend;
+  // Change feedback while the first hit is in the delay line. Cut the
+  // reverb feed after the first loop so its existing tail can decay.
+  mixer.port.postMessage({ index: 0, value: 0.85 });
+  const release = context.suspend(0.8);
+  await context.resume();
+  await release;
+  mixer.port.postMessage({ index: 0, value: 0 });
+  const second = context.suspend(1.9);
+  await context.resume();
+  await second;
+  mixer.port.postMessage({ index: 1, value: -90 });
+  await context.resume();
+  const output = (await render).getChannelData(0);
+  function peak(start, end) {
+    return output.subarray(Math.round(start * 44100), Math.round(end * 44100))
+      .reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+  }
+  expect(peak(0.752, 0.79) > 0.001, "the feedback move produces another echo");
+  expect(peak(2.002, 2.04) > 0.001, "turning down the send keeps the next dry attack");
+  expect(peak(0.24, 0.32) > peak(2.24, 2.32), "the next reverb tail is quieter after cutting the send");
 }
 
 async function test() {
@@ -374,6 +421,20 @@ send strikes -> room amount=-14
     () => `Playback failed. ${get("status").textContent} ${get("diagnostic").textContent}`,
   );
   expect(get("transport-position").textContent === "Bar 1 · beat 1", "the first launch shows the running position");
+  const mix = () => Array.from(get("mix-controls").querySelectorAll("input"));
+  const [feedback, send] = mix();
+  expect(feedback.value === "0.35" && send.value === "-14", "live mix starts at the authored values");
+  function slide(input, value) {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  slide(feedback, 0.72);
+  slide(send, -90);
+  expect(feedback.getAttribute("aria-valuetext") === "72%" && send.getAttribute("aria-valuetext") === "Off",
+    "the live readouts follow the controls");
+  expect(starts.length === 1 && stops.length === 0 && score.value === source, "a mix change keeps one playing source and the draft");
+  get("reset-mix").click();
+  expect(feedback.value === "0.35" && send.value === "-14", "reset restores the score while playing");
   typeSource(`${source}\n# A new revision\n`);
   score.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }));
   await until(() => !get("queued-launch").hidden, () => "Play while looping should queue the revision");
@@ -384,6 +445,9 @@ send strikes -> room amount=-14
     "replacement audio is scheduled at the sounding loop's next bar");
   expect(stops[0].at === starts[1].at, "the older buffer stops at the exact new start time");
 
+  slide(send, -7);
+  expect(mix()[1] === send && starts.length === 2 && stops.length === 1,
+    "changing the sounding send preserves the scheduled handoff");
   const badDraft = `${source}\n# Tāla\nvoice broken on synth = "unclosed\n`;
   get("score").value = badDraft;
   get("score").dispatchEvent(new Event("input"));
@@ -395,6 +459,7 @@ send strikes -> room amount=-14
   expect(frame.contentDocument.activeElement === get("score"), "the diagnostic returns focus to the score");
   expect(get("score").selectionStart >= badDraft.indexOf("voice broken"), "the cursor reaches the broken line after Unicode text");
   await until(() => get("transport").textContent === "Looping revision 2", () => "a later Check cannot displace the queued playback");
+  expect(mix()[1] !== send && mix()[1].value === "-14", "the new revision takes its own mix settings");
   expect(get("queued-launch").hidden, "the queued notice clears after the audio handoff");
   expect(get("launch-countdown").hidden, "the countdown clears after the audio handoff");
   expect(get("transport-position").textContent.startsWith("Bar 2 ·"), "the live position carries through an edit");
@@ -429,6 +494,7 @@ send strikes -> room amount=-14
     () => "the live beat and countdown advance while the launch is queued");
   typeSource(badDraft);
   get("stop").click();
+  expect(get("live-mix").hidden && mix().length === 0, "Stop releases the active mix controls");
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
   expect(get("queued-launch").hidden, "Stop clears the queued notice");
   expect(get("transport-position").hidden && get("launch-countdown").hidden, "Stop clears both clocks");
@@ -470,8 +536,13 @@ send strikes -> room amount=-14
   expect(get("launch").value === "8-bars", "the launch boundary choice survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
+  get("score").value = source;
+  get("score").dispatchEvent(new Event("input", { bubbles: true }));
+  get("play").click();
+  await until(() => !get("live-mix").hidden, () => "the live mixer did not start offline");
+  get("stop").click();
   return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, transportReadout: true, offlineDraft: true,
-    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, dspPlayback: true, shortcutMenu: true, offlineUpdate: true };
+    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, dspPlayback: true, liveMix: true, shortcutMenu: true, offlineUpdate: true };
 }
 
 let result;

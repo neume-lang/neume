@@ -103,11 +103,30 @@ hear the answering hits solely as echoes. To share the room, add
 use `delay` on a return with the same parameter names. Inside a bus
 pipeline call, use `wet=0.3` for the mix parameter.
 
-The worker processes static built-in effects on voices and send returns.
-Sends from a `group ... submix` also work, including `mode=pre` and
-`mode=post`. A short preroll carries delay and reverb across loop repeats.
-**Play** renders each edit and launches it at the selected boundary. Use
-the native runtime for live effect automation and external plug-ins.
+#### Change the mix during playback
+
+Once the score starts, **Live mix** appears below Transport. Drag the
+delay feedback slider to 70% and let the echoes build. Pull the room
+send down to **Off**. The room decays while the delay keeps repeating.
+Use the arrow keys to make small adjustments. **Reset** restores the
+playing score's values.
+
+Each delay insert has its own feedback control, including delays inherited
+from a bus. A delay return has one feedback control shared by all its
+sources. Each route into any return gets its own send level in dB.
+A pre-fader send taps the signal after inserts and before the fader.
+A post-fader send follows the fader and pan. Both work on voices and
+submix groups.
+
+The controls follow the sounding revision. You can keep mixing it while
+another revision waits for its launch. The new revision starts with its
+own settings. To save a change, write the value into the score. For
+example, 70% feedback is `feedback=0.7` and a −6 dB send is `amount=-6`.
+
+Live mixing uses AudioWorklet on HTTPS or localhost. The worker prepares
+up to 128 MiB of stereo voice audio and the worklet processes the effects
+continuously across repeats. Browsers without AudioWorklet play a fixed
+stereo mix. Use the native runtime for automation and external plug-ins.
 [Worked score](https://github.com/neume-lang/neume/blob/main/examples/workbench/echoes-and-room.neu) ·
 [DSP effects](./dsp-effects.md)
 

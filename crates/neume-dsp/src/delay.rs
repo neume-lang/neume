@@ -165,17 +165,17 @@ impl Delay {
     fn read(&self, left: bool, delay_samples: f32) -> f32 {
         let buf = if left { &self.buf_l } else { &self.buf_r };
         let delay = delay_samples.clamp(1.0, MAX_DELAY_SECONDS * self.sample_rate - 4.0);
-        let read_f = self.write as f32 - delay;
+        // Long-running worklets pass 2^24 frames within minutes. Wrap before
+        // converting so adjacent samples keep distinct floating-point indices.
+        let read_f = (self.write & self.mask) as f32 - delay;
         let read_i = read_f.floor() as isize;
         let frac = read_f - read_i as f32;
-        let cap = buf.len();
         let mask = self.mask as isize;
         let idx = |o: isize| -> usize { ((read_i + o) & mask) as usize };
         let y_prev = buf[idx(-1)];
         let y0 = buf[idx(0)];
         let y1 = buf[idx(1)];
         let y2 = buf[idx(2)];
-        let _ = cap;
         hermite4(y_prev, y0, y1, y2, frac)
     }
 
@@ -248,6 +248,14 @@ mod tests {
             );
             assert_eq!(s, 0.0, "tail filter state not flushed to zero: {s:e}");
         }
+    }
+
+    #[test]
+    fn a_long_running_delay_keeps_adjacent_samples_distinct() {
+        let mut delay = Delay::new(48_000.0);
+        delay.write = (1 << 25) + 481;
+        delay.buf_l[1] = 0.75;
+        assert_eq!(delay.read(true, 480.0), 0.75);
     }
 
     #[test]

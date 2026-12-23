@@ -1,5 +1,6 @@
 @bpm 120
 
+# In Live mix, raise delay feedback. Then pull the room send down to Off.
 # A close hit sets the pulse. The answering hits leave room for echoes.
 voice pulse with kit :default = "bd ~ ~ ~"
 voice answer with kit :default = "~ sd ~ hh"

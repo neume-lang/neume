@@ -13,11 +13,12 @@ use neume_synth::{
 };
 use serde::Serialize;
 
-use crate::preview_mix::{LoopMixer, MixInput};
+use crate::preview_mix::{LoopMixer, MixInput, MixPlan};
 
 pub(crate) const BLOCK_FRAMES: usize = 128;
 const MAX_SECONDS: f64 = 24.0;
 const MAX_NOTES: usize = 8192;
+const MAX_STEM_SAMPLES: usize = 32 * 1024 * 1024;
 const MAX_SYNTH_BANKS: usize = 8;
 const FX_PREROLL_SECONDS: usize = 4;
 const MAX_PREROLL_CYCLES: usize = 16;
@@ -59,6 +60,9 @@ struct Note {
 pub(crate) struct RenderedLoop {
     pub samples: Vec<f32>,
     pub grid: LaunchGrid,
+    pub frames: usize,
+    pub mix: Option<MixPlan>,
+    pub mix_notice: Option<&'static str>,
 }
 
 #[derive(Serialize)]
@@ -80,6 +84,7 @@ pub(crate) fn render(
     program: &Program,
     score: &Schedule,
     sample_rate: u32,
+    live: bool,
 ) -> Result<RenderedLoop, String> {
     if !(8000..=96000).contains(&sample_rate) {
         return Err(
@@ -279,8 +284,31 @@ pub(crate) fn render(
         return Err("The pattern is shorter than one audio frame.".into());
     }
     let mut audio = vec![0.0; frames * 2];
+    let mut mix = None;
+    let mut mix_notice = None;
     if has_routing {
         let mut mixer = LoopMixer::prepare(sample_rate as f32, &expanded, &inputs)?;
+        let channels = inputs
+            .iter()
+            .filter_map(|input| input.channel)
+            .collect::<Vec<_>>();
+        let samples = frames * 2 * channels.len();
+        let stream = if !mixer.has_controls() || channels.is_empty() {
+            false
+        } else if !live {
+            mix_notice = Some("Live mix requires AudioWorklet on HTTPS or localhost.");
+            false
+        } else if samples > MAX_STEM_SAMPLES {
+            mix_notice = Some(
+                "Playing a fixed mix. Shorten the loop or use fewer voices for live controls (128 MiB limit).",
+            );
+            false
+        } else {
+            // One contiguous stereo loop per sounding input. The worker transfers
+            // this allocation once. Subsequent moves carry a control ID and value.
+            audio.resize(samples, 0.0);
+            true
+        };
         let mut buffers = banks
             .iter()
             .map(|_| StereoSynthBuffers::new(BLOCK_FRAMES))
@@ -288,7 +316,10 @@ pub(crate) fn render(
         let mut pending = Vec::with_capacity(banks.len());
         // A looping AudioBuffer repeats captured samples. Prime processor state
         // with the preceding cycles so the buffer starts with their tails.
-        let preroll = if mixer.has_effects() {
+        let preroll = if stream {
+            // Warm the instruments. The worklet owns the live delay lines.
+            1
+        } else if mixer.has_effects() {
             (FX_PREROLL_SECONDS * sample_rate as usize)
                 .div_ceil(frames)
                 .min(MAX_PREROLL_CYCLES)
@@ -299,9 +330,8 @@ pub(crate) fn render(
         for pass in 0..=preroll {
             pending.clear();
             pending.extend(banks.iter().map(|bank| bank.notes.as_slice()));
-            for (index, block) in audio.chunks_mut(BLOCK_FRAMES * 2).enumerate() {
-                let start = index * BLOCK_FRAMES;
-                let end = start + block.len() / 2;
+            for start in (0..frames).step_by(BLOCK_FRAMES) {
+                let end = (start + BLOCK_FRAMES).min(frames);
                 // Deliver releases exactly at the end of the cycle before its next onset.
                 let limit = end + usize::from(end == frames);
                 for ((instrument, notes), buffer) in
@@ -310,13 +340,29 @@ pub(crate) fn render(
                     dispatch_notes(instrument, notes, start, limit);
                     buffer.render(instrument, (end - start) as u32);
                 }
-                let output = if pass == preroll {
-                    block
+                let len = 2 * (end - start);
+                if stream {
+                    if pass == preroll {
+                        for (stem, &(bank, channel)) in
+                            audio.chunks_exact_mut(frames * 2).zip(&channels)
+                        {
+                            stem[start * 2..end * 2].copy_from_slice(
+                                &buffers[bank].channel(usize::from(channel))[..len],
+                            );
+                        }
+                    }
                 } else {
-                    &mut scratch[..block.len()]
-                };
-                mixer.process(&buffers, output);
+                    let output = if pass == preroll {
+                        &mut audio[start * 2..end * 2]
+                    } else {
+                        &mut scratch[..len]
+                    };
+                    mixer.process(&buffers, output);
+                }
             }
+        }
+        if stream {
+            mix = Some(mixer.into_plan());
         }
     } else {
         let instrument = &mut instruments[0];
@@ -348,6 +394,9 @@ pub(crate) fn render(
     Ok(RenderedLoop {
         samples: audio,
         grid,
+        frames,
+        mix,
+        mix_notice,
     })
 }
 

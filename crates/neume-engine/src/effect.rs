@@ -349,6 +349,24 @@ impl EffectChain {
         self.nodes.is_empty()
     }
 
+    /// Set a delay's feedback in place, retaining the audio in its delay lines.
+    /// Returns false for an invalid slot, another effect kind, or a nonfinite value.
+    pub fn set_delay_feedback(&mut self, slot: usize, feedback: f32) -> bool {
+        let Some(Some(node)) = self.nodes.get_mut(slot) else {
+            return false;
+        };
+        let EffectInstance::Delay(delay) = &mut node.instance else {
+            return false;
+        };
+        if !feedback.is_finite() {
+            return false;
+        }
+        let mut params = *delay.params();
+        params.feedback = feedback.clamp(0.0, 0.97);
+        delay.set_params(params);
+        true
+    }
+
     /// Process one stereo frame through the chain in place.
     #[inline]
     pub fn process_frame(&mut self, left: &mut f32, right: &mut f32) {
