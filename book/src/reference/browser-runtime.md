@@ -130,6 +130,77 @@ stereo mix. Use the native runtime for automation and external plug-ins.
 [Worked score](https://github.com/neume-lang/neume/blob/main/examples/workbench/echoes-and-room.neu) ·
 [DSP effects](./dsp-effects.md)
 
+#### Map one knob to a performance macro
+
+Choose **Help → Open MIDI example** and press **Play**. The example
+adds a macro to the two voices above. Start with the **depth · space**
+slider at the top of **Live mix**. Move it slowly from left to right.
+At the left, the answering hits fill the room. Halfway across, listen
+for the stereo repeats. In the last quarter of the turn the feedback
+holds steady and the room disappears.
+
+```neume
+spread(gesture: <space>, cc: Integer) = {tail=if cc > 96 then 96 else cc, room_level=127 - cc}
+macro depth using spread
+input knobs : midi ''
+route knobs -> macro depth where
+    cc 21 -> :space
+    tail -> answer.'feedback'
+    room_level -> answer.'send.room'
+```
+
+The gesture supplies one integer from 0 to 127. The two fields of the
+record give the knob two different curves. `tail` stops at 96, about
+73% feedback. `room_level` runs in reverse. Change 96 in both places
+to 64 to hear the delay settle earlier in the turn.
+
+1. Click **MIDI** in **Live mix**. Allow MIDI input and select your
+   controller. The Workbench selects a lone input for you.
+2. Turn CC 21. If you prefer another knob, click **Learn** under
+   **depth · space** and turn it. Watch both levels move and the bar
+   count continue. **Learn** under a level controls just that level.
+3. Press **Clear** to remove a learned assignment and return to any
+   binding written in the score. **Reset** restores the playing values
+   and the first macro state. It keeps the assignments.
+4. When you're done, press **Stop** and **Restore previous draft**.
+   Restore the draft before reloading the page.
+
+The example's empty port string accepts the selected input. To identify
+a device in the score, use part of its name, as in
+`input knobs : midi 'Launch' channel 2`. Learn remembers the port,
+channel and CC in this page and overrides the corresponding score
+binding. It survives a new launch with the same named control. To
+keep a mapping after a reload, put it in the score.
+
+#### Choose a mixer destination
+
+For a single send, replace the macro route with
+`route knobs cc 21 -> answer.'send.room'`. Press Tab after the arrow
+to see destinations declared in the draft. You can also add a
+[checked CC mapping](../how-to/route-midi-in.md#shape-a-controller-range)
+with `using`.
+
+| Workbench destination | What moves |
+| --- | --- |
+| `answer.'feedback'` | The voice's delay feedback, from 0 to 97%. |
+| `answer.'feedback.2'` | Delay in the second insert slot, counting inherited bus inserts first. |
+| `echoes.'feedback'` | Feedback shared by all sources of the delay return named `echoes`. |
+| `answer.'send.room'` | One voice or submix's send to any named return. CC 0 is Off, 64 is about −6 dB and 127 is 0 dB. |
+| `answer.'send.room.2'` | The second send between this source and return in declaration order. |
+
+Number the slots or sends when a short name could mean two controls.
+To sample a knob at each bar start, write
+`cc 21 -> :space on downbeat`. The worklet uses the last value it
+received. This follows the playing score's bar even with **Launch**
+set to **8 bars**. Gestures in a stateful macro share the state of
+that route. A new revision starts in its own initial state.
+
+The Workbench listens to absolute seven-bit CC messages on one selected
+Web MIDI input. It requests access when you click **MIDI**. Click again
+to disconnect. If the browser lacks Web MIDI, play the same gestures
+with the on-screen sliders. Use the native session for scene banks,
+note input, CV and plug-in parameters.
+
 ## Check the standard scores
 
 The portable score fixture uses the standard package assembly in native
@@ -180,8 +251,9 @@ and its fixtures are interfaces for developers building a browser host.
 Use the portable compiler to prepare typed scores, run lens and
 handler law checks, and build macro tables. Attach a compatible provider
 in the application if a score reads external calibration data. The
-AudioWorklet fixture renders prepared events. Direct MIDI, CV, and
-hosted plugin routes run in the native session.
+AudioWorklet fixture renders prepared events. The Workbench runs
+MIDI CC routes to its live mixer. CV and hosted plug-in routes run
+in the native session.
 [Checked effects across hosts](integration-contracts.md#checked-effects-across-hosts) ·
 [Runtime providers](integration-contracts.md#runtime-providers)
 [Feature availability](roadmap-boundaries.md) ·

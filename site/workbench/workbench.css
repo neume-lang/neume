@@ -121,11 +121,19 @@ textarea:focus-visible { outline-offset: -3px; }
 .storage { font-size: .875rem; color: var(--muted); }
 #live-mix { border-block: 1px solid var(--border); }
 #live-mix .pane-title { padding-block: .35rem; }
-#reset-mix { min-height: 2rem; font-size: .8rem; padding: .15rem .5rem; }
-#mix-controls { display: grid; gap: .6rem; padding: .7rem 1rem; max-height: 38vh; overflow: auto; }
-#mix-controls label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .1rem .5rem; font-size: .8125rem; overflow-wrap: anywhere; }
-#mix-controls .mix-value { color: var(--accent); font-variant-numeric: tabular-nums; }
-#mix-controls input { grid-column: 1 / -1; width: 100%; height: 1.5rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+#live-mix button { min-height: 2rem; font-size: .8rem; padding: .15rem .5rem; }
+#live-mix button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#midi-input { width: calc(100% - 2rem); margin: .6rem 1rem 0; min-height: 2rem; }
+#midi-status:not(:empty) { margin: .45rem 1rem 0; color: var(--good); font-size: .8rem; overflow-wrap: anywhere; }
+#mix-rows :is(#mix-controls, #mix-gestures) { display: grid; gap: .8rem; }
+#mix-gestures:not(:empty) { margin-bottom: .65rem; padding-bottom: .65rem; border-bottom: 1px solid var(--border); }
+#mix-rows #mix-gestures input { accent-color: var(--good); }
+.mix-map { display: flex; align-items: center; gap: .35rem; font-size: .75rem; color: var(--muted); }
+.mix-map span { flex: 1; overflow-wrap: anywhere; }
+#mix-rows { padding: .7rem 1rem; max-height: 38vh; overflow: auto; }
+#mix-rows label { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .1rem .5rem; font-size: .8125rem; overflow-wrap: anywhere; }
+#mix-rows .mix-value { color: var(--accent); font-variant-numeric: tabular-nums; }
+#mix-rows input { grid-column: 1 / -1; width: 100%; height: 1.5rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
 #phrase-notes { display: grid; gap: .65rem; padding: .75rem 1rem; }
 .voice-name { font-size: .875rem; color: var(--muted); overflow-wrap: anywhere; }
 .rhythm-strip {

@@ -42,7 +42,7 @@ The worker renders the built-in instruments at the score's tuning and
 tempo. When a score has a delay or a send, the browser mixes individual
 voices as they play. Live mixing requires AudioWorklet on localhost or
 HTTPS. The stereo preview runs on browsers without AudioWorklet.
-Use the native runtime for arrangements, hardware routes, and automation.
+Use the native runtime for arrangements, note input, CV and automation.
 
 Type `with synth :so` on a voice declaration to see the matching presets
 near the cursor. Move through the menu with the arrow keys to read what
@@ -105,13 +105,33 @@ independently of the answering voice. Use the arrow keys for small
 adjustments. To keep a setting for future launches, edit `feedback` or
 `amount` in the score.
 
+## Put both controls on a knob
+
+Choose **Help → Open MIDI example** to load the same score and press
+**Play**. Drag **depth · space** to raise feedback while pulling the room
+send down. The gesture is a performance macro. The score caps one lane
+at 96 and reverses the other.
+
+Click **MIDI**, allow access and select an input. Use CC 21 or click
+**Learn** below **depth · space** and turn your preferred knob. To give
+the send a separate knob, click **Learn** under **answer → room**.
+**Clear** removes a learned binding. Write your CC into the route to
+keep it after a reload. **Restore previous draft** brings back your
+earlier score while the page is open.
+
+Try adding `on downbeat` after `:space` in the route and press **Play**.
+Once that revision starts, turn the knob several times during a bar.
+The last value sets both levels on the next downbeat.
+[Workbench MIDI destinations](https://neumelang.org/book/reference/browser-runtime.html#choose-a-mixer-destination)
+
 ## Check a build
 
 The browser fixture verifies the walkthrough, package suggestions, launch
 timing, playback through an invalid draft, and an offline reload. It checks
 the effects at 44.1 kHz and moves the live controls during playback.
-It uses a disposable browser profile and
-mutes the device output.
+It simulates two MIDI inputs, checks permission refusal, Learn, filtering,
+reconnection and launch handoff, and measures a macro's effect on the
+rendered waveform. It uses a disposable browser profile with muted output.
 
 ```sh
 cargo test --locked -p neume-web

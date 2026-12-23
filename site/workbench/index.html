@@ -90,8 +90,13 @@
           <p id="launch-countdown" role="timer" hidden></p>
           <p class="storage" id="mix-notice" hidden></p>
           <section id="live-mix" aria-label="Live mix" hidden>
-            <div class="pane-title">Live mix <button type="button" id="reset-mix" title="Restore the playing score’s settings">Reset</button></div>
-            <div id="mix-controls"></div>
+            <div class="pane-title">Live mix <span><button type="button" id="enable-midi" aria-pressed="false" title="Connect or disconnect a MIDI input">MIDI</button> <button type="button" id="reset-mix" title="Restore the playing score’s settings">Reset</button></span></div>
+            <select id="midi-input" aria-label="MIDI input" hidden></select>
+            <div id="midi-status" role="status"></div>
+            <div id="mix-rows">
+              <div id="mix-gestures"></div>
+              <div id="mix-controls"></div>
+            </div>
           </section>
           <div id="phrase-view" hidden>
             <div class="pane-title">Phrase <span id="phrase-context"></span></div>
@@ -115,10 +120,12 @@
         <li>Change an interval or pulse in <strong>score.neu</strong> and press <strong>Play</strong> again. Changes start on the next bar by default. Choose another boundary in <strong>Launch</strong>.</li>
         <li>Type to see suggestions at the cursor. Type <code>@scale :</code> and press Tab to browse the scales.</li>
       </ol>
-      <p>Play a delay or a send to open <strong>Live mix</strong>. Adjust feedback or send levels while the loop runs. Reset restores the playing score’s values.</p>
+      <p>Play a delay or a send to open <strong>Live mix</strong>. Adjust feedback or send levels while the loop runs. Choose <strong>MIDI</strong>, select an input and click <strong>Learn</strong> beside a gesture or level. Turn the knob you want to use. Reset restores the playing score’s values.</p>
+      <p>The MIDI example opens in the editor. Use <strong>Restore previous draft</strong> to go back before reloading.</p>
       <p>Use <strong>Shortcuts</strong> in the header to look up the keyboard controls.</p>
       <p><label><input type="checkbox" id="skip-guide"> Skip this walkthrough on startup</label></p>
       <button class="primary" value="edit" autofocus>Start editing</button>
+      <button id="midi-example" value="example" title="Use Restore previous draft to return before reloading">Open MIDI example</button>
     </form>
   </dialog>
   <dialog id="shortcut-menu" aria-labelledby="shortcut-title">
@@ -129,7 +136,7 @@
       </div>
       <dl class="key-guide">
         <dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>Play or queue the current draft</dd>
-        <dt><kbd>Esc</kbd></dt><dd>Dismiss the menu or stop playback</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Dismiss the menu, cancel MIDI Learn or stop playback</dd>
         <dt><kbd>Alt</kbd> + <kbd>/</kbd></dt><dd>Show suggestions at the cursor</dd>
         <dt><kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Read another suggestion</dd>
         <dt><kbd>Tab</kbd> or <kbd>Enter</kbd></dt><dd>Insert the selected suggestion</dd>

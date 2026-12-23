@@ -33,6 +33,14 @@ function cursorContext(source, cursor, end) {
   const line = source.slice(startOfLine, cursor);
   const literal = literalAtCursor(source.slice(0, cursor));
   if (literal?.character === "#") return null;
+  const target = line.match(/^(?:\s*route\s+\w+\s+cc\s+\d+(?:\s+channel\s+\d+)?|\s+\w+)\s*->\s*([\w.']*)$/);
+  if (target && (line.trimStart().startsWith("route ") ||
+      /^route\s+\w+\s+->\s+macro\s+\w+\s+where\s*$/.test(
+        source.slice(0, startOfLine).split("\n").findLast(row => /^\S/.test(row) && !row.startsWith("#")) ?? ""))) {
+    const prefix = target[1];
+    return { kind: "mix_target", prefix, source, cursor, start: cursor - prefix.length,
+      end: end + source.slice(end).match(/^[\w.']*/)[0].length, automatic: true };
+  }
   const kit = line.match(/^\s*(?:instrument|percussion)\s+\w+\s*=\s*kit\s*\{[^}]*$/);
   if (kit) {
     const entry = line.slice(Math.max(line.lastIndexOf("{"), line.lastIndexOf(",")) + 1);

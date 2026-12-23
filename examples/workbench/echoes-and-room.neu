@@ -7,3 +7,13 @@ voice answer with kit :default = "~ sd ~ hh"
 fx answer : delay time_l_s=0.375 time_r_s=0.5 feedback=0.35 mix=0.3
 send room : reverb decay_s=1.8 mix=1
 send answer -> room amount=-14
+
+# Turn one knob to trade the room for repeats. Try the space slider
+# in Live mix or choose MIDI and learn the gesture on your controller.
+spread(gesture: <space>, cc: Integer) = {tail=if cc > 96 then 96 else cc, room_level=127 - cc}
+macro depth using spread
+input knobs : midi ''
+route knobs -> macro depth where
+    cc 21 -> :space
+    tail -> answer.'feedback'
+    room_level -> answer.'send.room'

@@ -3,6 +3,11 @@
 To play Neume's `lead` bus from a keyboard, declare its MIDI port with
 `input` and connect it to the bus with `route`.
 
+For delay feedback and send levels in the browser, open
+**Help → Open MIDI example**, press **Play** and choose **MIDI**.
+Click **Learn** under **depth · space** and move one knob to control
+both levels. [Map one knob to a performance macro](../reference/browser-runtime.md#map-one-knob-to-a-performance-macro)
+
 ## List available input ports
 
 ```console

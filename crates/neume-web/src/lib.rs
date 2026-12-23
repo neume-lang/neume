@@ -60,6 +60,7 @@ enum Request {
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum CompletionKind {
+    MixTarget,
     Syntax,
     Expression,
     Transform,
@@ -507,6 +508,17 @@ impl Workbench {
             .and_then(|text| text.rsplit('\n').next())
             .unwrap_or_default();
         let reference = score_names::reference(line);
+        if matches!(context, CompletionKind::MixTarget) {
+            let mut items = Vec::new();
+            if let Some(program) = completion_program(source) {
+                items = score_names::mix_targets(&program, prefix);
+                if let Some(reference) = reference {
+                    items.extend(score_names::suggestions(&program, reference, prefix));
+                }
+            }
+            items.append(&mut syntax_items);
+            return Response::Completions { items };
+        }
         let call = start
             .filter(|&start| start <= cursor)
             .and_then(|start| call_at_cursor(source, start, end.unwrap_or(cursor)));

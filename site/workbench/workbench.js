@@ -1,3 +1,4 @@
+import { cancelLearn, displayMix } from "./midi.js";
 import { openRepository } from "./repository.js";
 import { installCompletions } from "./completions.js";
 import { barAtTime, formatPosition, launchLead, nextLaunch } from "./launch.js";
@@ -339,54 +340,6 @@ function closeMixer(node) {
   node.port.close();
 }
 
-function displayMix(loop) {
-  const notice = byId("mix-notice");
-  notice.hidden = !loop?.mixNotice;
-  notice.textContent = loop?.mixNotice ?? "";
-  const panel = byId("live-mix");
-  const controls = byId("mix-controls");
-  const reset = byId("reset-mix");
-  controls.replaceChildren();
-  panel.hidden = !loop?.mixer;
-  reset.onclick = null;
-  if (panel.hidden) return;
-  const restore = [];
-  const labels = new Map();
-  loop.controls.forEach(({ label, value, target }, index) => {
-    const send = target.kind === "track_send" || target.kind === "group_send";
-    const number = (labels.get(label) ?? 0) + 1;
-    labels.set(label, number);
-    const name = number === 1 ? label : label + " (" + number + ")";
-    const row = document.createElement("label");
-    const slider = document.createElement("input");
-    const readout = document.createElement("span");
-    readout.className = "mix-value";
-    slider.type = "range";
-    slider.min = send ? -90 : 0;
-    slider.max = send ? Math.max(12, value) : 0.97;
-    slider.step = send ? 0.1 : 0.01;
-    slider.setAttribute("aria-label", name);
-    function display(level) {
-      slider.value = level;
-      readout.textContent = send
-        ? (level <= -90 ? "Off" : level.toFixed(1) + " dB")
-        : Math.round(level * 100) + "%";
-      slider.setAttribute("aria-valuetext", readout.textContent);
-    }
-    function adjust(level) {
-      if (playing !== loop) return;
-      display(level);
-      loop.mixer.port.postMessage({ index, value: level });
-    }
-    display(value);
-    slider.addEventListener("input", () => adjust(slider.valueAsNumber));
-    restore.push(() => adjust(value));
-    row.append(name, readout, slider);
-    controls.append(row);
-  });
-  reset.onclick = () => restore.forEach(resetControl => resetControl());
-}
-
 function startQueued() {
   playing = queued;
   queued = undefined;
@@ -455,12 +408,17 @@ function play() {
     }, { once: true });
     const now = audio.currentTime;
     const { at, bar } = nextLaunch(playing, mode, now);
+    const routes = pcm.mix?.midi.routes ?? [];
+    if (routes.length) mixer.port.postMessage({ clock: {
+      at, bar, frames: pcm.frames, sample_rate: pcm.sample_rate, grid: pcm.grid,
+      outputs: routes.map(route => route.outputs),
+    } });
     node.start(at);
     queued?.node.stop();
     playing?.node.stop(at);
     const { revision, frames, sample_rate, grid } = pcm;
     queued = { node, at, bar, revision, frames, sample_rate, grid, mode, boundary, compiler: client,
-      mixer, controls: pcm.mix?.controls, mixNotice: pcm.mix_notice };
+      mixer, routes, controls: pcm.mix?.controls, mixNotice: pcm.mix_notice };
     playbackReceipt("queue_playback", revision);
     if (at === now) startQueued();
     else updateTransport();
@@ -490,12 +448,15 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function openFile() {
-  const file = fileInput.files?.[0];
-  fileInput.value = "";
-  if (!file) return;
+async function openFile(file) {
   const current = score.value;
   try {
+    if (!file) {
+      await initialized;
+      const response = await fetch("./echoes-and-room.neu");
+      if (!response.ok) throw new Error("The MIDI example could not load.");
+      file = new File([await response.blob()], "echoes-and-room.neu");
+    }
     if (file.size > 4 * 1024 * 1024) throw new Error("The score exceeds the compiler's 4 MiB source limit.");
     const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
     if (text.length > 1024 * 1024) throw new Error("The score exceeds this browser repository's source limit.");
@@ -552,7 +513,12 @@ const completions = installCompletions(score, command => compiler()(command), (p
 byId("complete").addEventListener("click", completions.show);
 showError.addEventListener("click", focusDiagnostic);
 byId("open").addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", openFile);
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  fileInput.value = "";
+  if (file) openFile(file);
+});
+byId("midi-example").addEventListener("click", () => openFile());
 restoreDraft.addEventListener("click", restorePreviousDraft);
 byId("download").addEventListener("click", download);
 byId("help").addEventListener("click", () => guide.showModal());
@@ -634,7 +600,7 @@ document.addEventListener("keydown", event => {
     event.preventDefault();
     play();
   } else if (event.key === "Escape") {
-    stop();
+    if (!cancelLearn()) stop();
   } else if ((event.code === "Slash" && event.altKey && event.shiftKey)
       || (event.key === "?" && document.activeElement !== score)) {
     event.preventDefault();

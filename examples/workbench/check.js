@@ -109,7 +109,16 @@ async function verifyWorker() {
     });
     expect(echoRevision.status === "compiled", echoRevision.message);
     const echo = await exchange({ operation: "render", sample_rate: 44100 });
-    const wetSource = echoSource + 'send room : reverb decay_s=1.8 mix=1\nsend hits -> room amount=-6\n';
+    const wetSource = echoSource + 'send room : reverb decay_s=1.8 mix=1\nsend hits -> room amount=-6\n' + `
+input knobs : midi ''
+sweep(g: <echo, clear>, cc: Integer) = {tail=cc, space=if cc > 0 then 64 else 0}
+macro depth using sweep
+route knobs -> macro depth where
+    cc 20 -> :echo
+    cc 21 -> :clear on downbeat
+    tail -> hits.'feedback'
+    space -> hits.'send.room'
+`;
     const wetRevision = await exchange({
       operation: "compile",
       command: { operation: "replace", expected_document_revision: 3, source: wetSource },
@@ -150,18 +159,23 @@ async function verifyLiveMix(pcm) {
   const gate = context.createConstantSource();
   gate.connect(mixer).connect(context.destination);
   gate.start();
+  gate.stop(context.length / context.sampleRate);
   const ready = new Promise((resolve, reject) => {
     mixer.port.onmessage = ({ data }) => { if (data === "ready") resolve(); };
     mixer.onprocessorerror = () => reject(new Error("live worklet failed"));
   });
   mixer.port.postMessage({ samples: pcm.samples }, [pcm.samples.buffer]);
   await ready;
+  mixer.port.postMessage({ clock: { at: 0, bar: 0, frames: pcm.frames, sample_rate: pcm.sample_rate,
+    grid: pcm.grid, outputs: pcm.mix.midi.routes.map(r => r.outputs) } });
+  const receipts = [];
+  mixer.port.onmessage = ({ data }) => receipts.push(data);
   const suspend = context.suspend(0.15);
   const render = context.startRendering();
   await suspend;
   // Change feedback while the first hit is in the delay line. Cut the
   // reverb feed after the first loop so its existing tail can decay.
-  mixer.port.postMessage({ index: 0, value: 0.85 });
+  mixer.port.postMessage({ moves: [{ route: 0, gesture: 0, cc: 111 }] });
   const release = context.suspend(0.8);
   await context.resume();
   await release;
@@ -169,9 +183,12 @@ async function verifyLiveMix(pcm) {
   const second = context.suspend(1.9);
   await context.resume();
   await second;
-  mixer.port.postMessage({ index: 1, value: -90 });
+  mixer.port.postMessage({ moves: [127, 0].map(cc => ({ route: 0, gesture: 1, id: 1, downbeat: true, cc })) });
   await context.resume();
   const output = (await render).getChannelData(0);
+  await until(() => receipts.length >= 2, () => "the downbeat move didn't run");
+  expect(receipts.length === 2 && receipts[0].levels[1] > 0.8 && receipts[1].levels[0] === -90,
+    "the next downbeat samples only the final knob position " + JSON.stringify(receipts));
   function peak(start, end) {
     return output.subarray(Math.round(start * 44100), Math.round(end * 44100))
       .reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
@@ -413,7 +430,27 @@ voice strikes with kit :default = "hh ~ ~ ~"
 fx strikes : delay feedback=0.35 mix=0.3
 send room : reverb decay_s=1.8 mix=1
 send strikes -> room amount=-14
+input knobs : midi 'controller' channel 2
+spread(g: <space>, cc: Integer) = {tail=cc, level=127 - cc}
+macro depth using spread
+route knobs -> macro depth where
+    cc 21 -> :space
+    tail -> strikes.'feedback'
+    level -> strikes.'send.room'
 `;
+  typeSource(source.replace("strikes.'send.room'\n", "strikes.'send.r"));
+  await until(() => offers("strikes.'send.room'"), () => "a macro lane offers the draft's send level");
+  press("Tab");
+  expect(score.value.endsWith("strikes.'send.room'"), "completing a target closes the quote");
+  let requests = 0;
+  const port = { name: "Test Controller", id: "a", state: "connected", open: async () => {}, close: async () => {} };
+  const other = { ...port, name: "Other", id: "b" };
+  const midi = { inputs: new Map([[port.id, port], [other.id, other]]) };
+  Object.defineProperty(frame.contentWindow.navigator, "requestMIDIAccess", { value: async options => {
+    expect(options.sysex === false, "MIDI access excludes SysEx");
+    if (++requests === 1) throw new Error("denied");
+    return midi;
+  } });
   typeSource(source);
   get("play").click();
   await until(
@@ -435,6 +472,51 @@ send strikes -> room amount=-14
   expect(starts.length === 1 && stops.length === 0 && score.value === source, "a mix change keeps one playing source and the draft");
   get("reset-mix").click();
   expect(feedback.value === "0.35" && send.value === "-14", "reset restores the score while playing");
+  const gesture = () => get("mix-gestures").querySelector("input");
+  expect(requests === 0 && gesture().max === "127", "playback never asks for MIDI permission");
+  slide(gesture(), 127);
+  await until(() => send.value === "-90" && feedback.value === "0.97", () => "the screen gesture drives both lanes");
+  get("enable-midi").click();
+  await until(() => get("midi-status").textContent.includes("Allow MIDI"), () => "MIDI refusal offers recovery");
+  get("enable-midi").click();
+  await until(() => !get("midi-input").hidden, () => "missing MIDI selector");
+  function selectPort(id) {
+    get("midi-input").value = id;
+    get("midi-input").dispatchEvent(new Event("change"));
+  }
+  const cc = (device, status, number, value) => device.onmidimessage({ data: Uint8Array.of(status, number, value) });
+  selectPort("b");
+  cc(other, 0xb1, 21, 0);
+  expect(gesture().value === "127", "score port filter ignores other devices");
+  selectPort("a");
+  expect(!other.onmidimessage, "switching detaches the previous device");
+  cc(port, 0xb0, 21, 0);
+  expect(gesture().value === "127", "the input channel filters score gestures");
+  cc(port, 0xb1, 21, 0);
+  await until(() => send.value === "0" && feedback.value === "0", () => "the score CC drives two parameters");
+  const learn = el => el.closest(".mix-row").querySelector("button");
+  learn(gesture()).click();
+  press("Escape");
+  expect(learn(gesture()).textContent === "Learn" && !stops.length, "Escape cancels Learn without stopping");
+  learn(gesture()).click();
+  cc(port, 0x92, 65, 127);
+  expect(learn(gesture()).textContent === "Cancel", "notes do not steal Learn");
+  cc(port, 0xb2, 65, 127);
+  await until(() => send.value === "-90" && feedback.value === "0.97", () => "learn rebinds the macro");
+  cc(port, 0xb1, 21, 0);
+  expect(gesture().value === "127", "the learned gesture overrides the written binding");
+  learn(send).click();
+  cc(port, 0xb2, 70, 127);
+  await until(() => send.value === "0", () => "learn assigns a single send");
+  send.closest(".mix-row").querySelector("button:last-child").click();
+  cc(port, 0xb2, 70, 0);
+  expect(get("midi-status").textContent.includes("unassigned"), "Clear removes the learned CC");
+  port.state = "disconnected";
+  midi.onstatechange();
+  expect(!port.onmidimessage && !other.onmidimessage, "disconnect never selects another device");
+  port.state = "connected";
+  midi.onstatechange();
+  expect(starts.length === 1 && stops.length === 0 && score.value === source, "MIDI leaves playback and source alone");
   typeSource(`${source}\n# A new revision\n`);
   score.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }));
   await until(() => !get("queued-launch").hidden, () => "Play while looping should queue the revision");
@@ -445,6 +527,8 @@ send strikes -> room amount=-14
     "replacement audio is scheduled at the sounding loop's next bar");
   expect(stops[0].at === starts[1].at, "the older buffer stops at the exact new start time");
 
+  cc(port, 0xb2, 65, 64);
+  await until(() => send.value === "-6.1", () => "learn survives reconnect and controls only the playing loop");
   slide(send, -7);
   expect(mix()[1] === send && starts.length === 2 && stops.length === 1,
     "changing the sounding send preserves the scheduled handoff");
@@ -463,6 +547,8 @@ send strikes -> room amount=-14
   expect(get("queued-launch").hidden, "the queued notice clears after the audio handoff");
   expect(get("launch-countdown").hidden, "the countdown clears after the audio handoff");
   expect(get("transport-position").textContent.startsWith("Bar 2 ·"), "the live position carries through an edit");
+  cc(port, 0xb2, 65, 127);
+  await until(() => mix()[1].value === "-90", () => "learned mapping follows the gesture into a new revision");
   get("launch").value = "half-bar";
   get("launch").dispatchEvent(new Event("change"));
   typeSource(`${source}\n# A revision to cancel\n`);
@@ -494,6 +580,7 @@ send strikes -> room amount=-14
     () => "the live beat and countdown advance while the launch is queued");
   typeSource(badDraft);
   get("stop").click();
+  expect(!port.onmidimessage, "Stop detaches MIDI input");
   expect(get("live-mix").hidden && mix().length === 0, "Stop releases the active mix controls");
   expect(get("transport").textContent === "Stopped", "Stop clears the playing state");
   expect(get("queued-launch").hidden, "Stop clears the queued notice");
@@ -536,13 +623,16 @@ send strikes -> room amount=-14
   expect(get("launch").value === "8-bars", "the launch boundary choice survives the reload");
   get("check").click();
   await until(() => get("diagnostic").textContent.includes("error[E_PARSE]"), () => "the compiler did not restart offline");
-  get("score").value = source;
-  get("score").dispatchEvent(new Event("input", { bubbles: true }));
+  get("help").click();
+  get("midi-example").click();
+  await until(() => get("score").value.includes("room_level -> answer"), () => "the MIDI example opens offline");
   get("play").click();
-  await until(() => !get("live-mix").hidden, () => "the live mixer did not start offline");
+  await until(() => !get("live-mix").hidden, () => "the live mixer did not start offline " + get("status").textContent + get("diagnostic").textContent);
   get("stop").click();
+  get("restore-draft").click();
+  expect(get("score").value === updatedDraft, "opening the MIDI example keeps the previous draft available");
   return { ok: true, framesAt44100: frames, retainedPlayback: true, quantizedLaunch: true, transportReadout: true, offlineDraft: true,
-    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, dspPlayback: true, liveMix: true, shortcutMenu: true, offlineUpdate: true };
+    walkthrough: true, inlineCompletion: true, argumentCompletion: true, dspCompletion: true, dspPlayback: true, liveMix: true, midiLearn: true, performanceMacros: true, shortcutMenu: true, offlineUpdate: true };
 }
 
 let result;

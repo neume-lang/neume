@@ -243,3 +243,91 @@ fn type_name(ty: &TypeExpr) -> String {
         )
     }
 }
+
+/// Use the draft's declared slots and taps, including when the route being
+/// edited is incomplete. No audio processors or macro tables are needed.
+pub(super) fn mix_targets(program: &Program, prefix: &str) -> Vec<Suggestion> {
+    use neume_dsp::insert::EffectKind;
+    use std::collections::BTreeMap;
+    let program = neume_dsl::desugar_program(program);
+    let buses = neume_dsl::bus_projection::resolve_buses(&program).unwrap_or_default();
+    let mut slots = BTreeMap::new();
+    let mut delays: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
+    let mut sends = BTreeMap::new();
+    let mut items = Vec::new();
+    let mut add = |host: &str, parameter: &str, description: &str| {
+        let address = format!("{host}.'{parameter}'");
+        if address.starts_with(prefix) {
+            items.push(Suggestion::named(&address, "Live mix", description));
+        }
+    };
+    for stmt in &program.statements {
+        if let Stmt::VoiceDecl { name, bus, .. } = stmt
+            && let Some(bus) = buses.get(bus)
+        {
+            slots.insert(name.as_str(), bus.inserts.len());
+            for (slot, effect) in bus.inserts.iter().enumerate() {
+                if matches!(effect, EffectKind::Delay(_)) {
+                    delays.entry(name.as_str()).or_default().push(slot + 1);
+                }
+            }
+        }
+    }
+    for stmt in &program.statements {
+        match stmt {
+            Stmt::FxDecl { track, chain, .. } => {
+                let slot = slots.entry(track.as_str()).or_default();
+                *slot += 1;
+                if chain.kind == "delay" {
+                    delays.entry(track).or_default().push(*slot);
+                }
+            }
+            Stmt::SendDecl { name, chain, .. } if chain.kind == "delay" => {
+                add(
+                    name,
+                    "feedback",
+                    "Adjust feedback for every source sharing this delay return.",
+                );
+            }
+            Stmt::SendRoute {
+                source,
+                return_name,
+                ..
+            } => {
+                *sends.entry((source, return_name)).or_insert(0) += 1;
+            }
+            _ => {}
+        }
+    }
+    for (host, indices) in delays {
+        for &slot in &indices {
+            let parameter = if indices.len() == 1 {
+                "feedback".to_owned()
+            } else {
+                format!("feedback.{slot}")
+            };
+            add(
+                host,
+                &parameter,
+                &format!("Adjust feedback on delay insert {slot} from 0 to 97%."),
+            );
+        }
+    }
+    for ((source, bus), count) in sends {
+        for n in 1..=count {
+            let suffix = if count == 1 {
+                String::new()
+            } else {
+                format!(".{n}")
+            };
+            add(
+                source,
+                &format!("send.{bus}{suffix}"),
+                &format!(
+                    "Send {source} to {bus}. CC 0 turns the send off and 127 gives unity gain."
+                ),
+            );
+        }
+    }
+    items
+}

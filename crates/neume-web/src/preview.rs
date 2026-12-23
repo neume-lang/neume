@@ -98,15 +98,11 @@ pub(crate) fn render(
         || !score.modulations.is_empty()
         || !score.cues.is_empty()
         || !score.live_solvers.is_empty()
-        || !score.performance_macros.is_empty()
         || score.tempo.iter().any(|point| point.ramp.is_some())
         || expanded.statements.iter().any(|statement| {
             matches!(
                 statement,
-                Stmt::RouteDecl { .. }
-                    | Stmt::ParamMapping { .. }
-                    | Stmt::SceneDecl { .. }
-                    | Stmt::LoopDecl { .. }
+                Stmt::ParamMapping { .. } | Stmt::SceneDecl { .. } | Stmt::LoopDecl { .. }
             )
         })
     {
@@ -171,7 +167,9 @@ pub(crate) fn render(
     let has_routing = expanded.statements.iter().any(|statement| {
         matches!(
             statement,
-            Stmt::FxDecl { .. }
+            Stmt::PerformanceRouteDecl { .. }
+                | Stmt::RouteDecl { .. }
+                | Stmt::FxDecl { .. }
                 | Stmt::SendDecl { .. }
                 | Stmt::SendRoute { .. }
                 | Stmt::GroupDecl { .. }
@@ -288,6 +286,7 @@ pub(crate) fn render(
     let mut mix_notice = None;
     if has_routing {
         let mut mixer = LoopMixer::prepare(sample_rate as f32, &expanded, &inputs)?;
+        mixer.bind_midi(&expanded, score)?;
         let channels = inputs
             .iter()
             .filter_map(|input| input.channel)

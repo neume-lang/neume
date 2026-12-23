@@ -58,6 +58,7 @@ struct LiveMix {
     mixer: LoopMixer,
     inputs: Vec<Block>,
     output: Block,
+    levels: [f32; neume_dsl::MAX_PERFORMANCE_LANES],
 }
 
 thread_local! {
@@ -81,6 +82,7 @@ extern "C" fn neume_mix_init(rate: u32, stems: usize) -> *mut f32 {
                 mixer,
                 inputs: vec![[0.0; BLOCK_FRAMES * 2]; stems],
                 output: [0.0; BLOCK_FRAMES * 2],
+                levels: [0.0; neume_dsl::MAX_PERFORMANCE_LANES],
             })
             .inputs
             .as_flattened_mut()
@@ -110,4 +112,41 @@ extern "C" fn neume_mix_process(frames: usize) -> *const f32 {
             .process_stems(&live.inputs, &mut live.output[..frames * 2]);
         live.output.as_ptr()
     })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn neume_mix_cc(route: usize, gesture: usize, cc: u8) -> *const f32 {
+    LIVE.with_borrow_mut(|state| {
+        let Some(live) = state else {
+            return std::ptr::null();
+        };
+        if live
+            .mixer
+            .receive(route, gesture, cc, &mut live.levels)
+            .is_some()
+        {
+            live.levels.as_ptr()
+        } else {
+            std::ptr::null()
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn neume_mix_knob(index: usize, cc: u8) -> f32 {
+    LIVE.with_borrow_mut(|state| {
+        state
+            .as_mut()
+            .and_then(|live| live.mixer.knob(index, cc))
+            .unwrap_or(f32::NAN)
+    })
+}
+
+#[unsafe(no_mangle)]
+extern "C" fn neume_mix_reset_routes() {
+    LIVE.with_borrow_mut(|state| {
+        if let Some(live) = state {
+            live.mixer.reset_routes();
+        }
+    });
 }

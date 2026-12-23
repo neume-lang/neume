@@ -1,3 +1,5 @@
+import { nextLaunch } from "./launch.js";
+
 // The scheduled source gates this processor on the same sample grid as a
 // stereo preview. A silent input before launch leaves every delay line idle.
 class LiveMixer extends AudioWorkletProcessor {
@@ -15,18 +17,68 @@ class LiveMixer extends AudioWorkletProcessor {
     this.frames = frames;
     this.stems = stems;
     this.cursor = 0;
+    this.held = [];
+    this.boundary = Infinity;
+    this.serial = 0;
     this.port.onmessage = ({ data }) => {
-      if (data.samples) {
+      if (data.clock) {
+        this.clock = data.clock;
+      } else if (data.samples) {
         this.samples = data.samples;
         this.port.postMessage("ready");
       } else if (data.close) {
         this.closed = true;
         this.samples = null;
+      } else if (data.releaseMidi) {
+        this.held = this.held.filter(move => !move.midi || (data.id !== undefined && move.id !== data.id));
+        if (!this.held.length) this.boundary = Infinity;
+      } else if (data.moves) {
+        for (const move of data.moves) {
+          if (move.downbeat) {
+            const old = this.held.findIndex(item => item.id === move.id);
+            if (old >= 0) this.held[old] = move;
+            else {
+              this.held.push(move);
+              // Sample simultaneous gestures in score order, even when the
+              // musician first turns the knobs in the opposite order.
+              this.held.sort((a, b) => a.id - b.id);
+            }
+            if (!Number.isFinite(this.boundary)) this.nextBar(currentFrame);
+          } else {
+            this.apply(move);
+          }
+        }
       } else {
-        wasm.neume_mix_adjust(data.index, data.value);
+        this.serial = data.serial ?? this.serial;
+        if (data.reset) {
+          wasm.neume_mix_reset_routes();
+          this.held.length = 0;
+          this.boundary = Infinity;
+          data.reset.forEach((level, index) => wasm.neume_mix_adjust(index, level));
+        } else {
+          wasm.neume_mix_adjust(data.index, data.value);
+        }
         if (this.memory.buffer !== wasm.memory.buffer) this.memory = new Float32Array(wasm.memory.buffer);
       }
     };
+  }
+
+  nextBar(frame) {
+    const { at } = nextLaunch(this.clock, "bar", frame / sampleRate, 0);
+    this.boundary = Math.max(frame, Math.round(at * sampleRate));
+  }
+
+  apply({ index, route, gesture, cc }) {
+    if (index !== undefined) {
+      const value = this.wasm.neume_mix_knob(index, cc);
+      if (Number.isFinite(value)) this.port.postMessage({ index, value, serial: this.serial });
+    } else {
+      const ptr = this.wasm.neume_mix_cc(route, gesture, cc);
+      if (!ptr) return;
+      const offset = ptr / 4;
+      const levels = this.memory.slice(offset, offset + this.clock.outputs[route].length);
+      this.port.postMessage({ route, levels, serial: this.serial });
+    }
   }
 
   process(inputs, outputs) {
@@ -40,7 +92,13 @@ class LiveMixer extends AudioWorkletProcessor {
     const left = outputs[0][0];
     const right = outputs[0][1];
     while (begin < end) {
-      const count = Math.min(128, end - begin, this.frames - this.cursor);
+      const frame = currentFrame + begin;
+      if (frame >= this.boundary) {
+        // Sample each held gesture once per bar, including across repeats.
+        for (const move of this.held) this.apply(move);
+        this.nextBar(frame + 1);
+      }
+      const count = Math.min(128, end - begin, this.frames - this.cursor, this.boundary - frame);
       for (let stem = 0; stem < this.stems; stem++) {
         const source = (stem * this.frames + this.cursor) * 2;
         const target = this.input + stem * 256;

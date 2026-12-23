@@ -10,6 +10,7 @@ if (!browser || !directory) {
 const mime = {
   "index.html": "text/html",
   "first-loop.neu": "text/plain",
+  "echoes-and-room.neu": "text/plain",
   "workbench.css": "text/css",
   "neume_web.wasm": "application/wasm",
   "neume.svg": "image/svg+xml",
@@ -20,8 +21,8 @@ const shell = '<!doctype html><meta charset="utf-8"><title>Workbench fixture</ti
   + '<script type="module" src="/check.js"></script>';
 pages.set("/", { type: "text/html", content: shell });
 pages.set("/check.js", { type: "text/javascript", content: await readFile(new URL("./check.js", import.meta.url)) });
-for (const file of ["index.html", "first-loop.neu", "workbench.css", "workbench.js",
-  "compiler.js", "mixer.js", "completions.js", "launch.js", "neume.svg", "neume_web.wasm", "repository.js", "offline.js"]) {
+for (const file of ["index.html", "first-loop.neu", "echoes-and-room.neu", "workbench.css", "workbench.js",
+  "compiler.js", "mixer.js", "midi.js", "completions.js", "launch.js", "neume.svg", "neume_web.wasm", "repository.js", "offline.js"]) {
   pages.set(`/workbench/${file}`, {
     type: mime[file] ?? "text/javascript",
     content: await readFile(join(directory, file)),

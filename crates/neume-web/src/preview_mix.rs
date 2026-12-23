@@ -19,6 +19,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::preview::BLOCK_FRAMES;
 
+mod midi;
+
 const BLOCK_SAMPLES: usize = BLOCK_FRAMES * 2;
 const MAX_PROCESSORS: usize = 24;
 const SEND_MUTE_FLOOR_DB: f32 = -90.0;
@@ -133,6 +135,8 @@ enum Target {
 
 #[derive(Serialize, Deserialize)]
 struct Control {
+    host: String,
+    parameter: String,
     label: String,
     value: f32,
     target: Target,
@@ -145,6 +149,7 @@ pub(crate) struct MixPlan {
     groups: Vec<MixStage>,
     returns: Vec<ReturnSpec>,
     controls: Vec<Control>,
+    midi: midi::MidiPlan,
     solo: bool,
 }
 
@@ -261,6 +266,8 @@ impl LoopMixer {
                 for (slot, effect) in slots.iter().enumerate() {
                     if let EffectKind::Delay(params) = &effect.kind {
                         live.push(Control {
+                            host: input.name.to_owned(),
+                            parameter: format!("feedback.{}", slot + 1),
                             label: format!("{} · Delay {} feedback", input.name, slot + 1),
                             value: params.feedback.min(0.97),
                             target: Target::Insert { track, slot },
@@ -317,6 +324,8 @@ impl LoopMixer {
                 SendRouteMode::Post => "post",
             };
             live.push(Control {
+                host: source.clone(),
+                parameter: format!("send.{return_name}"),
                 label: format!("{source} → {return_name} · {mode}"),
                 value: amount_db.max(SEND_MUTE_FLOOR_DB),
                 target: destination,
@@ -328,6 +337,7 @@ impl LoopMixer {
             returns,
             solo,
             controls: live,
+            midi: midi::MidiPlan::default(),
         };
         let mut mixer = Self::build(rate, plan)?;
         for (bus, processor) in mixer.returns.iter().enumerate() {
@@ -336,6 +346,8 @@ impl LoopMixer {
                 && let Some(value) = processor.effect.parameters().get_field("feedback")
             {
                 mixer.plan.controls.push(Control {
+                    host: spec.name.clone(),
+                    parameter: "feedback".into(),
                     label: format!("{} · Return feedback", spec.name),
                     value: value.min(0.97),
                     target: Target::Return { bus },

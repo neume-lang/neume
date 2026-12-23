@@ -25,13 +25,13 @@ export function formatPosition(grid, bar, mode) {
   return `Bar ${barNumber} · beat ${beat}${offset}`;
 }
 
-export function nextLaunch(loop, mode, now) {
+export function nextLaunch(loop, mode, now, lead = launchLead) {
   if (!loop) return { at: now, bar: 0 };
   if (mode === "immediate") return { at: now, bar: barAtTime(loop, now) };
   const { at, bar, frames, sample_rate: rate, grid } = loop;
   const elapsed = Math.max(0, (now - at) * rate);
 
-  const ready = Math.ceil(elapsed + launchLead * rate);
+  const ready = Math.ceil(elapsed + lead * rate);
   const pass = Math.floor(ready / frames);
   const origin = bar * grid.bar_ticks;
   const step = mode in barIntervals

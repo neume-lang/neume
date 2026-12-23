@@ -14,6 +14,7 @@ target_directory=$(cargo metadata --locked --no-deps --format-version 1 | python
 cp "$repository/site/workbench/"* "$output/"
 cp "$repository/examples/browser-storage/repository.js" "$output/repository.js"
 cp "$repository/.github/brand/mark-dark.svg" "$output/neume.svg"
+cp "$repository/examples/workbench/echoes-and-room.neu" "$output/echoes-and-room.neu"
 cp "$repository/examples/workbench/first-loop.neu" "$output/first-loop.neu"
 cp "$target_directory/wasm32-unknown-unknown/release/neume_web.wasm" "$output/neume_web.wasm"
 
@@ -24,8 +25,8 @@ import sys
 
 root = Path(sys.argv[1])
 digest = hashlib.sha256()
-for name in ["index.html", "workbench.css", "workbench.js", "compiler.js", "mixer.js", "completions.js", "launch.js", "neume.svg",
-             "first-loop.neu", "repository.js", "neume_web.wasm", "offline.js"]:
+for name in ["index.html", "workbench.css", "workbench.js", "compiler.js", "mixer.js", "midi.js", "completions.js", "launch.js", "neume.svg",
+             "first-loop.neu", "echoes-and-room.neu", "repository.js", "neume_web.wasm", "offline.js"]:
     digest.update((root / name).read_bytes())
 worker = root / "offline.js"
 worker.write_text(worker.read_text().replace("__BUILD_DIGEST__", digest.hexdigest()))
